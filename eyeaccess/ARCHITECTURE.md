@@ -1,0 +1,841 @@
+# EyeAccess: Architecture
+
+**Status:** Phase 0 baseline (proposed). No application code exists yet.
+**Date:** 8 December 2026
+**Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Decisions](DECISIONS.md) · [Project plan](PROJECT_PLAN.md) · [Test plan](TEST_PLAN.md)
+**Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).
+
+**How to read this document:**
+
+- The Kotlin interfaces below are **our own design**. They are illustrative. Their final signatures are fixed in the phase that implements them.
+- Every **platform or library API** named here carries one of three labels:
+  - **verified**: read in official documentation or library source in December 2026;
+  - **known**: a long-standing Android API that has not yet been re-read in its API reference for this project;
+  - **to verify**: not yet confirmed.
+- All "known" and "to verify" items are listed in §18 and must be checked before they are used.
+
+---
+
+## 1. Architectural drivers
+
+Quality attributes, in priority order:
+
+| # | Attribute | What it means for EyeAccess |
+|---|---|---|
+| 1 | **User safety and honesty** | Tracking state is always visible. When the face is lost, nothing is selected. The app never claims an accuracy it has not measured. Head control is never labelled as eye tracking. |
+| 2 | **Privacy** | Camera frames exist only in memory, inside one module, for one analysis cycle. There is no network access except through the browser's WebView. There are no analytics. |
+| 3 | **Tolerance of inaccuracy** | Target sizes, keyboard layout and browser techniques adapt to each user's *measured* accuracy (feasibility report §2.3). |
+| 4 | **Testability** | Algorithms are pure, deterministic Kotlin with time passed in as a parameter. They can be unit-tested on the JVM and replayed from recorded landmark traces. |
+| 5 | **Replaceability** | Gaze estimation sits behind `GazeEstimator`. The camera and landmark source sits behind one module boundary. |
+| 6 | **Performance** | At least 20 fps. Processing latency ≤ 70 ms median and ≤ 120 ms p95 (§7). |
+| 7 | **Maintainability** | Few modules, manual dependency injection, no annotation processing, one version catalog. |
+
+**Fixed constraints:**
+
+- minSdk 28, targetSdk 36, compileSdk 37 (ADR-004);
+- the MVP works inside the app only (ADR-010);
+- no foreground service in the MVP (ADR-011);
+- the privacy constraints of the brief (ADR-015).
+
+---
+
+## 2. System context
+
+```mermaid
+flowchart LR
+  user((User))
+  carer((Caregiver or<br/>setup helper))
+  subgraph device["Android phone or tablet, on a mount"]
+    cam["Front camera"]
+    subgraph app["EyeAccess app process"]
+      trk["Tracking<br/>CameraX + MediaPipe<br/>(:core:tracking)"]
+      eng["Gaze and interaction engine<br/>pure Kotlin (:core:engine)"]
+      ui["Compose UI: targets, keyboard,<br/>browser controls"]
+      wv["Hardened WebView<br/>(:feature:browser)"]
+      ds[("DataStore: settings,<br/>calibration parameters,<br/>bookmarks")]
+    end
+    wvp["Android System WebView<br/>renderer process"]
+  end
+  web[("Websites the user opens")]
+  sb[("Safe Browsing<br/>(through WebView)")]
+  user -- "eye and head movement" --> cam
+  cam -- "frames, in memory only" --> trk
+  trk -- "landmarks, no pixels" --> eng
+  eng -- "gaze samples and selections" --> ui
+  ui --> wv
+  wv --- wvp
+  wvp -- "HTTPS" --> web
+  wvp -- "lookups" --> sb
+  ui <--> ds
+  carer -. "one-time setup: install, permissions, mount" .-> device
+```
+
+Plain-text version:
+
+```
+ User ──eyes/head──▶ [Front camera]
+                         │ frames (memory only, never stored)
+                         ▼
+              ┌──────────────────────── EyeAccess process ─────────────────────────┐
+              │ :core:tracking  ──landmarks──▶  :core:engine  ──gaze/selections──▶ UI │
+              │ (CameraX+MediaPipe)             (pure Kotlin)          (Compose)    │
+              │                                                          │          │
+              │                     DataStore (settings, calibration ◀───┤          │
+              │                     parameters, bookmarks)               ▼          │
+              │                                               Hardened WebView      │
+              └──────────────────────────────────────────────────────│─────────────┘
+                                                                     ▼
+                                         WebView renderer ──HTTPS──▶ websites the user opens
+                                                          ──────────▶ Safe Browsing
+ Caregiver ┄┄ one-time setup (install, camera permission, mount) ┄┄▶ device
+```
+
+**Trust boundaries:**
+
+1. **Camera frames.** Only `:core:tracking` receives them. They are never written to storage or sent anywhere.
+2. **Web content.** It is untrusted and runs in the WebView renderer process. It has no JavaScript bridge to the app. Data returned by our injected scripts is validated as untrusted input (§11).
+3. **Persisted data.** It lives in app-private storage, and backup is disabled (ADR-012). It contains no images and no typed text, apart from bookmark titles and URLs that the user chooses to save.
+
+---
+
+## 3. Module structure and dependency rules
+
+### 3.1 Modules
+
+A module is added **in the phase that first needs it** (ADR-014), so the project compiles at every step.
+
+| Module | Type | Added in | Responsibility | May depend on |
+|---|---|---|---|---|
+| `:app` | Android application | 1 | Single activity. Compose host and navigation. Manual DI container (`AppContainer`). Onboarding and home screen. Manifest: permissions, hardening. Wires ports to implementations. | All modules |
+| `:core:model` | Kotlin/JVM | 1 | Value types (`GazeSample`, `FaceObservation`, `GazeFeatures`, `Settings`, `CalibrationProfile`, `Bookmark`, …). **Ports** (interfaces): `EyeTracker`, `SettingsRepository`, `CalibrationRepository`, `BookmarkRepository`, `TextEntryRequester`. | kotlinx-coroutines-core, kotlinx-serialization-core |
+| `:core:engine` | Kotlin/JVM | 1 (dwell, target resolution, pause); 2 (filtering); 3 (features, estimators, calibration, fixation detection) | Pure algorithms: feature extraction, `GazeEstimator` implementations, One Euro filter, I-DT fixation detection, calibration fitting and validation metrics, dwell state machine, target resolution, pause control, scanning controller (Phase 6), pursuit matcher (Phase 6) | `:core:model` only |
+| `:core:data` | Android library | 1 | DataStore-backed repositories; schema migrations; delete-all-data | `:core:model`, DataStore, kotlinx-serialization-json |
+| `:core:ui` | Android library | 1 | Design system (high-contrast theme, large type). Gaze-aware components: `DwellButton`, progress ring, gaze cursor, pause/resume target. `InteractionHost`, which binds the engine to Compose layout. Accuracy-adaptive layout helpers. | `:core:model`, `:core:engine`, Compose |
+| `:core:tracking` | Android library | 2 | Camera source (CameraX), face landmarker (MediaPipe), mapping to `FaceObservation`, tracking-quality monitor, `EyeTracker` implementation | `:core:model`, `:core:engine`, CameraX, MediaPipe, kotlinx-coroutines-android |
+| `:feature:settings` | Android library | 1 | Settings, privacy explanation, delete-all-data, diagnostics (local only) | `:core:model`, `:core:ui` |
+| `:feature:calibration` | Android library | 3 | Positioning guide, calibration and validation screens, accuracy report | `:core:model`, `:core:engine`, `:core:ui` |
+| `:feature:keyboard` | Android library | 4 | Gaze keyboard (English and Greek), text-editing rules, word prediction | `:core:model`, `:core:engine`, `:core:ui` |
+| `:feature:browser` | Android library | 5 | WebView browser, tabs, bookmarks, links list, zoom-to-select, scrolling | `:core:model`, `:core:ui` |
+| `:feature:ime`, `:feature:a11yservice` | Android library | 7 (experimental, optional) | System-wide keyboard or pointer spikes (§20) | To be decided in Phase 7 |
+
+### 3.2 Dependency rules
+
+These rules are checked in code review. A dependency audit test (TEST_PLAN TP-PRIV-02) enforces R-6.
+
+- **R-1.** Only `:core:tracking` may depend on CameraX or MediaPipe, or handle image data.
+- **R-2.** Only `:feature:browser` may use `WebView`. The `INTERNET` permission is added in Phase 5, when the browser arrives.
+- **R-3.** `:core:model` and `:core:engine` are JVM-only:
+  - no Android SDK;
+  - no file or network I/O;
+  - no clocks or threads: time is a parameter.
+- **R-4.** Feature modules do not depend on each other. `:app` composes them. For example, the browser asks for text through the `TextEntryRequester` port, and `:app` routes the request to the keyboard.
+- **R-5.** Features use the ports in `:core:model`. `:app` binds the implementations in `AppContainer`.
+- **R-6.** No module may depend on analytics, crash-reporting, advertising or remote-configuration SDKs.
+
+```mermaid
+flowchart TD
+  app[":app"]
+  subgraph features
+    fs[":feature:settings"]
+    fc[":feature:calibration (P3)"]
+    fk[":feature:keyboard (P4)"]
+    fb[":feature:browser (P5)"]
+  end
+  subgraph core
+    ui[":core:ui"]
+    tr[":core:tracking (P2)"]
+    da[":core:data"]
+    en[":core:engine (JVM)"]
+    mo[":core:model (JVM)"]
+  end
+  app --> fs & fc & fk & fb & tr & da & ui
+  fs --> ui
+  fc --> ui & en
+  fk --> ui & en
+  fb --> ui
+  ui --> en
+  tr --> en
+  da --> mo
+  en --> mo
+  ui --> mo
+  fs & fc & fk & fb --> mo
+```
+
+---
+
+## 4. Component responsibilities (brief modules A–H)
+
+| Brief module | Main components | Gradle module(s) | Phase |
+|---|---|---|---|
+| **A. Main app** | `MainActivity`, `AppContainer`, navigation, onboarding (with caregiver guidance), home screen | `:app` | 1 |
+| **B. Eye-tracking engine** | `CameraFrameSource`, `FaceLandmarkerAdapter`, `ObservationMapper`, `FeatureExtractor`, `GazeEstimator` (`RegressionGazeEstimator`; `HeadPointerEstimator`, labelled as head control), `OneEuroFilter2D`, `BlinkGate`, `TrackingQualityMonitor`, `EyeTrackerImpl` | `:core:tracking`, `:core:engine` | 2–3 |
+| **C. Calibration** | `PositioningGuide`, `CalibrationSession`, `RidgeCalibrator`, `ValidationReport`, profile storage | `:feature:calibration`, `:core:engine`, `:core:data` | 3 |
+| **D. Eye interaction and dwell** | `InteractionHost`, `Modifier.gazeTarget`, `TargetResolver`, `FixationDetector`, `DwellStateMachine`, `PauseController`, `GazeCursor` | `:core:ui`, `:core:engine` | 1 (engine and components, unit-tested); 3 (driven by live gaze) |
+| **E. Keyboard** | `KeyboardLayout` (EN, EL), grouped two-step keyboard UI, `TextBuffer`, `GreekRules`, `Predictor` | `:feature:keyboard` | 4 |
+| **F. Browser** | `BrowserScreen`, `TabManager`, `WebViewFactory` (hardening), `NavigationPolicy`, `LinkExtractor`, `ZoomToSelect`, `ScrollController`, bookmarks | `:feature:browser`, `:core:data` | 5 |
+| **G. Accessibility and UX** | Theme (contrast, size), screen-reader semantics on every target, accuracy-adaptive layout, localisation (EN/EL), `ScanningController` (P6), pursuit panel (P6, experimental), text-to-speech (P6, optional) | `:core:ui`, `:core:engine`, all features | 1, 6 |
+| **H. Privacy and security** | Manifest hardening, privacy screen, delete-all-data, logging policy, WebView-only network, `FLAG_SECURE` during password entry | `:app`, `:feature:settings`, `:feature:browser`, `:core:data` | 1, 5, 8 |
+
+---
+
+## 5. Runtime pipeline: from camera frame to selection
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant CX as CameraX ImageAnalysis<br/>(analyzer thread)
+  participant MP as MediaPipe FaceLandmarker<br/>(LIVE_STREAM)
+  participant EN as Engine<br/>(single-thread dispatcher)
+  participant UI as InteractionHost<br/>(main thread)
+  CX->>CX: ImageProxy (RGBA_8888)<br/>toBitmap(), then close() at once
+  CX->>MP: detectAsync(MPImage, timestampMs)
+  Note over MP: flow limiting drops frames<br/>while busy (live-stream mode)
+  MP-->>EN: result listener: FaceLandmarkerResult<br/>mapped to FaceObservation (landmarks only)
+  EN->>EN: FeatureExtractor, then GazeEstimator,<br/>then One Euro filter, then BlinkGate
+  EN-->>UI: StateFlow of GazeSample
+  UI->>UI: FixationDetector, then TargetResolver,<br/>then DwellStateMachine
+  UI->>UI: Hover / Progress / Select<br/>(target action runs here)
+```
+
+**Steps and the APIs they use:**
+
+1. **Capture.**
+   - A CameraX `ImageAnalysis` use case uses the front camera and is bound to the activity lifecycle.
+   - Output format `OUTPUT_IMAGE_FORMAT_RGBA_8888`, set with `setOutputImageFormat` (verified; the default is YUV_420_888).
+   - Analysis resolution is set through `ResolutionSelector` (verified). We start at about 640×480. The final size is chosen by the Phase 2 benchmark.
+   - Back-pressure: keep only the latest frame (the strategy constant name is **to verify**).
+   - Frame rate: the CameraX deterministic frame-rate API, `CameraInfo.getSupportedFrameRateRanges(sessionConfig)` and `SessionConfig.setExpectedFrameRateRange` (verified in the release notes), where supported.
+   - Low Light Boost (Android 15+, where supported; verified): `isLowLightBoostSupported`, `enableLowLightBoostAsync`, `getLowLightBoostState`.
+2. **Conversion.**
+   - `ImageProxy.toBitmap()` (verified), then `BitmapImageBuilder(bitmap).build()`, which gives an `MPImage` (verified).
+   - Face Landmarker accepts `Bitmap.Config.ARGB_8888` input (verified in the source Javadoc).
+   - The `ImageProxy` is closed as soon as the bitmap exists.
+   - We follow the official sample's ownership pattern: a new bitmap per frame, released to the garbage collector. Buffer reuse is considered only after profiling.
+   - Rotation comes from the frame's rotation metadata (**to verify**: `ImageInfo.getRotationDegrees()`). It is applied either through `ImageProcessingOptions` (rotation setter **to verify**) or by rotating the bitmap.
+   - Face Landmarker rejects a region of interest (verified: `IllegalArgumentException`), so the whole frame is always passed.
+3. **Landmarks.**
+   - `FaceLandmarker.createFromOptions(...)` with `RunningMode.LIVE_STREAM`, `setResultListener` and `setErrorListener`.
+   - Options: `setNumFaces(1)`; `setMinFaceDetectionConfidence`, `setMinFacePresenceConfidence` and `setMinTrackingConfidence`; `setOutputFaceBlendshapes(true)`; `setOutputFacialTransformationMatrixes(true)`.
+   - `BaseOptions` with the `Delegate` set to GPU, falling back to CPU on failure.
+   - Frames are submitted with `detectAsync(image, timestampMs)`.
+   - All of these are verified in `FaceLandmarker.java`. The source also shows two behaviours:
+     - input timestamps **must be monotonically increasing**;
+     - live-stream mode **enables flow limiting**, so frames may be dropped while the task is busy.
+4. **Mapping.** The listener converts `FaceLandmarkerResult` to `FaceObservation`. This holds normalised coordinates for the landmark subset we need, selected blendshape scores and the facial transformation matrix. **No pixel data is kept.**
+   - **Iris rings** (verified in `FaceLandmarksConnections`): left 474–477, right 469–472. Iris centres are computed as the mean of each ring. The documented centre landmarks 468 and 473 are cross-checked in Phase 2.
+   - **Eye contours:** the `FACE_LANDMARKS_LEFT_EYE` and `FACE_LANDMARKS_RIGHT_EYE` sets (verified). Which indices are the eye corners and the lid apexes, and whether "left" means the subject's left, is **to verify** in Phase 2 by drawing landmarks on the live preview. Nothing is saved.
+5. **Engine.** Runs on a single-threaded dispatcher:
+   - `FeatureExtractor` produces `GazeFeatures`, or null when the face is invalid or the eyes are closed.
+   - `GazeEstimator.estimate` produces a raw screen point.
+   - `OneEuroFilter2D` smooths it.
+   - `BlinkGate` freezes the cursor while the eyelids are closing.
+   - The result is a `GazeSample`, published in a `StateFlow`.
+6. **Interaction.** Runs on the main thread:
+   - `InteractionHost` collects the samples.
+   - `FixationDetector` (I-DT) decides whether a fixation is under way.
+   - `TargetResolver` hit-tests the sample against the registered target bounds, applying magnetism and hysteresis.
+   - `DwellStateMachine` emits `Hover`, `Progress` and `Select`.
+   - The selected target's action runs. The gaze cursor and progress ring are drawn.
+
+**Frame lifetime (privacy invariant):**
+
+- A frame exists only between the analyzer callback and the conversion that follows it, plus the time MediaPipe holds its input.
+- No code path writes a `Bitmap`, `ImageProxy` or `MPImage` to storage, logs, the clipboard or the network.
+- TEST_PLAN TP-PRIV-03 checks this through a storage audit, and TP-PRIV-05 through a code-search rule.
+
+---
+
+## 6. Key interfaces (illustrative, our own API)
+
+```kotlin
+// :core:model, package eyeaccess.core.model
+
+/** Who is steering the pointer. The UI label must follow this; head control is never called eye tracking. */
+enum class InputKind { EYE_GAZE, HEAD_POINTER }
+
+enum class TrackingState { STOPPED, STARTING, TRACKING, FACE_LOST, PAUSED_BY_USER, ERROR }
+
+/** One landmark result. Normalised image coordinates only; never pixels. */
+class FaceObservation(
+    val timestampNanos: Long,
+    val landmarks: FloatArray,              // x, y, z triples for the subset in LandmarkSubset
+    val blendshapes: Map<String, Float>?,   // selected categories only; names to verify (§18)
+    val transformMatrix: FloatArray?,       // 4×4 facial transformation matrix; layout to verify (§18)
+)
+
+/** Numeric features for gaze estimation. Derived from landmarks; contains no image data. */
+class GazeFeatures(val timestampNanos: Long, val values: DoubleArray, val eyeOpenness: Float)
+
+data class ScreenPoint(val x: Float, val y: Float)          // window coordinates, px
+
+data class GazeSample(
+    val timestampNanos: Long,
+    val point: ScreenPoint?,               // null while the face is lost or the eyes are closed
+    val confidence: Float,                 // 0..1, from the tracking-quality monitor
+    val state: TrackingState,
+    val inputKind: InputKind,
+)
+
+/** Replaceable estimator. Pure: all per-user state lives in the CalibrationProfile it is given. */
+interface GazeEstimator {
+    val id: String                         // e.g. "ridge-v1", "head-pointer-v1"
+    val inputKind: InputKind
+    fun estimate(features: GazeFeatures, profile: CalibrationProfile): ScreenPoint?
+    fun fit(samples: List<CalibrationSample>, screen: ScreenGeometry): CalibrationResult
+}
+
+/** Port implemented by :core:tracking; consumed by :core:ui and the features. */
+interface EyeTracker {
+    val state: StateFlow<TrackingState>
+    val gaze: StateFlow<GazeSample?>
+    val features: Flow<GazeFeatures>       // used during calibration; numbers only
+    fun setProfile(profile: CalibrationProfile?)
+    fun pause()
+    fun resume()
+}
+
+/** Port implemented by :app (routes the request to :feature:keyboard). */
+fun interface TextEntryRequester {
+    suspend fun requestText(initial: String, kind: TextKind): String?   // null = cancelled
+}
+```
+
+**Estimators:**
+
+- **`RegressionGazeEstimator`** (MVP). Ridge regression per axis on the features in §8.
+- **`HeadPointerEstimator`**. Maps head pose to the cursor, as Project Gameface does. Its `inputKind` is `HEAD_POINTER`, so every UI surface shows "head control".
+- **A future appearance-based CNN estimator** would need eye-region pixels. It would therefore live inside `:core:tracking`, the only module allowed to handle images, as a frame-level adapter that emits the same `GazeSample`. The interface shape is decided when that research track starts (ADR-003 review trigger).
+
+---
+
+## 7. Threading, performance budget and back-pressure
+
+| Stage | Thread | Budget (initial target, measured in Phase 2) |
+|---|---|---|
+| Analyzer: `toBitmap`, `detectAsync` submit | One background executor owned by `:core:tracking` | ≤ 10 ms |
+| Face Landmarker inference | MediaPipe internal (CPU or GPU delegate) | ≤ 40 ms |
+| Engine: features, estimation, filtering | `Dispatchers.Default.limitedParallelism(1)` (known coroutines API) | ≤ 3 ms |
+| UI: hit test, dwell, draw | Main thread | Inside the 16 ms frame |
+| **Processing latency** (analyzer entry to `GazeSample` emission) | n/a | **≤ 70 ms median, ≤ 120 ms p95** |
+
+**Measurement:**
+
+- Latency is measured with `SystemClock.elapsedRealtimeNanos()` (known API) at analyzer entry and at emission, and summarised in memory only.
+- End-to-end delay from light hitting the sensor to the cursor moving needs external equipment. It is out of scope; this is documented in TEST_PLAN TP-PERF-02.
+
+**Back-pressure:**
+
+- CameraX keeps only the latest frame.
+- MediaPipe's flow limiter drops frames while it is busy.
+- The engine conflates its input, keeping the latest sample.
+- No queue can grow without bound.
+
+**Thermal and battery behaviour (Phase 2):**
+
+- An adaptive frame rate, for example 30 fps down to 15 fps when the thermal status rises or the user is idle. The thermal-status listener is a known API (API 29+, guarded for API 28).
+- Pause tracking when EyeAccess is not visible: the lifecycle unbinds the camera.
+
+---
+
+## 8. Calibration design (Phase 3)
+
+**Flow:**
+
+1. Positioning check.
+2. Calibration targets.
+3. Fit.
+4. Validation targets.
+5. Report.
+6. The user or caregiver accepts or repeats.
+
+**1. Positioning check.**
+
+- The face is centred and fully visible.
+- The distance is estimated in the 30–40 cm band, from iris size or the transformation matrix (**to verify** which is more reliable).
+- Head roll is within limits; the model card cites about 8°.
+- The lighting is adequate.
+- A live preview is shown only on screen and never recorded.
+
+**2. Calibration targets.**
+
+- **9 points** on a 3×3 grid at about 10 %, 50 % and 90 % of the screen.
+- Each target shrinks over about 1.5 s.
+- The first 300–500 ms after onset (the saccade and settling) is discarded.
+- If the face is lost or a blink occurs inside the window, the target is repeated.
+
+**3. Fit.**
+
+- Ridge regression per axis:
+
+  > w = (FᵀF + λI)⁻¹ Fᵀy
+
+- λ is chosen by **leave-one-target-out cross-validation**. All stable samples are used, grouped by target.
+- **Model order is chosen by cross-validation** between:
+  - (a) linear eye features;
+  - (b) quadratic eye features (1, u, v, u², v², uv per axis).
+
+  Each may add linear head-pose and face-position terms.
+- With 9 distinct targets, a quadratic model has 6 coefficients per axis and stays identifiable.
+- **Head-pose terms are only weakly determined**, because users keep still during calibration. The ridge penalty shrinks them. Whether head-movement compensation works without a dedicated head-movement calibration step is an open **Phase 3 question**. Chhimpa et al. (2024) relied on real-time recalibration.
+
+**4. Validation targets.**
+
+- **12 points**, separate from the calibration points and never used for fitting.
+
+**5. Report.** Includes:
+
+- median and mean error, in cm and in degrees at the estimated distance;
+- **RMS sample-to-sample precision**;
+- **data loss**;
+- error by screen region;
+- the **recommended target pitch**, from the heuristic in feasibility report §2.3, at least 1.2 cm.
+
+**Features** (initial set, refined in Phase 3):
+
+- **Per eye:**
+  - iris centre relative to the eye corners, normalised by eye width (u, v);
+  - eye openness.
+- **Head:** yaw, pitch and roll from the transformation matrix (axis and matrix conventions **to verify**).
+- **Face position and scale in the image:** face centre (x, y) and interocular distance, as a proxy for viewing distance.
+
+**Quick recalibration:**
+
+- 5 points (the corners and the centre).
+- Refits with the stored profile as the prior.
+
+**Profiles:**
+
+- One per orientation (portrait or landscape), recorded with the screen size.
+- **Stored:** feature-normalisation statistics, weights, λ, the validation summary, the timestamp and the app version.
+- **Never stored:** images, landmarks or raw samples.
+
+**Drift correction (Phase 6):**
+
+- Confirmed selections give (estimate, target-centre) pairs.
+- These are kept in memory for the session and update an offset term, following Huang et al. (2016) and Papoutsaki et al. (2016).
+- They are never persisted beyond the updated parameters.
+
+---
+
+## 9. Interaction design
+
+### 9.1 Dwell state machine (`:core:engine`)
+
+```mermaid
+stateDiagram-v2
+  [*] --> Idle
+  Idle --> Dwelling: fixation on target T
+  Dwelling --> Dwelling: same T, progress += dt
+  Dwelling --> Grace: gaze leaves T or sample lost
+  Grace --> Dwelling: back on T within tolerance
+  Grace --> Idle: tolerance expired (progress decays to 0)
+  Dwelling --> Selected: progress ≥ dwell time
+  Selected --> Cooldown: emit Select(T)
+  Cooldown --> Idle: cooldown elapsed and gaze has left T (re-arm)
+  Idle --> Paused: Select(pause target)
+  Dwelling --> Paused: Select(pause target)
+  Paused --> Idle: dwell on Resume (longer dwell)
+  Idle --> Suspended: face lost
+  Dwelling --> Suspended: face lost
+  Suspended --> Idle: face stable again
+```
+
+**Defaults** (design values; adjustable by the user or caregiver; tuned in Phase 3):
+
+| Parameter | Value |
+|---|---|
+| Dwell time | 1,000 ms, range 400–3,000 ms |
+| Grace tolerance | 150–250 ms. Progress **decays** during grace instead of resetting. |
+| Cooldown | About 500 ms. Selecting the same target again requires looking away first. |
+| Resume dwell | 1.5 × the dwell time |
+
+**Invariants** (TEST_PLAN TP-UNIT-04):
+
+- Nothing is selected without accumulated dwell ≥ the dwell time on one target.
+- Nothing is selected while paused or suspended.
+- Nothing is selected while the cooldown is active.
+- Nothing is selected from a blink.
+
+### 9.2 Target resolution (`TargetResolver`)
+
+- Targets register their bounds in window coordinates from Compose layout, using `Modifier.gazeTarget(id, role, onSelect)`.
+- **Hit test:** the target that contains the point. If there is none, the nearest target within the *magnetism radius*. The radius scales with the user's measured accuracy.
+- **Hysteresis:** the current target is kept until the gaze leaves its bounds expanded by a margin. This prevents flicker between neighbours.
+- **Quiet zones:** content areas (text previews, page content when not in a selection mode) are never registered as targets. This follows Penkar et al. (2012).
+
+### 9.3 Pause, blink and face loss
+
+- A **pause target** sits in a fixed corner on every screen.
+- When paused, every target is inert except **Resume**.
+- A blink freezes the cursor and never selects (ADR-007).
+- When the face is lost, the cursor is hidden, selections are suspended and a "Look at the screen" banner appears. Tracking resumes once the face has been stable for a short time.
+
+### 9.4 Accuracy-adaptive layout
+
+From the profile's recommended pitch, `AdaptiveGrid` computes how many columns and rows fit the screen (ADR-008). Every screen is designed for the coarsest level first:
+
+- 3×6 on a phone, as in feasibility report §2.3.
+- Denser layouts are unlocked only by measured accuracy.
+
+---
+
+## 10. Keyboard design (Phase 4)
+
+**Levels** (chosen from measured accuracy; ADR-008):
+
+- **Level A:** full layout, for tablets or very accurate users.
+- **Level B:** grouped two-step layout, the **phone default**.
+- **Level C:** scanning or gesture input (Phase 6, experimental).
+
+**Level B layout:**
+
+- 8–9 letter groups of 3–4 letters each, a 3-slot prediction row, and **Space, Backspace, Accent, Done, Cancel**.
+- The first dwell opens a group as large single-letter keys. The second dwell types the letter.
+
+**Greek rules** (`GreekRules`, pure, unit-tested):
+
+- The accent (tonos) and dialytika work as dead keys. They compose with the next vowel into precomposed Unicode: ά έ ή ί ό ύ ώ ϊ ϋ ΐ ΰ.
+- **Final sigma:** when a word boundary is committed (space, punctuation, Done), a word-final σ becomes ς. Capital Σ has no final form.
+
+**Prediction:**
+
+- Prefix lookup in a frequency lexicon.
+- **No persistent learning of typed words in the MVP.** An optional, local, opt-in "remember my words" setting may come in Phase 6, with a delete option. It never applies to password fields.
+
+**Lexicons** ship only after licence review (feasibility report §4.3; ADR-016).
+
+**Output:**
+
+- Text returns through `TextEntryRequester` to the caller: the browser's address bar or a page field.
+- Insertion into page fields is a **Phase 5 spike** (risk R7). The candidate is JavaScript insertion into `document.activeElement`.
+
+**Password fields:**
+
+- Detected through a page script.
+- The preview shows masked characters and prediction is disabled.
+- `WindowManager.LayoutParams.FLAG_SECURE` (known) is set while the keyboard is open, to block screenshots and screen recording.
+
+---
+
+## 11. Browser design and WebView hardening (Phase 5)
+
+**Screen layout:** large targets for:
+
+- Back, Forward, Reload/Stop;
+- Address, which opens the keyboard;
+- Tabs, Bookmarks, Links list, Zoom-select;
+- Scroll up/down zones, Page up/down;
+- Pause.
+
+**Tabs:** up to 4, each with its own `WebView`, destroyed when the tab closes.
+
+**Selecting things in a page:**
+
+1. **Links list.** An injected script, run with `evaluateJavascript` (known), collects the visible links, buttons and inputs: role, accessible name, a bounding rectangle and an opaque token. The app shows them as large paged buttons.
+2. **Zoom-to-select.** A dwell on a region shows the elements inside it as large buttons.
+3. **Direct dwell.** Allowed on large elements.
+
+The action is a script-side `click()` or `focus()` on the token, or a synthetic touch event. The Phase 5 spike chooses the most reliable method (R7). Script results are **untrusted input**:
+
+- size-limited;
+- parsed against a schema;
+- URLs validated with the navigation policy;
+- never rendered as HTML.
+
+**Hardening:**
+
+| Setting or handler | Value | Status | Threat addressed (Android security risks index, verified listing) |
+|---|---|---|---|
+| JavaScript bridge (`addJavascriptInterface`) | **Never used** | known | "WebView – Native bridges" |
+| `allowFileAccess`, `allowContentAccess` | `false`, set explicitly | known | "WebViews – Unsafe File Inclusion" |
+| Navigation policy in `shouldOverrideUrlLoading(WebView, WebResourceRequest)` and before every `loadUrl` | Allow `https` only (for cleartext, see the next row). Block `intent:`, `file:`, `content:`, `javascript:`, `data:` and app links. Block `mailto:` and `tel:` in the MVP, because opening another app would strand a gaze user. | known; exact coverage of redirects and sub-frames **to verify** | "Webviews – Unsafe URI Loading", "Intent redirection" |
+| Cleartext `http` | Typed addresses are https-first. **Cleartext navigation is blocked in the MVP**, with an explanation. Whether WebView honours the network-security-config cleartext flag is **to verify**. | to verify | "Cleartext communications" |
+| `onReceivedSslError` | `handler.cancel()`, then an error page. **Never `proceed()`**. | known | "Unsafe X509TrustManager" / "Unsafe HostnameVerifier" (the brief: never disable certificate validation) |
+| Mixed content | `MIXED_CONTENT_NEVER_ALLOW` | known | Downgrade attacks |
+| Safe Browsing | Left enabled (default true; verified). `WebViewCompat.startSafeBrowsing` when `START_SAFE_BROWSING` is supported (verified). On `onSafeBrowsingHit`, `backToSafety(true)` when `SAFE_BROWSING_RESPONSE_BACK_TO_SAFETY` is supported (verified). | verified | Phishing and malware |
+| Renderer crash or kill | `onRenderProcessGone(view, detail)`: destroy and recreate the tab's WebView; `detail.didCrash()` tells a crash from an out-of-memory kill (verified) | verified | Denial of service, app crash |
+| Multiple windows | `setSupportMultipleWindows(false)` | known | Pop-ups |
+| Web permission requests (camera, microphone, MIDI and others) | `WebChromeClient.onPermissionRequest` → `deny()` | **to verify** | Privacy |
+| Geolocation | Disabled; the prompt is answered "deny" | **to verify** | Privacy |
+| Downloads, file chooser | Not supported in the MVP (no download handler; the file chooser is refused) | known | "Unsafe Download Manager"; usability |
+| Third-party cookies | Off (`CookieManager.setAcceptThirdPartyCookies(view, false)`) | known | Tracking |
+| History and session | Back/forward list in memory only. No persisted history. Session restore off. "Clear browsing data" clears cookies, cache and web storage. | known | Privacy |
+| Diagnostics | `WebViewCompat.getCurrentWebViewPackage()` shown in the local diagnostics screen (verified) | verified | Support |
+
+---
+
+## 12. Accessibility and alternative input (module G)
+
+**Works with Android's own accessibility services:**
+
+- Every gaze target is also a normal Compose control with a semantic label.
+- EyeAccess can therefore be operated with **TalkBack, Switch Access or Voice Access**.
+- This lets caregivers help, gives a route through the first-run paradox (feasibility report §5.2), and lets users with hardware switches use EyeAccess through Switch Access with no extra code.
+
+**Visual design:**
+
+- High-contrast theme; large type that respects the system font scale.
+- No information conveyed by colour alone.
+- A reduced-motion option.
+- Clear, unambiguous tracking-state indicators.
+
+**Alternative modes:**
+
+- **Scanning mode (Phase 6).** `ScanningController` (pure) cycles focus over the registered targets in row and column groups. The select signal comes from the camera: a dwell on a large "select" zone or, experimentally, a facial gesture from blendshapes. Android Camera Switches cannot run at the same time as EyeAccess, because both need the camera (feasibility report §4.4). EyeAccess therefore provides its own camera-based scanning.
+- **Head-pointer mode (Phase 6).** Uses the same pipeline and is always labelled "head control".
+- **Pursuit panel (Phase 6, experimental).** Four moving targets for Yes / No / Help / Recalibrate. Selection is by correlation between the trajectory of the eye features and the trajectory of each target. Correlation is invariant to offset and scale, so the panel works without calibration (Namnakani et al., 2023, give the evidence for pursuits on handheld devices).
+
+**Text-to-speech (Phase 6, optional):** Android `TextToSpeech` (known). Greek voice availability varies by device.
+
+**Localisation:** English and Greek UI strings from Phase 1. Formatting is locale-aware.
+
+---
+
+## 13. Privacy and security architecture (module H)
+
+### 13.1 Data inventory
+
+| Data | Where | Kept for | Leaves the device? | User control |
+|---|---|---|---|---|
+| Camera frames | Memory, `:core:tracking` | One analysis cycle | **Never** | Pause tracking; revoke the camera permission |
+| Landmarks, features, gaze samples | Memory, engine and UI | Milliseconds (latest value only) | **Never** | n/a |
+| Calibration profile (parameters and summary metrics) | DataStore, app-private | Until recalibration or deletion | No | Recalibrate; delete all data |
+| Settings | DataStore | Until changed or deleted | No | Settings screen; delete all data |
+| Bookmarks (title, URL) | DataStore | Until removed | No | Remove; delete all data |
+| Typed text | Memory, until committed to the page or address bar | Short-lived | Only to the website the user is typing into | Cancel; password masking |
+| Web cookies, cache, web storage | WebView's app-private data directory | Until cleared | To the websites themselves | "Clear browsing data"; delete all data |
+| Performance counters (fps, latency, data loss) | Memory | Session | **Never** | Diagnostics screen (no content) |
+
+### 13.2 Controls
+
+- **No analytics, crash-reporting or advertising SDKs** (R-6; ADR-015).
+- **Logging policy:**
+  - A small logging facade accepts only constant message keys and numbers.
+  - Free text, URLs and typed characters cannot be logged.
+  - Release builds strip debug logging.
+- **Manifest:**
+  - `android:allowBackup="false"`.
+  - Data-extraction rules to exclude device-to-device transfer (**to verify** for targetSdk 31+).
+  - Only the launcher activity is exported.
+  - No storage, location, microphone or contacts permissions.
+  - Cleartext traffic disabled.
+- **`FLAG_SECURE`** during password entry (§10).
+- **Delete all data:** clears DataStore files, WebView cookies, cache and web storage, then restarts onboarding.
+- **Optional cloud features:** none are planned. Any future one must be off by default and need informed consent (ADR-015).
+
+### 13.3 Threat model (summary)
+
+| Threat | Example | Mitigation |
+|---|---|---|
+| Malicious web page | Tries to reach app code, local files or other apps | No JS bridge; file and content access off; scheme allowlist; Safe Browsing; untrusted parsing of script results |
+| "Gaze-jacking" | Page content moves under the cursor to capture a dwell | Dwell progress resets when the resolved element changes; zoom-to-select confirms dense targets |
+| Network attacker | TLS interception, downgrade | Certificate errors are always cancelled; no cleartext; mixed content never allowed; certificate transparency when targeting 37 (Android 17 default) |
+| Other apps on the device | Screen recording; launching exported components | `FLAG_SECURE` for passwords; one exported activity; Phase 7 services protected by system bind permissions |
+| Lost or stolen device | Reading app data | Minimal data; no images or typed text stored; backup disabled |
+| Supply chain | Malicious or vulnerable dependency | Small dependency set; pinned versions in the version catalog; Gradle dependency verification considered for Phase 8 |
+| Over-reliance | Using EyeAccess as the only communication or emergency channel | Explicit warnings in onboarding and the README; never presented as AAC or an emergency channel (risk R11) |
+
+---
+
+## 14. Persistence (`:core:data`)
+
+**Stores:**
+
+- **Three DataStore stores:** settings, calibration profiles and bookmarks.
+- **Serialisation:** each is a JSON document using kotlinx.serialization.
+- **Schema:** each document has a `schemaVersion` field. Migrations are pure functions with unit tests.
+
+**Corruption:**
+
+- A corruption handler replaces a damaged store with defaults.
+- The user is told that settings were reset.
+
+**Why not Room:**
+
+- There are no relational queries.
+- There is no persisted history (ADR-012).
+
+---
+
+## 15. Failure handling and degraded modes
+
+| Condition | Detection | Behaviour |
+|---|---|---|
+| Camera permission denied | Permission result | Explain why the camera is needed, with caregiver instructions. The app stays operable through Switch Access or TalkBack. |
+| Camera in use by another app (for example Camera Switches) | CameraX error state | A message names the likely cause. Retry on resume. |
+| No face, or face lost | Landmark result empty; low presence | Selections suspended; banner shown; automatic resume when the face is stable |
+| Poor lighting | Brightness and landmark confidence heuristics | Warning; Low Light Boost where supported |
+| Low tracking quality | Data loss or jitter above thresholds | Suggest repositioning, recalibration or larger targets |
+| Thermal status high | Thermal listener (API 29+) | Lower the frame rate; warn; suggest a break |
+| GPU delegate fails | Landmarker creation error | Fall back to the CPU delegate |
+| Device rotated | Configuration change | Switch to that orientation's profile, or ask for calibration |
+| WebView renderer gone | `onRenderProcessGone` | Recreate the tab; show a message |
+| WebView provider unavailable | WebView creation fails | Explain; the browser is disabled; the other features keep working |
+| DataStore corrupted | Corruption handler | Reset to defaults; tell the user |
+
+---
+
+## 16. Build configuration and folder structure
+
+**Build toolchain (ADR-005):**
+
+| Item | Setting |
+|---|---|
+| Gradle wrapper | 9.6.0 |
+| Android Gradle Plugin | 9.5.3 |
+| JDK | 17 |
+| Kotlin | Built-in Kotlin (no `org.jetbrains.kotlin.android` plugin). KGP pinned to **2.4.21** by declaring `org.jetbrains.kotlin.jvm`, `org.jetbrains.kotlin.plugin.compose` and `org.jetbrains.kotlin.plugin.serialization` at 2.4.21 (with `apply false`) in the top-level `plugins {}` block. The built-in Kotlin guide states that Gradle then aligns KGP to that version (verified). |
+| JVM target | Android modules: not set separately, because with built-in Kotlin `jvmTarget` defaults to `compileOptions.targetCompatibility` (verified). JVM modules (`:core:model`, `:core:engine`): the Kotlin JVM plugin is not covered by that default, so they set a JDK 17 toolchain explicitly. |
+| SDK levels | compileSdk 37, targetSdk 36, minSdk 28 |
+| Annotation processing | None: no kapt, no KSP in the MVP |
+
+**Packaging:**
+
+- ABIs: `arm64-v8a` for devices and `x86_64` for emulators. Whether to include `armeabi-v7a` depends on which ABIs the MediaPipe AAR ships (**to verify** in Phase 2).
+- R8 shrinking in release builds. MediaPipe consumer keep rules are **to verify**.
+- **16 KB alignment check** on every release build (Phase 2 gate; ADR-006).
+
+**Folder structure:**
+
+```
+eyeaccess/
+├── README.md
+├── PROJECT_PLAN.md
+├── ARCHITECTURE.md
+├── DECISIONS.md
+├── TEST_PLAN.md
+├── docs/
+│   └── FEASIBILITY_REPORT.md
+├── settings.gradle.kts            (Phase 1)
+├── build.gradle.kts               (Phase 1)
+├── gradle.properties              (Phase 1)
+├── gradle/
+│   ├── libs.versions.toml         (Phase 1)
+│   └── wrapper/                   (Phase 1)
+├── app/                           (Phase 1)
+├── core/
+│   ├── model/                     (Phase 1, JVM)
+│   ├── engine/                    (Phase 1, JVM)
+│   ├── data/                      (Phase 1)
+│   ├── ui/                        (Phase 1)
+│   └── tracking/                  (Phase 2)
+└── feature/
+    ├── settings/                  (Phase 1)
+    ├── calibration/               (Phase 3)
+    ├── keyboard/                  (Phase 4)
+    └── browser/                   (Phase 5)
+```
+
+**Code identity:**
+
+- Kotlin packages use the root `eyeaccess.*`, for example `eyeaccess.core.engine.interaction`.
+- The application ID is an **owner decision** (ADR-018). Until it is made, the placeholder `com.example.eyeaccess` is used. It is not meant for publication.
+
+---
+
+## 17. Dependency matrix
+
+**Status labels:**
+
+- **verified**: the version was read in the official AndroidX versions table, the release notes or the Kotlin releases page in December 2026.
+- **sample**: the version appears in the official MediaPipe Face Landmarker sample (May 2026); the newest version is confirmed in Phase 1.
+- **pin in P1**: the version is not yet verified and is chosen in Phase 1 from Maven metadata.
+
+No artifact has yet been resolved from a Maven repository, because Google Maven was unreachable from the research environment. Phase 1 must confirm that every coordinate resolves.
+
+| Dependency | Version | Used by | Phase | Status |
+|---|---|---|---|---|
+| Android Gradle Plugin | 9.5.3 | build | 1 | verified (9.5.0 release notes; 9.5.3 patch listed) |
+| Gradle | 9.6.0 | build | 1 | verified (AGP 9.5 minimum and default) |
+| Kotlin Gradle plugin (`kotlin.jvm`, `plugin.compose`, `plugin.serialization`) | 2.4.21 | build | 1 | verified (Kotlin releases page) |
+| `androidx.compose:compose-bom` | 2026.12.00 (UI 1.13.1, Material3 1.5.0) | `:app`, `:core:ui`, features | 1 | verified |
+| `androidx.activity:activity-compose` | 1.13.0 | `:app` | 1 | verified |
+| `androidx.core:core-ktx` | 1.19.1 | Android modules | 1 | verified |
+| `androidx.lifecycle:lifecycle-runtime-compose`, `-viewmodel-compose` | 2.11.1 | `:app`, features | 1 | verified |
+| `androidx.navigation3:navigation3-runtime`, `navigation3-ui` | 1.2.2 | `:app` | 1 | version verified; artifact names **pin in P1** (ADR-019) |
+| `androidx.datastore:datastore` | 1.3.0 | `:core:data` | 1 | verified |
+| `org.jetbrains.kotlinx:kotlinx-serialization-json` / `-core` | n/a | `:core:data`, `:core:model` | 1 | **pin in P1** |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-core` / `-android` | 1.11.0 | `:core:model`, `:core:tracking` | 1–2 | **sample** |
+| `androidx.camera:camera-core`, `-camera2`, `-lifecycle` | 1.7.0 | `:core:tracking` | 2 | verified |
+| `com.google.mediapipe:tasks-vision` | 1.3.0 | `:core:tracking` | 2 | verified (official sample; minSdk 28 in its manifest). 16 KB alignment **to verify** (Phase 2 gate). |
+| Face Landmarker model asset (`face_landmarker.task`) | Pinned file and checksum | `:core:tracking` | 2 | **to verify**: official download location, licence notice and checksum |
+| `androidx.webkit:webkit` | 1.18.0 | `:feature:browser` | 5 | verified |
+| `androidx.profileinstaller:profileinstaller` | 1.4.1 | `:app` | 8 | verified |
+| `androidx.benchmark:benchmark-macro-junit4` | 1.5.0 | benchmark module (Phase 2/8) | 2 | verified (group version) |
+| `androidx.test.uiautomator:uiautomator` | 2.4.1 | instrumented tests | 2 | verified |
+| `junit:junit` | 4.13.2 | unit tests | 1 | **sample** |
+| `androidx.test.ext:junit`, `androidx.test:core`, `androidx.test:runner`, `androidx.test.espresso:espresso-core` | 1.3.0, 1.7.0, 1.7.0, 3.7.0 | instrumented tests | 1 | **sample** (the AndroidX table shows the `test` group as multi-version) |
+| `androidx.compose.ui:ui-test-junit4` | From the BOM | UI tests | 1 | verified through the BOM |
+
+**Not used, by decision:**
+
+- Hilt or Dagger: needs annotation processing (ADR-013).
+- Room: no relational data (ADR-012).
+- Firebase or any analytics or crash SDK (ADR-015).
+- Third-party browser engines (ADR-009).
+- OpenCV (feasibility report §4.1).
+
+---
+
+## 18. APIs to verify before use
+
+| API or fact | Intended use | Phase | How to verify |
+|---|---|---|---|
+| `ImageAnalysis` keep-only-latest back-pressure constant | Back-pressure | 2 | CameraX API reference |
+| `ImageInfo.getRotationDegrees()` and `ImageProcessingOptions` rotation setter | Orientation | 2 | API reference; MediaPipe source |
+| `FaceLandmarker.close()` (through `BaseVisionTaskApi`) | Release native resources | 2 | MediaPipe source |
+| Iris centre indices 468 and 473; eye-corner and lid indices; left/right convention | Features | 2 | Draw on live preview (not saved); MediaPipe documentation |
+| Blendshape category names (e.g. eye blink) | Blink gate, scanning switch | 2 | Model card or MediaPipe source |
+| Facial transformation matrix layout and units | Head pose, distance | 2–3 | MediaPipe documentation; empirical check |
+| Face Landmarker model asset location, licence notice, checksum | Packaging | 2 | Official MediaPipe model page |
+| MediaPipe native-library ABIs and 16 KB alignment for 1.3.0 | Release gate | 2 | APK Analyzer; `zipalign -c -P 16 -v 4`; `check_elf_alignment.sh` |
+| MediaPipe consumer R8 rules | Release build | 2 | Build a release APK and run it |
+| `WebChromeClient.onPermissionRequest` / `PermissionRequest.deny()` | Deny web permissions | 5 | WebView API reference |
+| Geolocation deny path | Privacy | 5 | WebView API reference |
+| `shouldOverrideUrlLoading` coverage (redirects, sub-frames, POST) | Navigation policy | 5 | API reference and instrumented tests |
+| Whether WebView honours the network-security-config cleartext setting | Cleartext policy | 5 | Documentation and test |
+| Whether `ACCESS_LOCAL_NETWORK` (Android 17) affects WebView | Target 37 | 8 | Android 17 documentation and test |
+| Data-extraction rules for device-to-device transfer (targetSdk 31+) | Backup policy | 1 | Android backup documentation |
+| Permissions that libraries add to the merged manifest (e.g. a signature-level permission from AndroidX Core) | TP-PRIV-01 | 1 | Inspect the merged manifest |
+| Thermal status listener (API 29+) | Thermal adaptation | 2 | API reference |
+| `FLAG_SECURE` behaviour on supported API levels | Password entry | 4–5 | API reference |
+| Navigation 3 artifact coordinates | Navigation | 1 | AndroidX release notes |
+| Play AccessibilityService and Data safety policies (primary text) | Phases 7–8 | 7–8 | Play Console Help, read directly |
+
+---
+
+## 19. Working target versus experimental
+
+| Capability | Classification | Phase |
+|---|---|---|
+| Camera to landmarks to calibrated gaze cursor | **Working target** (subject to Gate G3) | 2–3 |
+| Dwell selection with pause, cooldown, hysteresis, magnetism | **Working target** | 1 (engine), 3 (live) |
+| Grouped EN/EL keyboard, final sigma, accents | **Working target** | 4 |
+| Word prediction | **Working target, if the licence review passes** | 4 |
+| Hardened browser: tabs, bookmarks, links list, zoom-to-select, scrolling | **Working target** | 5 |
+| Head-pointer mode | **Working target** (labelled head control) | 6 |
+| Camera-based scanning | **Working target** | 6 |
+| Drift correction | **Working target** | 6 |
+| Pursuit Yes/No/Help/Recalibrate panel | **Experimental** | 6 |
+| Facial-gesture switch; "long close to confirm" | **Experimental, off by default** | 6 |
+| System-wide IME or AccessibilityService control | **Experimental, optional** | 7 |
+| Appearance-based CNN estimator | **Research track** | After the MVP |
+
+---
+
+## 20. Phase 7 options (experimental, not part of the MVP)
+
+**A. AccessibilityService pointer.**
+
+- Follows the Project Gameface pattern: an overlay cursor, with actions through `dispatchGesture` and `GestureDescription.StrokeDescription`, and `performGlobalAction(GLOBAL_ACTION_BACK)` (all verified in the accessibility-service guide).
+- **Open questions:**
+  - Whether camera access from an accessibility service is permitted while no EyeAccess activity is visible, on API 36 and 37. Gameface declares only `CAMERA`, but the mechanism is unverified.
+  - Play policy (the `isAccessibilityTool` declaration; the prohibition on autonomous actions; secondary sources).
+
+**B. Input method (IME).**
+
+- An EyeAccess keyboard usable in other apps.
+- "Current input method" is a verified exemption from the background start restrictions on foreground services.
+- Gaze control is still needed outside the keyboard window, which is why this option is combined with option A or limited to typing.
+
+**Spike exit criterion:** a written go or no-go for each option, with policy text read from primary sources, before any implementation.

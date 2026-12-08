@@ -1,0 +1,424 @@
+# EyeAccess: Project Plan
+
+**Status:** Phase 0 complete (documentation only); Phase 1 not started.
+**Date:** 8 December 2026
+**Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Test plan](TEST_PLAN.md)
+**Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).
+
+> EyeAccess has **not** been tested with people with disabilities. It must not be described as ready for them, as a medical device, or as a communication or emergency channel, until the Phase 6 studies and the Phase 8 review are complete.
+
+---
+
+## 1. Goal
+
+**Final goal (from the brief):** "a functional Android application that allows a person to control a browser and type using only their eyes, without needing to touch the smartphone."
+
+**Interpretation for planning:**
+
+- *Without touching* applies **once EyeAccess is set up**.
+- Installation, the camera permission and mounting the device need a helper or the user's existing access method. This is the first-run paradox (feasibility report §5.2).
+
+## 2. MVP definition (summary)
+
+The full definition is in feasibility report §7.
+
+| In the MVP (Phases 1–5) | Not in the MVP |
+|---|---|
+| Onboarding with caregiver guidance; positioning guide | Scanning mode, drift correction, pursuit panel, text-to-speech (Phase 6) |
+| Front-camera landmarks, then per-user regression, then a filtered gaze cursor; tracking-quality indicator; auto-pause | System-wide control through an AccessibilityService or IME (Phase 7, experimental) |
+| 9-point calibration with 12-point validation; accuracy report; 5-point quick recalibration; per-orientation profiles | CNN gaze estimator (research track) |
+| Dwell selection: progress ring, adjustable dwell, cooldown, hysteresis, magnetism, pause/resume | Any cloud feature |
+| Grouped two-step keyboard in English and Greek: accents, final sigma; prediction if the licences are cleared | Claims of suitability for disabled users |
+| Hardened WebView browser: address entry, scrolling, back and forward, links list, zoom-to-select, up to 4 tabs, bookmarks | Downloads, file uploads, `mailto:`/`tel:`, cleartext `http` |
+| Settings and privacy screen; delete all data; English/Greek UI that follows the device language | In-app UI language override (Phase 6 candidate) |
+
+---
+
+## 3. Roadmap
+
+**Effort scale** (relative, not calendar time):
+
+- **S**: days.
+- **M**: one to two weeks of focused work.
+- **L**: several weeks, or work that depends on participants.
+
+No dates are given, because staffing and access to participants are unknown.
+
+### Phase 0: Feasibility and architecture ✅ (this delivery)
+
+**Delivered:**
+
+- `docs/FEASIBILITY_REPORT.md`
+- `ARCHITECTURE.md`
+- `DECISIONS.md` (ADR-001 to ADR-019)
+- `PROJECT_PLAN.md`
+- `TEST_PLAN.md`
+- `README.md`
+
+**Exit (met):**
+
+- Every Phase 0 topic is covered.
+- Sources are verified or labelled.
+- The next instruction is defined (§9).
+
+### Phase 1: Foundation (effort M)
+
+**Objective.** A compiling, tested, multi-module Android project with the app shell, design system, settings storage and the pure dwell engine. **No camera code.**
+
+**Scope:**
+
+1. **Gradle build** (ADR-005, ADR-014):
+   - `settings.gradle.kts`, the root `build.gradle.kts` and `gradle.properties`;
+   - `gradle/libs.versions.toml`;
+   - the Gradle 9.6.0 wrapper;
+   - an Android `.gitignore` inside `eyeaccess/`.
+2. **Modules:** `:app`, `:core:model`, `:core:engine`, `:core:data`, `:core:ui` and `:feature:settings`.
+3. **`:app`:**
+   - a single `MainActivity` with `enableEdgeToEdge()`;
+   - Compose theme;
+   - Navigation 3 back stack (ADR-019), with predictive back and an on-screen Back target;
+   - destinations: Onboarding (welcome, caregiver note, the "not a medical or emergency device" notice), Home, Settings, Privacy and About;
+   - `AppContainer` for manual DI (ADR-013).
+4. **`:core:model`:** `Settings`, `InputKind`, `TrackingState`, `GazeSample`, `ScreenPoint`, target and dwell types, and the repository ports.
+5. **`:core:engine`:** the `DwellStateMachine`, `TargetResolver` (magnetism and hysteresis) and `PauseController`. All pure, with time injected, plus **unit tests** for the invariants in ARCHITECTURE §9.1.
+6. **`:core:data`:** a DataStore `SettingsRepository` with a JSON serializer, a schema version, a corruption handler and delete-all.
+7. **`:core:ui`:**
+   - high-contrast theme and large type;
+   - `DwellButton` and the progress ring;
+   - `Modifier.gazeTarget`;
+   - `InteractionHost`, which takes a `StateFlow<GazeSample?>`.
+
+   Every control is also operable by touch and accessibility services. **No gaze source exists yet, and the UI says so** ("Eye tracking arrives in a later phase"). No simulated eye tracking is shown to users.
+8. **`:feature:settings`:**
+   - dwell time (400–3,000 ms), target scale, high contrast and reduced motion;
+   - privacy explanation;
+   - delete all data.
+9. **Strings** in English and Greek. The UI follows the device language.
+10. **Manifest:**
+    - no runtime, network or special permissions in Phase 1 (any signature-level permission added by a library is listed and justified; TP-PRIV-01);
+    - `allowBackup="false"`;
+    - data-extraction rules (verify the device-transfer exclusion);
+    - only the launcher activity exported.
+11. **Tests:**
+    - JVM unit tests for the engine and the serializers;
+    - Compose UI tests for Home and Settings: semantics labels, navigation, back;
+    - a dependency audit (TP-PRIV-02) as a unit test or Gradle check.
+12. **CI** (only if the owner approves; ADR-017): a GitHub Actions workflow running `assembleDebug`, `testDebugUnitTest` and `lintDebug` for `eyeaccess/**`.
+
+**Exit: Gate G1** (§4).
+
+### Phase 2: Camera and eye detection (effort L)
+
+**Objective.** Real front-camera face and iris landmarks on the device, measured for performance, without gaze mapping yet.
+
+**Scope:**
+
+- `:core:tracking`: CameraX `ImageAnalysis` → MediaPipe Face Landmarker → `FaceObservation` (ADR-006).
+- The `CAMERA` runtime permission flow, with caregiver guidance.
+- Camera-in-use and denial handling.
+- **Positioning screen:** live preview on screen only, face box and quality indicators (distance, roll, light). Nothing is saved.
+- **Diagnostic overlay** (developer setting): landmarks, fps, latency, data loss. Shown on screen only.
+- `OneEuroFilter2D`, `TrackingQualityMonitor`, GPU→CPU delegate fallback, thermal adaptation.
+- Resolve the "to verify" items for Phase 2 in ARCHITECTURE §18: landmark indices, rotation, `close()`, blendshape names, model asset, ABIs.
+- **Benchmark** on at least 3 devices from the TEST_PLAN matrix. A **30-minute soak test** on each.
+- **16 KB alignment check** of the APK.
+
+**Exit: Gate G2.**
+
+### Phase 3: Calibration and cursor (effort L)
+
+**Objective.** A calibrated gaze cursor that drives dwell selection, with honestly measured accuracy.
+
+**Scope:**
+
+- `FeatureExtractor`, `RegressionGazeEstimator` (ridge regression, λ and model order chosen by cross-validation) and `FixationDetector` (I-DT).
+- `:feature:calibration`: positioning check, 9-point calibration, 12-point validation, accuracy report, 5-point quick recalibration.
+- Per-orientation profiles stored as parameters only.
+- `AdaptiveGrid`.
+- A live gaze cursor driving `InteractionHost`.
+- **Pilot study:** n ≥ 10 adult participants, informed consent, labelled **non-representative** (Istance et al., 2012).
+  - Protocol: TEST_PLAN TP-ACC-01 to TP-ACC-05 and TP-UX-01.
+  - No images are recorded. Landmark-only replay traces are recorded from consenting team members only.
+
+**Exit: Gate G3, binding go/no-go.**
+
+### Phase 4: Keyboard (effort M)
+
+**Objective.** Gaze typing in English and Greek.
+
+**Scope:**
+
+- **First, the licence review** of the lexicon candidates (ADR-016).
+- `:feature:keyboard`:
+  - layouts at Level A and Level B;
+  - `TextBuffer`;
+  - `GreekRules`: tonos and dialytika dead keys, final sigma;
+  - `Predictor`;
+  - password masking with `FLAG_SECURE`.
+- The `TextEntryRequester` port, wired in `:app`.
+- **Typing pilot:** TP-UX-02 (WPM, KSPC, MSD error rate).
+
+**Exit: Gate G4.**
+
+### Phase 5: Browser (effort L)
+
+**Objective.** Gaze-controlled web browsing with a hardened WebView.
+
+**Scope:**
+
+- **First, a spike (risk R7)** comparing script `click()`/`focus()` with synthetic touch, and testing text insertion into page fields, Greek included.
+- `:feature:browser`:
+  - `WebViewFactory` hardening (ARCHITECTURE §11) and `NavigationPolicy`;
+  - tabs (up to 4) and bookmarks;
+  - links list and zoom-to-select;
+  - scroll zones and page up/down;
+  - renderer-crash recovery;
+  - "Clear browsing data".
+- Add the `INTERNET` permission.
+- Security tests TP-SEC-01 to TP-SEC-09; privacy network audit TP-PRIV-04.
+- **Browsing pilot:** TP-UX-03, 10 scripted tasks.
+
+**Exit: Gate G5. The MVP is complete when G1–G5 have passed.**
+
+### Phase 6: Accessibility improvements (effort L)
+
+**Objective.** Robustness and alternatives for real users, and the first studies with intended users.
+
+**Scope:**
+
+- **Head-pointer mode**, labelled head control.
+- **Camera-based scanning mode.**
+- **Drift correction.**
+- **Pursuit Yes/No/Help/Recalibrate panel** (experimental).
+- **Optional facial-gesture switch** (experimental, off by default).
+- **Text-to-speech** (optional).
+- **In-app UI language override** (candidate).
+- **Rest reminders.**
+- **Studies with target users**, under **ethics approval**, with occupational therapists or clinicians. They use accessible consent, keep existing AAC available, and have fatigue monitoring and stop rules (TEST_PLAN §8).
+
+**Exit: Gate G6.**
+
+### Phase 7: Optional system-wide control (effort M; experimental)
+
+**Objective.** Decide on evidence whether EyeAccess should control other apps.
+
+**Scope:**
+
+- **Read the primary Play policy text:**
+  - the AccessibilityService policy;
+  - the `isAccessibilityTool` declaration;
+  - the Data safety section.
+- **Spike A:** an AccessibilityService pointer. Includes camera access while no EyeAccess activity is visible, on API 36 and 37.
+- **Spike B:** an IME.
+
+**Exit: Gate G7.**
+
+### Phase 8: Testing and release (effort M)
+
+**Objective.** A release candidate in closed testing.
+
+**Scope:**
+
+- Full device matrix.
+- Accessibility Scanner and TalkBack review.
+- Privacy review and Data safety form.
+- Play pre-launch report.
+- 16 KB check.
+- Target-37 review (ADR-004).
+- Baseline profile.
+- Store listing **without medical claims**.
+- Third-party notices.
+- Owner decisions resolved: licence and application ID (ADR-018).
+- Closed testing track.
+
+**Exit: Gate G8.**
+
+---
+
+## 4. Gates (go/no-go criteria)
+
+The gates are **binding**. A failed gate triggers the stated response. It is never quietly relaxed. Measurement methods are in [TEST_PLAN.md](TEST_PLAN.md).
+
+**G1: Foundation**
+
+- `./gradlew assembleDebug testDebugUnitTest lintDebug` succeeds in CI or a local build, **with the log attached**.
+- The app launches on API 28 and API 36 emulators.
+- Navigation and both back routes (gesture and on-screen) work.
+- Engine invariant tests pass (TP-UNIT-04).
+- The merged manifest requests no runtime, network or special permissions (TP-PRIV-01).
+- **If failed:** fix before Phase 2; the toolchain fallback is ADR-005.
+
+**G2: Camera and landmarks**
+
+- In lab conditions (TP-PERF-01):
+  - landmarks are present in **≥ 95 % of frames**;
+  - **≥ 20 fps** median on the reference mid-range device;
+  - processing latency **≤ 70 ms median and ≤ 120 ms p95**.
+- **30-minute soak test:** no crash, and the thermal outcome is recorded (TP-PERF-03).
+- **16 KB check** passes (TP-REL-02).
+- **Zero image files** written (TP-PRIV-03).
+- **If failed:**
+  - lower the analysis resolution;
+  - use the CPU or GPU delegate as appropriate;
+  - raise the device minimum;
+  - for 16 KB: upgrade MediaPipe or block release (R5).
+
+**G3: Accuracy (binding go/no-go for gaze pointing)**
+
+- Mounted phone, 30–40 cm, good light, n ≥ 10 pilot participants.
+- For **≥ 70 % of participants**, both of these hold:
+  - **(i) Functional:** **≥ 90 % correct selections** on a 3 × 6 grid, with the cursor visible (TP-UX-01).
+  - **(ii) Accuracy:** median open-loop validation error **≤ 1.5 cm** and RMS precision **≤ 0.5 cm** (TP-ACC-01 to TP-ACC-03).
+- Criterion (ii) is looser than the conservative sizing rule in feasibility report §2.3. The Phase 3 data validates or replaces that rule.
+- **If failed:**
+  - **(a)** If ≥ 70 % of participants reach ≥ 90 % correct selections on a **2 × 4** phone grid (by the sizing rule this needs median error + 2 × RMS precision ≲ 1.7 cm): continue with coarser layouts (2 × 4 on phones, larger grids on tablets), recommend tablets, and make two-step selection mandatory.
+  - **(b)** Otherwise: make **head pointing and scanning** the primary modes, keep gaze pointing **experimental**, and start the CNN research track (ADR-003) **before** investing in Phases 4–5.
+
+  The decision and the data are recorded in DECISIONS.md.
+
+**G4: Text entry**
+
+- **≥ 3 WPM** with **≤ 5 % uncorrected errors** after practice, in the pilot (TP-UX-02).
+- All `GreekRules` unit tests pass.
+- The licence review is complete.
+- **If failed:** larger groups, stronger prediction or Dasher-style entry evaluated in Phase 6.
+
+**G5: Browsing (MVP complete)**
+
+- **≥ 8 of 10** scripted tasks completed without touch (TP-UX-03).
+- **Zero** failures in TP-SEC-01 to TP-SEC-09.
+- Privacy audits TP-PRIV-01 to TP-PRIV-06 pass.
+- **If failed:** fix, or remove the failing capability from the MVP.
+
+**G6: Intended users**
+
+- A study with intended users completed under ethics approval.
+- **SUS reported**, with a design target of ≥ 70.
+- No safety incident.
+- Users who fail G3-level accuracy can complete core tasks through scanning or head pointing.
+- **If failed:** iterate in Phase 6. **No release.**
+
+**G7: System-wide control**
+
+- A written go or no-go for each option, citing primary policy text and spike results.
+
+**G8: Release**
+
+- The TEST_PLAN §10 release checklist is complete.
+- The owner signs off.
+- The store listing makes no medical claims.
+
+---
+
+## 5. Owner decisions and external dependencies
+
+| # | Needed for | Decision or resource | Status |
+|---|---|---|---|
+| D1 | Phase 1 | **Build verification route:** approve a GitHub Actions workflow on this repository, or build locally in Android Studio, or allowlist `dl.google.com` for the session environment (ADR-017) | Open |
+| D2 | Before Phase 8 | Code licence (Apache-2.0 proposed) and application ID (ADR-018) | Open |
+| D3 | Before Phase 4 | Legal review of the Greek and English lexicon licences (ADR-016) | Open |
+| D4 | Phase 3 | Pilot participants (n ≥ 10) and a consent procedure | Open |
+| D5 | Before Phase 6 | **Ethics approval and clinical partners** (occupational therapists or speech and language therapists) for studies with intended users | Open |
+| D6 | Phase 2 onwards | Test devices: low-end Android 9–10, mid-range Android 13–15, Android 16/17 flagship, a 10-inch or larger tablet, and a stable mount | Open |
+| D7 | Phase 8 | Medical-device regulatory advice for the intended markets (feasibility report §5.4) | Open |
+
+---
+
+## 6. Risk register
+
+**Likelihood and impact scales:**
+
+- Likelihood: Low, Medium or High.
+- Impact: Medium, High or Critical.
+
+**Owners are roles:**
+
+- TL: technical lead.
+- HCI: HCI or research lead.
+- PO: product owner (the repository owner).
+- LEG: legal adviser.
+- CLIN: clinical partner.
+
+| ID | Risk | Likelihood | Impact | Owner | Early-warning trigger | Response | Status |
+|---|---|---|---|---|---|---|---|
+| R1 | Real-world gaze accuracy is too low for usable targets | Medium–High | Critical | HCI | G3 metrics; jitter in the Phase 2 diagnostics | Adaptive layouts; two-step selection; head-pointer and scanning modes; G3 fallback (a)/(b); CNN research track | Open |
+| R2 | Users cannot keep a suitable position (no mount; lying down) | High | High | HCI | Data loss > 10 % in pilots | Mount guidance and positioning UI; recommend tablets and mounts; test postures | Open |
+| R3 | Able-bodied pilot results do not transfer to intended users | High | High | CLIN | First Phase 6 sessions | Early clinician involvement; ethics-approved studies; report pilots as non-representative | Open |
+| R4 | First-run setup cannot be done by gaze | Certain | Medium | PO | n/a | Caregiver flow; full TalkBack, Switch Access and Voice Access operability; documentation | Accepted (mitigated) |
+| R5 | MediaPipe native libraries not 16 KB aligned, or a breaking API change | Low–Medium | High | TL | G2 alignment check | Upgrade; raise an upstream issue; release blocked until fixed | Open |
+| R6 | Battery drain and thermal throttling | Medium | Medium | TL | G2 soak test | Adaptive frame rate; idle pause; lower resolution | Open |
+| R7 | Synthetic input into WebView is unreliable (focus, text insertion, Greek characters) | Medium | High | TL | Phase 5 spike | Script-based insertion; links-list fallback; narrower scope | Open |
+| R8 | Greek prediction resources not licence-compatible | Medium | Medium | LEG | Licence review | Build our own frequency list; ship without prediction | Open |
+| R9 | Policy friction for system-wide features | Medium | Medium | PO | Phase 7 policy reading | Keep the MVP in-app; prepare the accessibility-tool declaration | Open |
+| R10 | No build environment in the research container (no SDK; `dl.google.com` unreachable) | Certain (today) | Medium | PO | Observed in Phase 0 | D1: CI, a local build or an allowlist; never claim "compiles" without a build log | Open |
+| R11 | Over-reliance on a fragile tool for communication | Medium | Critical | CLIN | Study observations | Warnings in onboarding and the README; keep AAC and caregiver routes; never an emergency channel | Open |
+| R12 | Fairness: lower accuracy for some groups (glasses, skin tone, eye shape, age) | Medium | High | HCI | Stratified pilot analysis | Diverse pilots; report by group; per-user target sizing | Open |
+
+**Review:** the register is reviewed at the end of every phase. New risks get the next free ID.
+
+---
+
+## 7. Working rules for every phase
+
+Each phase report contains:
+
+1. Objective.
+2. Architecture changes.
+3. Files created or changed.
+4. Implementation notes.
+5. Build commands and **actual output**.
+6. Tests run and their results.
+7. Limitations.
+8. Completion criteria: the gate and its evidence.
+
+PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md are updated in the same change.
+
+**Standing rules:**
+
+- **No invented APIs or versions.** Anything not verified is marked and checked before use (ARCHITECTURE §18).
+- **Working, experimental or research** status is stated for every capability (ARCHITECTURE §19).
+- **No fake eye tracking.** Until Phase 2–3, gaze-aware components are driven only by tests or by real input such as touch and accessibility services. The UI says that eye tracking is not yet available.
+- **Privacy constraints are acceptance criteria**, not afterthoughts (TEST_PLAN §7).
+
+---
+
+## 8. Project checkpoint (end of Phase 0)
+
+**Completed:**
+
+- **Feasibility verdict:** feasible with significant constraints.
+  - Planning accuracy is about 1–2.5 cm.
+  - Dwell is the default selection method, with accuracy-adaptive large targets.
+  - The MVP works inside the app only.
+  - Gate G3 is the go/no-go point.
+- **Architecture:** 10 MVP modules, rules R-1 to R-6, interfaces, pipeline, browser hardening and privacy architecture.
+- **Decisions:** ADR-001 to ADR-019.
+- **Plan:** gates G1–G8, register R1–R12, owner decisions D1–D7.
+- **Test plan:** IDs TP-*, device matrix and release checklist.
+
+**Key findings to carry forward:**
+
+- **MediaPipe** `tasks-vision` 1.3.0 requires minSdk 28.
+  - Live-stream mode uses flow limiting.
+  - Timestamps must be monotonically increasing.
+  - Regions of interest are not supported.
+  - 16 KB alignment is unverified.
+- **Android 16 (target 36):** edge-to-edge and predictive back are mandatory, and orientation locks are ignored on large screens.
+- **Android Camera Switches** cannot run at the same time as EyeAccess, which needs its own scanning mode.
+- **The latest Android-specific evidence** (Drăgoi et al., 2026) is much worse than the best-case Google study. Plan conservatively.
+
+**Outstanding:**
+
+- D1–D7.
+- The Phase 2 "to verify" APIs.
+- Primary reading of the Play policies before Phases 7–8.
+
+**Next step:** Phase 1 (Foundation), using the instruction below.
+
+---
+
+## 9. Exact instruction to start Phase 1
+
+Copy this message to start Phase 1. Choose **one** build option in the square brackets and delete the others.
+
+> Proceed with **PHASE 1 — Foundation** for EyeAccess, exactly as defined in `eyeaccess/PROJECT_PLAN.md` §3 (Phase 1) and Gate G1 in §4. Follow `eyeaccess/DECISIONS.md` (ADR-001 to ADR-019), the module rules in `eyeaccess/ARCHITECTURE.md` §3 and its dependency matrix (§17). Create the Gradle multi-module project under `eyeaccess/` with only the Phase 1 modules (`:app`, `:core:model`, `:core:engine`, `:core:data`, `:core:ui`, `:feature:settings`). Generate complete files with full paths, imports and Gradle configuration. Do not add camera, MediaPipe or eye-tracking code, and do not simulate eye tracking. Implement the pure dwell engine (`DwellStateMachine`, `TargetResolver`, `PauseController`) with unit tests for the invariants in ARCHITECTURE §9.1. Before using any dependency version or API marked "pin in P1" or "to verify", confirm it from official sources; if you cannot, stop and tell me instead of guessing. Build verification: [**A**: I approve adding a GitHub Actions workflow for `eyeaccess/**` on this repository — run it and show me the log] / [**B**: I will build locally in Android Studio and paste the output of `./gradlew assembleDebug testDebugUnitTest lintDebug`] / [**C**: I have allowlisted `dl.google.com` for this environment — install the SDK and build here]. Do not claim the project compiles without a build log. At the end, report objective, architecture, files, implementation, build commands and output, test results, limitations and Gate G1 status; update PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md; commit and push to the working branch; and give me the exact instruction for Phase 2.
