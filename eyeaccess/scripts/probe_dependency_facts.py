@@ -68,6 +68,7 @@ JAVAP_CLASSES = [
     "com.google.mediapipe.framework.image.BitmapImageBuilder",
     "com.google.mediapipe.framework.image.MPImage",
     "com.google.mediapipe.framework.MediaPipeException",
+    "com.google.mediapipe.tasks.components.containers.Connection",
 ]
 
 # (source file suffix, regular expression for lines worth printing, context lines, line cap)
@@ -80,6 +81,12 @@ SOURCE_EXCERPTS = [
     ("tasks/core/TaskRunner.java", r"(?i)close|loadLibrary|flow", 1, 60),
     ("tasks/core/BaseOptions.java", r"(?i)delegate|assetPath|buffer", 0, 40),
 ]
+# Dependencies whose contents are printed too: MediaPipe itself, and what it brings in that
+# could send data or add native code.
+FOLLOW_GROUPS = ("com.google.mediapipe", "com.google.android.datatransport", "com.google.ai.edge")
+# Version history printed for these artifacts (one line per version: its dependencies).
+HISTORY = ["com.google.mediapipe:tasks-core", "com.google.mediapipe:tasks-vision"]
+TELEMETRY_PACKAGE = b"com/google/android/datatransport/"
 NETWORK_MARKERS = [b"java/net/", b"javax/net/", b"android/net/", b"okhttp3/", b"com/android/volley/"]
 
 
@@ -232,6 +239,65 @@ def print_sources(coordinate: str, group_id: str, artifact: str, version: str) -
                     printed += 1
 
 
+def printable_strings(body: bytes, minimum: int = 5) -> list[str]:
+    found = re.findall(rb"[\x20-\x7e]{%d,}" % minimum, body)
+    return sorted({f.decode() for f in found})
+
+
+def inspect_telemetry(jars: list[str], javap: str) -> None:
+    """Shows which MediaPipe classes use the Google data transport library, and how."""
+    classpath = os.pathsep.join(jars)
+    for jar in jars:
+        if "mediapipe" not in jar:
+            continue
+        with zipfile.ZipFile(jar) as classes:
+            users = []
+            for name in classes.namelist():
+                if name.endswith(".class") and TELEMETRY_PACKAGE in classes.read(name):
+                    users.append(name)
+            logging_classes = [n for n in classes.namelist()
+                               if n.endswith(".class") and ("/logging/" in n or n.endswith("/TaskRunner.class"))]
+            log(f"{jar}: {len(users)} classes reference {TELEMETRY_PACKAGE.decode()}")
+            for name in users[:60]:
+                log(f"  {name}")
+            budget = 2400
+            for name in sorted(set(users) | set(logging_classes)):
+                if budget <= 0:
+                    log("  ... (output budget used)")
+                    break
+                class_name = name[:-6].replace("/", ".")
+                strings = [t for t in printable_strings(classes.read(name))
+                           if not t.startswith(("(", "L", "[")) or "datatransport" in t]
+                log(f"--- {class_name}: string constants ---")
+                for text in strings[:80]:
+                    log(f"  | {text}")
+                result = subprocess.run([javap, "-c", "-p", "-classpath", classpath, class_name],
+                                        capture_output=True, text=True, check=False)
+                lines = (result.stdout or result.stderr).splitlines()
+                keep = [l for l in lines if re.search(
+                    r"^\S|^  \S|invoke|Exception table|catch|athrow|ldc|getstatic|new |instanceof|ifeq|ifne|if_", l)]
+                log(f"--- {class_name}: javap -c -p ({len(keep)} of {len(lines)} lines kept) ---")
+                for line in keep[:400]:
+                    log(f"  | {line}")
+                budget -= min(len(keep), 400) + len(strings[:80])
+
+
+def print_history(coordinate: str) -> None:
+    group_id, artifact = coordinate.split(":")
+    data, _url = fetch(f"{group_id.replace('.', '/')}/{artifact}/maven-metadata.xml")
+    if data is None:
+        log(f"no metadata for {coordinate}")
+        return
+    versions = [v.text for v in ElementTree.fromstring(data).iter("version")][-16:]
+    for version in versions:
+        pom, _ = fetch(maven_path(group_id, artifact, version, ".pom"))
+        if pom is None:
+            log(f"  {artifact} {version}: POM not found")
+            continue
+        deps = [f"{g}:{a}" for g, a, _v, scope in pom_dependencies(pom) if scope in ("compile", "runtime")]
+        log(f"  {artifact} {version}: {', '.join(deps)}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--catalog", required=True)
@@ -265,8 +331,8 @@ def main() -> int:
         log(f"  POM: {pom_url}")
         for dep_group, dep_artifact, dep_version, scope in pom_dependencies(pom):
             log(f"  depends on {dep_group}:{dep_artifact}:{dep_version} ({scope})")
-            if dep_group == "com.google.mediapipe" and dep_version and scope in ("compile", "runtime"):
-                queue.append((f"{dep_group}:{dep_artifact}", dep_version))
+            if dep_group.startswith(FOLLOW_GROUPS) and dep_version and scope in ("compile", "runtime"):
+                queue.append((f"{dep_group}:{dep_artifact}", dep_version.strip("[]")))
         archive, archive_url = fetch(maven_path(group_id, artifact, version, ".aar"))
         if archive is None:
             archive, archive_url = fetch(maven_path(group_id, artifact, version, ".jar"))
@@ -280,6 +346,15 @@ def main() -> int:
         if group_id == "com.google.mediapipe":
             print_sources(coordinate, group_id, artifact, version)
         end_group()
+
+    group("MediaPipe and the Google data transport library (telemetry inspection)")
+    inspect_telemetry(jars, args.javap)
+    end_group()
+
+    group("Version history: dependencies of each recent MediaPipe release")
+    for coordinate in HISTORY:
+        print_history(coordinate)
+    end_group()
 
     group("javap -public signatures of the MediaPipe API used by :core:tracking")
     classpath = os.pathsep.join(jars)
