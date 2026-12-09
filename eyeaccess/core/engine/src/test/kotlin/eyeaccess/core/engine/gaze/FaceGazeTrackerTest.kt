@@ -92,4 +92,19 @@ class FaceGazeTrackerTest {
         assertNull(stopped.point)
         assertTrue(tracker.activeProfile.value === profile)
     }
+
+    @Test
+    fun afterAStopTheNextSessionMayStartItsClockAgain() {
+        tracker.setProfile(profile)
+        faces.frames.value = frame(5_000)
+        await(tracker.samples) { it?.timestampNanos == 5_000L }
+        faces.status.value = TrackingStatus(TrackingState.STOPPED)
+        val stopped = await(tracker.samples) { it?.state == TrackingState.STOPPED }!!
+        assertEquals(5_000L, stopped.timestampNanos)
+
+        faces.status.value = TrackingStatus(TrackingState.TRACKING)
+        faces.frames.value = frame(1_000) // earlier than the last frame of the previous session
+        val restarted = await(tracker.samples) { it?.timestampNanos == 1_000L }!!
+        assertEquals(TrackingState.TRACKING, restarted.state)
+    }
 }

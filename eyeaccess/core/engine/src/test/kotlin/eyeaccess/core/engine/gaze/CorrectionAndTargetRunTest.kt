@@ -101,11 +101,15 @@ class CorrectionAndTargetRunTest {
         assertTrue(run.results.single().accepted)
     }
 
-    @Test(expected = IllegalArgumentException::class)
-    fun rejectsTimeGoingBackwards() {
+    @Test
+    fun restartsTheTargetWhenTimeGoesBackwards() {
         val run = TargetRun<Int>(1)
-        run.onFrame(100L, 0, true)
-        run.onFrame(50L, 0, true)
+        drive(run, 10_000 * ms, 0) { k -> k < 20 } // ends with a repeat: too many unusable frames
+        assertEquals(TargetEvent.TARGET_STARTED, run.onFrame(5_000 * ms, 0, true))
+        assertEquals(TargetEvent.TARGET_STARTED, run.onFrame(1_000 * ms, 0, true)) // backwards again
+        assertEquals(0f, run.progress)
+        val (events, _) = drive(run, 1_050 * ms, 0) { true }
+        assertEquals(TargetEvent.RUN_FINISHED, events.last())
     }
 
     @Test

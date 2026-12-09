@@ -73,6 +73,8 @@ class FaceGazeTracker(private val faceTracker: FaceTracker, scope: CoroutineScop
         pointer?.reset()
         frameState.value = GazeFrame(lastTimestampNanos, state, null)
         sampleState.value = if (profileState.value == null) null else GazeSample(lastTimestampNanos, null, 0f, state, InputKind.EYE_GAZE)
+        // The next camera session may start a new clock: accept its first frame whatever its time.
+        if (state == TrackingState.STOPPED) lastTimestampNanos = 0L
     }
 
     private fun onFrame(frame: TrackedFrame) {

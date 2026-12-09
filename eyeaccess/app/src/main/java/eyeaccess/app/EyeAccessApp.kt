@@ -1,5 +1,6 @@
 package eyeaccess.app
 
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -55,9 +56,14 @@ fun EyeAccessApp(container: AppContainer) {
         targetScale = current.targetScale,
         reducedMotion = current.reducedMotion,
     ) {
-        GazeRoot(container) { samples ->
+        GazeRoot(container) { samples, overlay ->
+            // The overlay (pause button and cursor) is inside the host, so the pause button
+            // is a gaze target like any other.
             InteractionHost(samples = samples, dwellTimeMillis = current.dwellTimeMillis) {
-                AppNavigation(settings = current, container = container)
+                Box(modifier = Modifier.fillMaxSize()) {
+                    AppNavigation(settings = current, container = container)
+                    overlay()
+                }
             }
         }
     }
@@ -80,7 +86,10 @@ private fun Loading() {
  * While paused, only the resume button reacts to gaze; every other sample loses its point.
  */
 @Composable
-private fun GazeRoot(container: AppContainer, content: @Composable (StateFlow<GazeSample?>) -> Unit) {
+private fun GazeRoot(
+    container: AppContainer,
+    content: @Composable (samples: StateFlow<GazeSample?>, overlay: @Composable BoxScope.() -> Unit) -> Unit,
+) {
     var windowSize by remember { mutableStateOf(IntSize.Zero) }
     val screen = rememberScreenGeometry(windowSize)
     val stored by container.calibrationRepository.profiles.collectAsStateWithLifecycle(initialValue = StoredProfiles.EMPTY)
@@ -107,15 +116,16 @@ private fun GazeRoot(container: AppContainer, content: @Composable (StateFlow<Ga
         }
     }
     Box(modifier = Modifier.fillMaxSize().onSizeChanged { windowSize = it }) {
-        content(samples)
-        if (profile != null && !calibrating) {
-            GazePauseButton(
-                paused = paused,
-                onToggle = { paused = !paused },
-                onBounds = { resumeBounds.value = it },
-                modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(8.dp),
-            )
-            GazeCursor(container.gazeSamples)
+        content(samples) {
+            if (profile != null && !calibrating) {
+                GazePauseButton(
+                    paused = paused,
+                    onToggle = { paused = !paused },
+                    onBounds = { resumeBounds.value = it },
+                    modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(8.dp),
+                )
+                GazeCursor(container.gazeSamples)
+            }
         }
     }
 }

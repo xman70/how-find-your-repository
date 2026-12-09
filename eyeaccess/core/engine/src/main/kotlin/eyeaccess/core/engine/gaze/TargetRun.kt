@@ -117,12 +117,17 @@ class TargetRun<T>(val targetCount: Int, val settings: Settings = Settings()) {
 
     /**
      * Processes one frame. [usableSample] is false when the face was lost or the eyes were closed.
-     * Timestamps must not go backwards.
+     * If time goes backwards (a new clock after a camera restart), the current target starts again.
      */
     fun onFrame(timestampNanos: Long, sample: T, usableSample: Boolean): TargetEvent {
         if (finished) return TargetEvent.NONE
-        lastNanos?.let { require(timestampNanos >= it) { "Frame timestamps must not go backwards" } }
+        val previous = lastNanos
         lastNanos = timestampNanos
+        if (previous != null && timestampNanos < previous) {
+            resetTarget()
+            onsetNanos = timestampNanos
+            return TargetEvent.TARGET_STARTED
+        }
         val onset = onsetNanos
         if (onset == null) {
             onsetNanos = timestampNanos
