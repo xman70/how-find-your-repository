@@ -387,15 +387,15 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - **Job `build`:**
     - JDK 17;
     - a checksum check of the Gradle wrapper JAR;
-    - Gate G1: `./gradlew --continue assembleDebug testDebugUnitTest lintDebug :core:model:test :core:engine:test`;
+    - Gate G1: `./gradlew --stacktrace --continue assembleDebug testDebugUnitTest lintDebug :core:model:test :core:engine:test`;
     - annotations for compiler diagnostics, unit-test results and lint findings;
     - the privacy audits TP-PRIV-01, TP-PRIV-02 and TP-PRIV-05;
     - an informational R8 release build;
     - reports, logs and APKs uploaded as an artifact kept for 14 days.
   - **Job `instrumented`:**
     - KVM enabled;
-    - installs `system-images;android-28;google_apis;x86` with `sdkmanager --install` and accepts **that package's licence only**. The runner image had not accepted it: run 48197126047 failed in `:app:api28Setup` with `LicenceNotAcceptedException`. The sdkmanager guide gives command-line acceptance as the route for CI servers. The licence text is printed in the step's log;
-    - Gradle-managed emulators with a Pixel 2 profile: API 28 (x86) and API 36 (x86_64), run with `api28DebugAndroidTest` and `api36DebugAndroidTest` and `--continue`;
+    - installs `system-images;android-28;google_apis;x86` with `sdkmanager --install` and accepts **that package's licence only**. The runner image had not accepted it: run 48197126047 failed in `:app:api28Setup` with `LicenceNotAcceptedException`. The sdkmanager guide gives command-line acceptance as the route for CI servers. The licence that sdkmanager shows for this package is `android-sdk-arm-dbt-license`, whose text is the Android Software Development Kit License Agreement; the full text is printed in the step's log. The same command also installed an Android Emulator package, and no other licence prompt appeared (run 48230691601);
+    - Gradle-managed emulators with a Pixel 2 profile: API 28 (x86) and API 36 (x86_64), run with `api28DebugAndroidTest` and `api36DebugAndroidTest` and `--continue`. The API 36 image's licence was already accepted on the runner;
     - annotations for the test results, and the full text of each failing test in the job log.
   - The workflow has only `contents: read` permission. It uses no secrets and signs nothing.
 - **Alternatives.**
@@ -405,8 +405,9 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - The repository is public, so runs on standard GitHub-hosted runners are free of charge.
   - The session reads the results through the GitHub API: check-run annotations and job logs.
   - CI cannot replace physical devices with a real camera and a real face (Phase 2 onwards).
-  - The workflow accepts the Android SDK licence of one emulator system image on the owner's behalf, under the same option A assumption. The owner can read the licence text in the job log and remove the step. Without that step, API 28 runs only on a machine where the licence has been accepted.
-- **Evidence.** The CI runs listed in PROJECT_PLAN §8.1 (Phase 1 checkpoint).
+  - The workflow accepts the Android SDK licence of one emulator system image (`android-sdk-arm-dbt-license`) on the owner's behalf, under the same option A assumption. The owner can read the licence text in the job log and remove the step. Without that step, API 28 runs only on a machine where the licence has been accepted.
+  - Because the repository is public, the CI logs are public too. They contain build output only, and the workflow uses no secrets. The logs of run 48230691601 were searched: they contain no email addresses, and the only account name in them is the repository path, which is public anyway.
+- **Evidence.** The CI runs listed in PROJECT_PLAN §8.1 (Phase 1 checkpoint). Gate G1 passed in run 48230691601 (commit `bba4c28`): both jobs succeeded.
 - **Review trigger.** The owner objects to CI on this repository, or chooses B or C.
 
 ## ADR-018: Code licence and application identity
@@ -440,4 +441,8 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
     - `NavDisplay(backStack, onBack: () -> Unit, transitionSpec, popTransitionSpec, predictivePopTransitionSpec, entryProvider)`.
   - The app never lets the back stack become empty: `pop()` keeps the last entry, and `resetTo()` adds the new root before removing the old entries.
   - With reduced motion on, all three transition specs are `EnterTransition.None togetherWith ExitTransition.None`.
-- **Review trigger.** Phase 1 integration problems (none found); a Navigation 3 release that changes these signatures.
+  - **Entry content reads current state, never a captured value.** Each destination's content is built inside the `entryProvider` lambda. A value from outside the entry, such as the settings, must be read there through a `State` (`rememberUpdatedState`), not used as the plain value it had when the entry was built.
+    - **Found in Phase 1.** An open Settings screen kept showing the old dwell time after it was changed (CI run 48228211826, on both emulators).
+    - **Fixed** in `bba4c28`, which reads the settings through `rememberUpdatedState`. Confirmed in run 48230691601: the test first checks that the new value is stored and then that the screen shows it.
+    - **Limit.** The cause is inferred from this behaviour; the Navigation 3 documentation does not state it.
+- **Review trigger.** A Navigation 3 release that changes these signatures. Phase 1 found one problem, in the app's own use of the entry provider; it is fixed and described above.

@@ -1,6 +1,6 @@
 # EyeAccess: Test Plan
 
-**Status:** Phase 1 tests implemented. Results are in §3.1. Each phase adds its tests and reports the real results.
+**Status:** Phase 1 tests implemented and run in CI. Every automated test passes (CI run 48230691601); the manual checks have not been run. Results are in §3.1. Each phase adds its tests and reports the real results.
 **Date:** 8 December 2026; Phase 1 update 9 December 2026
 **Related:** [Project plan](PROJECT_PLAN.md) (gates in §4) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Feasibility report](docs/FEASIBILITY_REPORT.md)
 
@@ -63,7 +63,7 @@
 
 ### 3.1 Phase 1 implementation and results
 
-**Where the results come from.** The GitHub Actions workflow (ADR-017) runs every check below on each push. The figures are from the CI runs listed in PROJECT_PLAN §8.1.
+**Where the results come from.** The GitHub Actions workflow (ADR-017) runs every check below on each push. Unless a row says otherwise, the results are from CI run 48230691601 (commit `bba4c28`, 9 December 2026), in which every check passed. The earlier runs, their failures and the fixes are listed in PROJECT_PLAN §8.1.
 
 | ID | Implementation | Result |
 |---|---|---|
@@ -72,15 +72,17 @@
 | TP-UNIT-10 (settings part) | `:core:data` `SettingsCodecTest` (9) and `DataStoreSettingsRepositoryTest` (6): round trip; defaults from `{}`; unknown keys ignored; values clamped; malformed input rejected without file content in the message; a corrupted file replaced by defaults with the reset flag; delete all data. Calibration and bookmark serializers arrive in Phases 3 and 5. | Pass (15 tests) |
 | Other JVM tests | `:core:model` `BoundsTest` (6) and `SettingsTest` (5); `:core:ui` `GazeTargetRegistryTest` (4) and `GazeInteractionControllerTest` (8); `:feature:settings` `DwellTimeFormatTest` (2: English "1.0", Greek "1,0") | Pass |
 | **All JVM tests** | `./gradlew testDebugUnitTest :core:model:test :core:engine:test` | **71 tests, 0 failures, 0 errors, 0 skipped** |
-| TP-INST-01 | `:app` `AppNavigationTest` (v2 Compose test rule): onboarding to home; the on-screen Back target and the system Back (`Espresso.pressBack()`) on Settings, Privacy and About; the back stack after `ActivityScenario.recreate()` (a configuration change). Run on Gradle-managed API 28 and API 36 emulators. Each check waits for the expected node, because settings reach the screen only after a DataStore write on another thread (Compose testing guide, "Wait for conditions"). It then scrolls the node into view, because a screen keeps its scroll position. A failing check prints the semantics tree of every window. The predictive-back gesture animation itself is not driven by the test. | Pending: re-run in progress (CI run 48228211826, commit `47bb3a7`). Run 48197126047, API 36: 4 tests, 2 failures (off-screen checks, now fixed); API 28 did not start (licence) |
-| TP-INST-02 | `AppNavigationTest.everyActionableElementHasALabel`: every node with a click action has text or a content description, on every screen. A TalkBack walk-through is a manual check (TP-A11Y-01). | As TP-INST-01 |
+| TP-INST-01 | `:app` `AppNavigationTest` (v2 Compose test rule): onboarding to home; the on-screen Back target and the system Back (`Espresso.pressBack()`) on Settings, Privacy and About; the back stack after `ActivityScenario.recreate()` (a configuration change). Run on Gradle-managed Pixel 2 emulators: API 28 (x86) and API 36 (x86_64), Google APIs images. Each check waits for the expected node, because settings reach the screen only after a DataStore write on another thread (Compose testing guide, "Wait for conditions"). It then scrolls the node into view, because a screen keeps its scroll position. A failing check prints the semantics tree of every window. The predictive-back gesture and its animation are not driven by the test: `pressBack()` sends the Back event that the gesture ends in. | **Pass** on API 28 and API 36 (`onboardingLeadsToHomeAndBothBackRoutesWork`, `backStackSurvivesActivityRecreation`). A physical back swipe on a device has not been tried (R15) |
+| TP-INST-02 | `AppNavigationTest.everyActionableElementHasALabel`: every node with a click action has text or a content description, on every screen, including the parts scrolled out of view. Operation by TalkBack is a manual check (TP-A11Y-01). | **Partial.** Labels: pass on API 28 and API 36. TalkBack operation: not run |
 | TP-INST-03 | Covered at file level by `DataStoreSettingsRepositoryTest` (values survive closing and reopening the store) and in the app by `AppNavigationTest` (values written through the UI are read back from the repository). A real process-death test (`adb shell am kill` while the app is in the background) is a **manual check that has not been run**. | Partial |
-| TP-INST-07 (DataStore part) | `AppNavigationTest.settingsAreStoredAndDeleteAllDataRestartsOnboarding` and `DataStoreSettingsRepositoryTest`: delete all data restores the defaults and returns to onboarding | As TP-INST-01 |
-| `:core:ui` on device | `GazeTargetOnDeviceTest` (5 tests, synthetic samples written by the test): registered bounds match the semantics bounds within 1 px; a 1,400 ms dwell clicks exactly once; 900 ms does not click and shows progress 0.9; face loss never clicks; a removed button is unregistered. These samples exist only inside the test. The app has no gaze source in Phase 1. | As TP-INST-01 |
-| TP-PRIV-01 | `scripts/audit_manifest.py` on the merged debug manifest, with `config/manifest-audit.json` | Pass after two library entries were justified (see the criterion in §7) |
+| TP-INST-07 (DataStore part) | `AppNavigationTest.settingsAreStoredAndDeleteAllDataRestartsOnboarding` and `DataStoreSettingsRepositoryTest`. Each change made in Settings is checked twice: first that the repository stored it, then that the open screen shows it. Delete all data restores the defaults and returns to onboarding. | **Pass** on API 28 and API 36. This test found the stale-settings bug fixed in `bba4c28` (PROJECT_PLAN §8.1) |
+| Reset notice on device | `AppNavigationTest.resetNoticeAppearsAndCanBeDismissed`: when the repository reports that a damaged settings file was replaced with defaults, Home shows the notice as a heading. OK stores the acknowledgement and removes the notice (ARCHITECTURE §14). The replacement of a damaged file is covered by `DataStoreSettingsRepositoryTest`. | **Pass** on API 28 and API 36 |
+| `:core:ui` on device | `GazeTargetOnDeviceTest` (5 tests, synthetic samples written by the test): registered bounds match the semantics bounds within 1 px; a 1,400 ms dwell clicks exactly once; 900 ms does not click and shows progress 0.9; face loss never clicks; a removed button is unregistered. These samples exist only inside the test. The app has no gaze source in Phase 1. | **Pass**: 5 of 5 on API 28 and on API 36 |
+| **All instrumented tests** | `./gradlew api28DebugAndroidTest` and `./gradlew api36DebugAndroidTest`, each with `--continue` | **20 tests, 0 failures, 0 errors, 0 skipped**: 5 in `:app` and 5 in `:core:ui` on each device (`BUILD SUCCESSFUL in 5m 52s` on API 28, `in 5m 8s` on API 36) |
+| TP-PRIV-01 | `scripts/audit_manifest.py` on the merged debug manifest, with `config/manifest-audit.json` | **Pass**, after two library entries were reviewed and justified (see the criterion in §7) |
 | TP-PRIV-02 | `scripts/audit_dependencies.py` on the resolved debug and release runtime classpaths, against `config/dependency-denylist.txt` (analytics, crash reporting, advertising, remote configuration) | Pass: 115 modules from 34 groups, none denied |
 | TP-PRIV-05 (Phase 1 subset) | `scripts/audit_sources.py`: no logging, printing, network, WebView, JavaScript-bridge or image-encoding calls in production Kotlin code | Pass (35 files) |
-| Lint | `lintDebug`, with `abortOnError` | 0 errors. 7 warnings, all about versions: `OldTargetApi` (targetSdk 36 by decision, ADR-004) and newer versions of Gradle, the Kotlin plugins and kotlinx-serialization (ARCHITECTURE §17) |
+| Lint | `lintDebug`, with `abortOnError`. Since `47bb3a7` lint also analyses the two pure-Kotlin modules, `:core:model` and `:core:engine` (`com.android.lint` plugin). | 0 errors. 7 warnings, all about versions: `OldTargetApi` (targetSdk 36 by decision, ADR-004) and newer versions of Gradle, the Kotlin plugins and kotlinx-serialization (ARCHITECTURE §17) |
 | TP-A11Y-01, TP-A11Y-02 | Manual: Accessibility Scanner, TalkBack, Switch Access, Voice Access and 200 % font scale on a device | **Not run.** They need a device and a person. The contrast ratios are computed in ARCHITECTURE §12, but they do not replace the scan. |
 
 ---
@@ -278,7 +280,7 @@ These turn the privacy constraints of the brief into tests. A failure blocks the
 
 | Phase | Tests added |
 |---|---|
-| 1 | TP-UNIT-04, -05, -10; TP-INST-01, -02, -03, -07 (DataStore part); TP-PRIV-01, -02, -05; TP-A11Y-01, -02 (shell screens). Status in §3.1: TP-INST-03 is partial, and TP-A11Y-01 and -02 are not run. |
+| 1 | TP-UNIT-04, -05, -10; TP-INST-01, -02, -03, -07 (DataStore part); TP-PRIV-01, -02, -05; TP-A11Y-01, -02 (shell screens). Status in §3.1: the automated tests pass; TP-INST-02 and -03 are partial, and TP-A11Y-01 and -02 are not run. |
 | 2 | TP-UNIT-01; TP-INST-04, -05; TP-PERF-01, -03, -05; TP-PRIV-03; TP-REL-02 (alignment check on the debug and release APKs) |
 | 3 | TP-UNIT-02, -03, -11; TP-REPLAY-01; TP-ACC-01 to -06; TP-UX-01, -04 |
 | 4 | TP-UNIT-06, -07; TP-UX-02; TP-PRIV-06 |

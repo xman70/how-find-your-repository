@@ -1,6 +1,6 @@
 # EyeAccess: Architecture
 
-**Status:** Phase 1 implemented (the foundation modules; see §3.3). The sections on later phases remain the plan.
+**Status:** Phase 1 implemented and verified in CI: Gate G1 passed on 9 December 2026 (the foundation modules; see §3.3 and PROJECT_PLAN §8.1). The sections on later phases remain the plan.
 **Date:** 8 December 2026; Phase 1 update 9 December 2026
 **Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Decisions](DECISIONS.md) · [Project plan](PROJECT_PLAN.md) · [Test plan](TEST_PLAN.md)
 **Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).
@@ -181,6 +181,8 @@ flowchart TD
 - **Target and dwell types live in `:core:engine`, not `:core:model`.** Only the engine and the UI binding use them, and `:core:model` stays limited to data that crosses module boundaries.
 - **Serialization lives in `:core:data`.** `AppSettings` in `:core:model` carries no serialization annotations. `:core:data` maps it to `SettingsDocument`, so the stored format can change without touching the model.
 - **No gaze source exists.** `AppContainer.gazeSamples` is a `StateFlow` that never emits in Phase 1. Gaze selection is therefore inactive, and the home screen says so. There is no simulated tracking.
+
+**Rule learnt in Phase 1: navigation entries read current state.** `AppNavigation` hands the settings to each destination's content through `rememberUpdatedState`, never as the plain value captured when the entry was built (ADR-019). Before this rule, an open Settings screen kept showing the old dwell time after a change; an emulator test found it, and `bba4c28` fixed it. Later features must follow the same rule for any state they pass into navigation entries, such as tracking state or the calibration profile.
 
 ---
 

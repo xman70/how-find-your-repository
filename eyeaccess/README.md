@@ -2,7 +2,7 @@
 
 **EyeAccess** is a planned Android app for people with severe motor disabilities. It aims to let a person **browse the web and type in English and Greek using only their eyes**, through the device's ordinary front camera, without touching the screen once the app is set up.
 
-> **Project status: Phase 1 (foundation) built and tested in CI.** The app has an onboarding flow, home, settings, privacy and about screens, and the dwell-selection engine. **It does not use the camera yet, so it cannot be controlled by eye.** Every control is a standard control, operable by touch and designed for Android's accessibility services. Testing with TalkBack, Switch Access and Voice Access has not been done yet. Eye tracking arrives in Phases 2 and 3.
+> **Project status: Phase 1 (foundation) complete; its gate passed in CI on 9 December 2026.** The app has an onboarding flow, home, settings, privacy and about screens, and the dwell-selection engine. **It does not use the camera yet, so it cannot be controlled by eye.** Every control is a standard control, operable by touch and designed for Android's accessibility services. Testing with TalkBack, Switch Access and Voice Access has not been done yet. Eye tracking arrives in Phases 2 and 3.
 >
 > EyeAccess has **not** been tested with people with disabilities. It is **not** a medical device. It must **not** be used as a sole or emergency communication channel. Its suitability will be established only through the studies planned in Phase 6.
 
