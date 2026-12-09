@@ -80,7 +80,7 @@ enum class ShiftState {
  * The keyboard's layouts. They are generated, not fixed (ADR-008): the same ordered keys are
  * cut into pages of however many cells the user's validated pitch allows (AdaptiveGrid).
  * Letters are in alphabetical order, so that they read the same way at any number of columns;
- * the Level B groups are those of phone keypads (ADR-023).
+ * the Level B groups are those of phone keypads (ADR-026).
  *
  * Greek accents: Level A has the Accent dead key. Level B has no Accent key; instead each group
  * lists a vowel's marked forms after it (α ά, ι ί ϊ ΐ), so that every letter, marked or not,

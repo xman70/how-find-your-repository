@@ -1,6 +1,7 @@
 package eyeaccess.app
 
 import android.content.Context
+import android.os.ParcelFileDescriptor
 import android.view.WindowManager
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -15,6 +16,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import eyeaccess.core.model.AppSettings
 import eyeaccess.feature.keyboard.PracticeField
 import eyeaccess.feature.keyboard.TypingPhrases
@@ -30,6 +32,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import eyeaccess.core.ui.R as CoreUiR
 import eyeaccess.feature.keyboard.R as KeyboardR
 
@@ -41,7 +44,9 @@ import eyeaccess.feature.keyboard.R as KeyboardR
  *   while they are typed;
  * - Cancel and the system Back ask before discarding changed text, and close at once otherwise;
  * - the practice texts are gone once the practice screen closes (ADR-015);
- * - the TP-UX-02 typing test measures a phrase typed exactly as an error rate of 0.
+ * - the TP-UX-02 typing test measures a phrase typed exactly as an error rate of 0;
+ * - TP-PRIV-06: a typed canary is in no file of the app and nowhere in the device log once its
+ *   screen has closed.
  *
  * The emulators have no calibration, so the keys have the smallest pitch, and whether Level A or
  * Level B is shown depends on the emulator's screen. The helpers type on either level.
@@ -187,6 +192,48 @@ class KeyboardTest {
         screens.assertShown(line, "Phrase 1 measured with an error rate of 0.0 % and every measure defined")
     }
 
+    /**
+     * TEST_PLAN TP-PRIV-06: text typed into a field is kept nowhere once the field's screen has
+     * closed. A random canary is typed into the practice search field; then every file of the app
+     * (its data directory, external files and external cache, as in TP-PRIV-03) and the whole
+     * device log are searched for it, in UTF-8 and UTF-16. Messages never contain the canary.
+     */
+    @Test
+    fun aTypedCanaryIsFoundInNoFileAndNoLog() {
+        val canary = "zq" + List(CANARY_RANDOM_LETTERS) { ('a'..'z').random() }.joinToString("")
+        openPractice()
+        openField(KeyboardR.string.practice_field_search)
+        typeText(canary)
+        selectKey(screens.text(KeyboardR.string.keyboard_key_done))
+        screens.assertShown(hasText(canary) and hasClickAction(), "The search field with the canary")
+        screens.click(screens.text(CoreUiR.string.core_ui_back))
+        screens.awaitCondition("the practice texts to be cleared") { container.practiceTexts.value.isEmpty() }
+        compose.waitForIdle()
+
+        val needles = listOf(Charsets.UTF_8, Charsets.UTF_16LE, Charsets.UTF_16BE).map { canary.toByteArray(it) }
+        val roots = listOfNotNull(context.dataDir, context.externalCacheDir, context.getExternalFilesDir(null)).distinct()
+        val files = roots.flatMap { root -> root.walkTopDown().filter(File::isFile).toList() }
+        assertTrue("No file was searched", files.isNotEmpty())
+        val holding = files.filter { file ->
+            val bytes = file.readBytes()
+            needles.any { bytes.containsBytes(it) }
+        }
+        assertTrue("The canary is stored in:\n${holding.joinToString("\n") { it.path }}", holding.isEmpty())
+
+        val log = deviceLog()
+        assertTrue("The device log could not be read", log.isNotEmpty())
+        assertTrue("The canary is in the device log", needles.none { log.containsBytes(it) })
+    }
+
+    /** The whole device log, as `adb logcat -d -b all` prints it. */
+    private fun deviceLog(): ByteArray {
+        val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("logcat -d -b all")
+        return ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+    }
+
+    private fun ByteArray.containsBytes(needle: ByteArray): Boolean =
+        (0..size - needle.size).any { start -> needle.indices.all { this[start + it] == needle[it] } }
+
     private fun openPractice() {
         screens.click(screens.text(R.string.home_keyboard_practice))
         screens.assertHeading(KeyboardR.string.practice_title)
@@ -272,5 +319,6 @@ class KeyboardTest {
 
     private companion object {
         const val MAX_PAGES = 6
+        const val CANARY_RANDOM_LETTERS = 8
     }
 }

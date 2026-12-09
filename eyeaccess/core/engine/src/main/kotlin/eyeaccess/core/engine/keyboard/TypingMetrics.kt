@@ -4,10 +4,15 @@ package eyeaccess.core.engine.keyboard
  * Text-entry measures for the typing pilot TP-UX-02 (feasibility report §3.5):
  *
  * - words per minute, (|T| − 1) / S × 60 / 5, where |T| is the length of the transcribed text and
- *   S the seconds from its first to its last character, a "word" being five characters;
- * - keystrokes per character (KSPC; MacKenzie, 2002), selections / |T|;
- * - the MSD error rate (Soukoreff and MacKenzie, 2003), MSD(P, T) / max(|P|, |T|), where MSD is
+ *   S the seconds from its first to its last character, a "word" being five characters (as given
+ *   by Wobbrock and Myers, 2006);
+ * - keystrokes per character as a performance measure, |IS| / |T| (Soukoreff and MacKenzie, 2001,
+ *   2003), with every selection counted in the input stream IS;
+ * - the MSD error rate, MSD(P, T) / max(|P|, |T|) (Soukoreff and MacKenzie, 2001), where MSD is
  *   the minimum string distance (Levenshtein distance) between presented and transcribed text.
+ *   With INF = MSD(P, T) and C = max(|P|, |T|) − MSD(P, T) (Soukoreff and MacKenzie, 2003, as
+ *   restated by Arif and Stuerzlinger, 2009), the not corrected error rate INF / (C + INF + IF)
+ *   is never above it, so TP-UX-02 uses it as an upper bound on that rate (ADR-028).
  *
  * Every measure is null when it is undefined.
  */
