@@ -127,17 +127,37 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
 
+      # The API 28 device needs system-images;android-28;google_apis;x86, whose licence the
+      # runner image has not accepted (run 48197126047 failed in :app:api28Setup with
+      # LicenceNotAcceptedException). This step installs that one package and accepts its
+      # licence only, the command-line route the sdkmanager guide gives for CI servers.
+      # The licence text is printed in this step's log (ADR-017).
+      - name: Install the API 28 system image and accept its licence
+        run: |
+          sdkmanager=""
+          for candidate in "${ANDROID_HOME:?}"/cmdline-tools/latest/bin/sdkmanager "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager; do
+            if [ -x "$candidate" ]; then sdkmanager="$candidate"; break; fi
+          done
+          if [ -z "$sdkmanager" ]; then
+            echo "::error title=sdkmanager not found::No sdkmanager under $ANDROID_HOME/cmdline-tools"
+            exit 1
+          fi
+          echo "Using $sdkmanager"
+          (yes || true) | "$sdkmanager" --install "system-images;android-28;google_apis;x86"
+          ls -l "$ANDROID_HOME/system-images/android-28/google_apis/x86"
+
+      # --continue: the :core:ui device tests still run when a test in :app fails.
       - name: Instrumented tests on API 28 (Gradle managed device)
         run: |
           mkdir -p ci-logs
-          ./gradlew --stacktrace --no-parallel api28DebugAndroidTest \
+          ./gradlew --stacktrace --no-parallel --continue api28DebugAndroidTest \
             -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect 2>&1 | tee ci-logs/gradle-api28.log
 
       - name: Instrumented tests on API 36 (Gradle managed device)
         if: always()
         run: |
           mkdir -p ci-logs
-          ./gradlew --stacktrace --no-parallel api36DebugAndroidTest \
+          ./gradlew --stacktrace --no-parallel --continue api36DebugAndroidTest \
             -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect 2>&1 | tee ci-logs/gradle-api36.log
 
       - name: Annotate API 28 log

@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "eyeaccess.feature.settings"
-    // API 37.1: Compose 1.13 declares minCompileSdk 37.1 in its AAR metadata (ADR-005).
+    // API 37.1: Compose 1.13 declares minCompileSdk 37.1 in its AAR metadata (ADR-004).
     compileSdk {
         version = release(37) {
             minorApiLevel = 1

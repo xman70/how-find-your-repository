@@ -21,6 +21,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 MAX_LINES = 80
+FULL_FAILURE_LINES = 600
 KOTLIN_DIAGNOSTIC = re.compile(r"^(e|w): (?:file://)?(/[^:]+\.kts?):(\d+):(\d+) (.*)$")
 FAILED_TASK = re.compile(r"^> Task (\S+) FAILED")
 AAPT_ERROR = re.compile(r"(ERROR|error):.*")
@@ -104,6 +105,7 @@ def annotate_tests(project, root):
         return
     totals = {}
     failures = []
+    full_failures = []
     for report in reports:
         try:
             suite = ET.parse(report).getroot()
@@ -123,8 +125,11 @@ def annotate_tests(project, root):
                 if problem is None:
                     problem = case.find("error")
                 if problem is not None:
+                    name = f"{case.get('classname')}.{case.get('name')} ({key})"
+                    full = (problem.text or problem.get("message") or "").strip().splitlines()
                     detail = (problem.get("message") or problem.text or "").strip().splitlines()[:12]
-                    failures.append([f"{case.get('classname')}.{case.get('name')} ({key})"] + ["    " + d for d in detail])
+                    failures.append([name] + ["    " + d for d in detail])
+                    full_failures.append((name, full))
 
     lines = [f"{dir_}: {t} tests, {f} failures, {e} errors, {s} skipped" for dir_, (t, f, e, s) in sorted(totals.items())]
     grand = [sum(v[i] for v in totals.values()) for i in range(4)]
@@ -132,6 +137,16 @@ def annotate_tests(project, root):
     emit("notice" if not failures else "error", "Test results", lines)
     for failure in failures[:8]:
         emit("error", "Test failure", failure)
+    # Annotations keep only the first lines. The full text of each failure goes to the job
+    # log, which can be read without downloading the artifacts. Each line gets a "| " prefix
+    # so that no line of test output can start a workflow command.
+    for name, full in full_failures:
+        print(f"::group::Full failure text: {escape_data(name)}")
+        shown = full[:FULL_FAILURE_LINES]
+        print("\n".join("| " + line for line in shown))
+        if len(full) > FULL_FAILURE_LINES:
+            print(f"... {len(full) - FULL_FAILURE_LINES} more lines")
+        print("::endgroup::")
 
 
 def annotate_lint(project, root):

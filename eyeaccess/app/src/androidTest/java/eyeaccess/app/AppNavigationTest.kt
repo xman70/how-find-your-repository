@@ -4,17 +4,19 @@ import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
@@ -39,6 +41,16 @@ import eyeaccess.feature.settings.R as SettingsR
  * TP-INST-02 (every actionable element has a label) and the DataStore part of TP-INST-07
  * (delete all data). Launching MainActivity in these tests is also the launch check of
  * Gate G1 on the API 28 and API 36 emulators.
+ *
+ * Two facts shape the helpers below.
+ * - A settings change goes through DataStore on a background thread, which waitForIdle
+ *   does not track, so the screen can show the new value a moment later. The helpers
+ *   therefore wait for the expected node (Compose testing guide, "Wait for conditions").
+ * - Every screen scrolls, and a screen keeps its scroll position when the user comes back
+ *   to it. A node can therefore exist above or below the visible part, so the helpers
+ *   scroll it into view before checking that it is displayed.
+ * When a check fails, the message includes the semantics tree of every window, so the CI
+ * log shows what was on screen.
  */
 @RunWith(AndroidJUnit4::class)
 class AppNavigationTest {
@@ -55,7 +67,7 @@ class AppNavigationTest {
     fun startFromAFreshInstall() {
         runBlocking {
             container.dataEraser.deleteAllData()
-            withTimeout(10_000) { container.settings.first { it == AppSettings.DEFAULT } }
+            withTimeout(TIMEOUT_MILLIS) { container.settings.first { it == AppSettings.DEFAULT } }
         }
         scenario = ActivityScenario.launch(MainActivity::class.java)
         compose.waitForIdle()
@@ -68,19 +80,50 @@ class AppNavigationTest {
 
     private fun text(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args)
 
+    /** The semantics tree of every window, for failure messages. */
+    private fun screen(): String =
+        runCatching { compose.onAllNodes(isRoot()).printToString(maxDepth = Int.MAX_VALUE) }
+            .getOrElse { "(semantics tree unavailable: $it)" }
+
+    private fun awaitNode(matcher: SemanticsMatcher, what: String) {
+        try {
+            compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        } catch (failure: Throwable) {
+            throw AssertionError("$what did not appear within $TIMEOUT_MILLIS ms. Screen:\n${screen()}", failure)
+        }
+    }
+
+    /** Waits for the node, scrolls it into view and checks that it is displayed. */
+    private fun assertShown(matcher: SemanticsMatcher, what: String) {
+        awaitNode(matcher, what)
+        try {
+            compose.onNode(matcher).performScrollTo().assertIsDisplayed()
+        } catch (failure: Throwable) {
+            throw AssertionError("$what is not displayed. Screen:\n${screen()}", failure)
+        }
+    }
+
     private fun assertHeading(@StringRes id: Int) {
-        compose.onNode(hasText(text(id)) and isHeading()).assertIsDisplayed()
+        val title = text(id)
+        assertShown(hasText(title) and isHeading(), "Heading \"$title\"")
     }
 
     private fun click(label: String) {
-        compose.onNode(hasText(label) and hasClickAction()).performScrollTo().performClick()
+        val matcher = hasText(label) and hasClickAction()
+        awaitNode(matcher, "Control \"$label\"")
+        compose.onNode(matcher).performScrollTo().performClick()
         compose.waitForIdle()
+    }
+
+    private fun assertHomeShown() {
+        val label = text(R.string.home_settings)
+        assertShown(hasText(label) and hasClickAction(), "Home control \"$label\"")
     }
 
     private fun completeOnboarding() {
         assertHeading(R.string.onboarding_title)
         click(text(R.string.onboarding_continue))
-        compose.onNode(hasText(text(R.string.home_settings)) and hasClickAction()).assertIsDisplayed()
+        assertHomeShown()
     }
 
     @Test
@@ -91,14 +134,14 @@ class AppNavigationTest {
         click(text(R.string.home_settings))
         assertHeading(SettingsR.string.settings_title)
         click(text(CoreUiR.string.core_ui_back))
-        compose.onNode(hasText(text(R.string.home_settings)) and hasClickAction()).assertIsDisplayed()
+        assertHomeShown()
 
         // System back.
         click(text(R.string.home_settings))
         assertHeading(SettingsR.string.settings_title)
         Espresso.pressBack()
         compose.waitForIdle()
-        compose.onNode(hasText(text(R.string.home_settings)) and hasClickAction()).assertIsDisplayed()
+        assertHomeShown()
 
         // Privacy and About, each closed with a different route.
         click(text(R.string.home_privacy))
@@ -108,7 +151,8 @@ class AppNavigationTest {
         assertHeading(R.string.about_title)
         Espresso.pressBack()
         compose.waitForIdle()
-        compose.onNode(hasText(text(R.string.home_about)) and hasClickAction()).assertIsDisplayed()
+        val about = text(R.string.home_about)
+        assertShown(hasText(about) and hasClickAction(), "Home control \"$about\"")
     }
 
     @Test
@@ -123,9 +167,11 @@ class AppNavigationTest {
 
         assertHeading(SettingsR.string.privacy_title)
         click(text(CoreUiR.string.core_ui_back))
+        // Settings comes back scrolled to where the user left it (at the Privacy button), so
+        // assertHeading scrolls up to the heading before checking it.
         assertHeading(SettingsR.string.settings_title)
         click(text(CoreUiR.string.core_ui_back))
-        compose.onNode(hasText(text(R.string.home_settings)) and hasClickAction()).assertIsDisplayed()
+        assertHomeShown()
     }
 
     @Test
@@ -138,15 +184,18 @@ class AppNavigationTest {
             minimumFractionDigits = 1
             maximumFractionDigits = 1
         }.format(1.1)
-        compose.onNodeWithText(text(SettingsR.string.settings_dwell_value, oneAndATenth)).assertIsDisplayed()
+        val dwellValue = text(SettingsR.string.settings_dwell_value, oneAndATenth)
+        assertShown(hasText(dwellValue), "Dwell time \"$dwellValue\"")
 
-        val highContrast = compose.onNode(hasText(text(SettingsR.string.settings_high_contrast)) and isToggleable())
-        highContrast.performScrollTo().assertIsOn().performClick()
+        val highContrast = text(SettingsR.string.settings_high_contrast)
+        val highContrastOn = hasText(highContrast) and isToggleable() and isOn()
+        assertShown(highContrastOn, "\"$highContrast\" switched on (the default)")
+        compose.onNode(highContrastOn).performClick()
         compose.waitForIdle()
-        highContrast.assertIsOff()
+        assertShown(hasText(highContrast) and isToggleable() and isOff(), "\"$highContrast\" switched off")
 
         val stored = runBlocking {
-            withTimeout(10_000) {
+            withTimeout(TIMEOUT_MILLIS) {
                 container.settingsRepository.settings.first { it.dwellTimeMillis == 1_100 && !it.highContrast }
             }
         }
@@ -155,7 +204,7 @@ class AppNavigationTest {
         click(text(SettingsR.string.settings_delete_all))
         click(text(SettingsR.string.settings_delete_confirm_yes))
         assertHeading(R.string.onboarding_title)
-        val afterDelete = runBlocking { withTimeout(10_000) { container.settingsRepository.settings.first() } }
+        val afterDelete = runBlocking { withTimeout(TIMEOUT_MILLIS) { container.settingsRepository.settings.first() } }
         assertEquals(AppSettings.DEFAULT, afterDelete)
     }
 
@@ -165,15 +214,19 @@ class AppNavigationTest {
         completeOnboarding()
         assertActionsLabelled("Home")
         click(text(R.string.home_settings))
+        assertHeading(SettingsR.string.settings_title)
         assertActionsLabelled("Settings")
         click(text(SettingsR.string.settings_privacy))
+        assertHeading(SettingsR.string.privacy_title)
         assertActionsLabelled("Privacy")
         click(text(CoreUiR.string.core_ui_back))
         click(text(CoreUiR.string.core_ui_back))
         click(text(R.string.home_about))
+        assertHeading(R.string.about_title)
         assertActionsLabelled("About")
     }
 
+    /** Checks every node with a click action in the whole screen, including the parts scrolled out of view. */
     private fun assertActionsLabelled(screen: String) {
         compose.waitForIdle()
         val nodes = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()
@@ -183,5 +236,9 @@ class AppNavigationTest {
             val description = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ").orEmpty()
             assertTrue("$screen has an actionable element without a label: $node", label.isNotBlank() || description.isNotBlank())
         }
+    }
+
+    private companion object {
+        const val TIMEOUT_MILLIS = 10_000L
     }
 }

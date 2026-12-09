@@ -3,6 +3,8 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    // Lets :app's lint (checkDependencies = true) analyse this module's sources too.
+    alias(libs.plugins.android.lint)
 }
 
 // JVM modules are not covered by built-in Kotlin's jvmTarget default, so Java and

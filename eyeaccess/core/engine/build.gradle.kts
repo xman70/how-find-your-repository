@@ -4,6 +4,8 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    // Lets :app's lint (checkDependencies = true) analyse this module's sources too.
+    alias(libs.plugins.android.lint)
 }
 
 java {

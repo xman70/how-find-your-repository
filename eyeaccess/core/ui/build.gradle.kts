@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "eyeaccess.core.ui"
-    // API 37.1: Compose 1.13 declares minCompileSdk 37.1 in its AAR metadata (ADR-005).
+    // API 37.1: Compose 1.13 declares minCompileSdk 37.1 in its AAR metadata (ADR-004).
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
@@ -34,13 +34,18 @@ android {
             localDevices {
                 create("api28") {
                     device = "Pixel 2"
-                    apiLevel = 28
+                    sdkVersion = 28
                     systemImageSource = "google"
+                    // The 32-bit image is the one this device uses on an x86_64 host
+                    // (require64Bit defaults to false). Set explicitly because AGP 10
+                    // changes the default tested ABI to arm64-v8a.
+                    testedAbi = "x86"
                 }
                 create("api36") {
                     device = "Pixel 2"
-                    apiLevel = 36
+                    sdkVersion = 36
                     systemImageSource = "google"
+                    testedAbi = "x86_64"
                 }
             }
         }
