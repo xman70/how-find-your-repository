@@ -1,7 +1,7 @@
 # EyeAccess: Project Plan
 
-**Status:** Phase 1 complete. Gate G1 passed in CI on 9 December 2026 (§8.1). Phase 2 not started; it needs a physical device (D6).
-**Date:** 8 December 2026; Phase 1 update 9 December 2026
+**Status:** Phase 2 built, and CI run 48288739609 passed in all four jobs (§8.1). Gate G2 has not passed: four of its six criteria need physical devices, and none has been supplied (D6). Phase 1 is complete; Gate G1 passed in CI on 9 December 2026 (§8.2).
+**Date:** 8 December 2026; Phase 1 and Phase 2 updates 9 December 2026
 **Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Test plan](TEST_PLAN.md)
 **Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).
 
@@ -61,9 +61,9 @@ No dates are given, because staffing and access to participants are unknown.
 - Sources are verified or labelled.
 - The next instruction is defined (§9).
 
-### Phase 1: Foundation (effort M) ✅ Gate G1 passed (§8.1)
+### Phase 1: Foundation (effort M) ✅ Gate G1 passed (§8.2)
 
-**Delivered** (details in §8.1):
+**Delivered** (details in §8.2):
 
 - a Gradle multi-module project under `eyeaccess/`: `:app`, `:core:model`, `:core:engine`, `:core:data`, `:core:ui` and `:feature:settings`;
 - the pure dwell engine with 31 unit tests, including a 10,000-sequence invariant test;
@@ -115,7 +115,17 @@ No dates are given, because staffing and access to participants are unknown.
 
 **Exit: Gate G1** (§4).
 
-### Phase 2: Camera and eye detection (effort L)
+### Phase 2: Camera and eye detection (effort L) ⏳ Built; Gate G2 needs device results (§8.1)
+
+**Delivered** (details in §8.1):
+
+- `:core:tracking`: the front camera through CameraX 1.7.0 and MediaPipe Face Landmarker 1.3.0, on the GPU with a CPU fallback, with thermal frame pacing and frame statistics. The face model is downloaded at build time and checked against a pinned SHA-256. MediaPipe's usage logging is replaced by its own no-op logger (ADR-020);
+- `OneEuroFilter2D`, `TrackingQualityMonitor`, frame pacing and the `PositioningAssessor` in `:core:engine`, with 40 new unit tests;
+- the Camera setup screen in `:feature:calibration`: the permission flow with the helper card, camera errors, positioning advice and a tester panel, in English and Greek. The preview is shown on screen only;
+- CI additions: an R8 release build, the 16 KB check of both APKs (TP-REL-02), a 16 KB page-size emulator, and the camera rules in the privacy audits (TP-PRIV-01, TP-PRIV-05);
+- device procedures D-1 to D-7, with a results template ([docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md)).
+
+**Not yet done:** the benchmark on three devices and the 30-minute soak test. No device has been supplied (D6).
 
 **Objective.** Real front-camera face and iris landmarks on the device, measured for performance, without gaze mapping yet.
 
@@ -331,7 +341,7 @@ The gates are **binding**. A failed gate triggers the stated response. It is nev
 | D3 | Before Phase 4 | Legal review of the Greek and English lexicon licences (ADR-016) | Open |
 | D4 | Phase 3 | Pilot participants (n ≥ 10) and a consent procedure | Open |
 | D5 | Before Phase 6 | **Ethics approval and clinical partners** (occupational therapists or speech and language therapists) for studies with intended users | Open |
-| D6 | Phase 2 onwards | Test devices: low-end Android 9–10, mid-range Android 13–15, Android 16/17 flagship, a 10-inch or larger tablet, and a stable mount. **Gate G2 cannot be assessed without at least one physical device.** | Open: needed at the start of Phase 2 |
+| D6 | Phase 2 onwards | Test devices: low-end Android 9–10, mid-range Android 13–15, Android 16/17 flagship, a 10-inch or larger tablet, and a stable mount. **Gate G2 cannot be assessed without at least one physical device.** | **Open.** Phase 2 was built without devices (the Phase 2 reply was "Continue"). Its device criteria wait for the procedures in [docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md) (§8.1). |
 | D7 | Phase 8 | Medical-device regulatory advice for the intended markets (feasibility report §5.4) | Open |
 
 ---
@@ -357,21 +367,25 @@ The gates are **binding**. A failed gate triggers the stated response. It is nev
 | R2 | Users cannot keep a suitable position (no mount; lying down) | High | High | HCI | Data loss > 10 % in pilots | Mount guidance and positioning UI; recommend tablets and mounts; test postures | Open |
 | R3 | Able-bodied pilot results do not transfer to intended users | High | High | CLIN | First Phase 6 sessions | Early clinician involvement; ethics-approved studies; report pilots as non-representative | Open |
 | R4 | First-run setup cannot be done by gaze | Certain | Medium | PO | n/a | Caregiver flow; full TalkBack, Switch Access and Voice Access operability; documentation | Accepted (mitigated) |
-| R5 | MediaPipe native libraries not 16 KB aligned, or a breaking API change | Low–Medium | High | TL | G2 alignment check | Upgrade; raise an upstream issue; release blocked until fixed | Open |
-| R6 | Battery drain and thermal throttling | Medium | Medium | TL | G2 soak test | Adaptive frame rate; idle pause; lower resolution | Open |
+| R5 | MediaPipe native libraries not 16 KB aligned, or a breaking API change | Low–Medium | High | TL | G2 alignment check | Upgrade; raise an upstream issue; release blocked until fixed | **Mitigated for MediaPipe 1.3.0** (Phase 2): every native library in the debug and release APKs is 16 KB-aligned, and CI checks this on every push (TP-REL-02). Stays open for future upgrades. |
+| R6 | Battery drain and thermal throttling | Medium | Medium | TL | G2 soak test | Adaptive frame rate; idle pause; lower resolution | Open. The thermal frame-rate limit is built (Phase 2); the soak test waits for a device (D6). |
 | R7 | Synthetic input into WebView is unreliable (focus, text insertion, Greek characters) | Medium | High | TL | Phase 5 spike | Script-based insertion; links-list fallback; narrower scope | Open |
 | R8 | Greek prediction resources not licence-compatible | Medium | Medium | LEG | Licence review | Build our own frequency list; ship without prediction | Open |
 | R9 | Policy friction for system-wide features | Medium | Medium | PO | Phase 7 policy reading | Keep the MVP in-app; prepare the accessibility-tool declaration | Open |
 | R10 | No build environment in the research container (no SDK; `dl.google.com` unreachable) | Certain (today) | Medium | PO | Observed in Phase 0 | D1: CI, a local build or an allowlist; never claim "compiles" without a build log | **Mitigated in Phase 1**: GitHub Actions builds, tests and audits every push (ADR-017). Physical-device work still needs the owner (D6). |
 | R13 | Toolchain drift: AndroidX raises the required compileSdk (it rose to 37.1 in Phase 1); pinned versions fall behind (kotlinx-serialization 1.9.0 against 1.13.0); the Kotlin 2.4 line loses support on 3 December 2027 | High | Medium | TL | Lint `NewerVersionAvailable`; AAR-metadata failures in CI | Upgrade deliberately, one change at a time, with CI evidence; the ADR-005 review triggers | Open |
 | R14 | CI tooling and evidence access: the session reads job logs and annotations, but not artifact downloads or GitHub's documentation; the `actions/*@v4` steps warn that Node.js 20 is deprecated | Certain (today) | Low–Medium | TL | A warning turns into an error; evidence needed from an artifact | The audit scripts print their evidence into the log, and the test annotator prints the full text of every failing test, including the semantics tree of the screen, so no artifact download is needed; move to newer action versions once verified | Open |
-| R15 | Evidence comes only from CI emulators. They have no real front camera, the tests make no physical back gesture, and no accessibility service such as TalkBack runs, so problems that appear only on a device stay hidden | High | High | TL | Phase 2 starts without device results; a manual check (TP-A11Y-01, TP-A11Y-02, TP-INST-03) is still not run at a gate | D6 devices from Phase 2; the manual checks run on a device before Gate G3; every gate table says which evidence comes from emulators | Open (added in Phase 1) |
+| R15 | Evidence comes only from CI emulators. They have no real front camera, the tests make no physical back gesture, and no accessibility service such as TalkBack runs, so problems that appear only on a device stay hidden | High | High | TL | Phase 2 starts without device results; a manual check (TP-A11Y-01, TP-A11Y-02, TP-INST-03) is still not run at a gate | D6 devices from Phase 2; the manual checks run on a device before Gate G3; every gate table says which evidence comes from emulators | **Triggered in Phase 2**: Phase 2 ended without device results, so Gate G2 is only partly assessed (§8.1). |
+| R16 | A dependency sends data off the device that the brief forbids. Found in Phase 2: MediaPipe Tasks reports usage statistics to Google through the data-transport library (ADR-020) | Medium | High | TL | The dependency-facts job or TP-PRIV-02 shows a new transport or telemetry library; the `FaceModelTest` telemetry checks fail | Replace or remove the reporting code at build time, exclude the transport libraries, add them to the deny-list, and test at run time that they are absent; re-check on every upgrade (ADR-020 review triggers) | **Mitigated for MediaPipe 1.3.0** (Phase 2; added in Phase 2) |
+| R17 | App size. MediaPipe ships native libraries for four ABIs: the debug APK is 122,943,815 bytes and the unsigned release APK 81,723,907 bytes (CI run 48288739609), a burden on low-end devices | Certain | Medium | TL | APK size in CI | Distribute an Android App Bundle, so that each device downloads one ABI; or split APKs by ABI for direct installs (Phase 8) | Open (added in Phase 2) |
 | R11 | Over-reliance on a fragile tool for communication | Medium | Critical | CLIN | Study observations | Warnings in onboarding and the README; keep AAC and caregiver routes; never an emergency channel | Open |
 | R12 | Fairness: lower accuracy for some groups (glasses, skin tone, eye shape, age) | Medium | High | HCI | Stratified pilot analysis | Diverse pilots; report by group; per-user target sizing | Open |
 
 **Review:** the register is reviewed at the end of every phase. New risks get the next free ID.
 
 **Review at the end of Phase 1** (9 December 2026): R10 is mitigated by the CI workflow; R13, R14 and R15 were added during Phase 1; the other risks are unchanged.
+
+**Review at the end of Phase 2** (9 December 2026): R5 is mitigated for MediaPipe 1.3.0; R15 was triggered, because no device results exist; R16 (third-party data flows) and R17 (app size) were added; R6 waits for the soak test; the other risks are unchanged.
 
 ---
 
@@ -401,7 +415,80 @@ PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md are updated in t
 
 ## 8. Project checkpoints
 
-### 8.1 End of Phase 1
+### 8.1 End of Phase 2
+
+**Status, 9 December 2026: Phase 2 is built and every CI check passes (run 48288739609, commit `278ba9b`). Gate G2 has not passed: four of its six criteria need measurements on physical devices, and no device has been used (D6).** Each criterion and its evidence is in the Gate G2 table below. The device procedures are in [docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md).
+
+**Assumption.** The Phase 2 instruction asked for benchmarks on physical devices, but none was supplied. Phase 2 was therefore built and checked as far as CI allows: the build, the JVM tests, the privacy audits, the release build, the 16 KB checks, and instrumented tests on three emulators. CameraX found no front camera on any of the emulators, so no camera frame reached the face model in CI.
+
+**Completed:**
+
+- **`:core:tracking` (new):**
+  - `CameraFaceTracker` (the `FaceTracker` port): CameraX 1.7.0 preview and RGBA analysis at about 640×480 with keep-only-latest; MediaPipe Face Landmarker 1.3.0 in live-stream mode; the GPU with a CPU fallback; thermal frame pacing; frame statistics. Results become `TrackedFrame`s that hold numbers only.
+  - `TrackingCameraView`, which runs the tracker only while the Camera setup screen is shown and the app is visible. The session's lifecycle is bounded by both the screen's and the activity's (`BoundedLifecycleOwner`), and the session runs on `Dispatchers.Main` (item 2 below).
+  - The face model is downloaded at build time and checked against a pinned SHA-256; it is not kept in the repository. MediaPipe's usage logger is replaced by its own no-op logger, and the data-transport and LiteRT-LM libraries are excluded (ADR-020).
+- **`:core:engine`:** `OneEuroFilter2D` (TP-UNIT-01), `TrackingQualityMonitor`, frame pacing, the delegate fallback and the `PositioningAssessor`, with 40 new unit tests (71 in the module).
+- **`:feature:calibration` (new, one phase early):** `CameraSetupScreen` with the permission flow (not asked, refused, blocked) and the helper card, camera errors with explanations, the positioning guide (distance, centring, roll, light) and the tester panel, in English and Greek.
+- **Tests:** 144 JVM tests (73 new). On emulators: `CameraSetupTest` (3) and `FaceModelTest` (5), with the Phase 1 instrumented tests, on API 28, API 36 and an API 36 image with 16 KB pages.
+- **CI:** the `facts` job; a required R8 release build; TP-REL-02 on both APKs; the 16 KB emulator job; TP-PRIV-01 now requires `CAMERA` and allows no other permission except the signature-level one that AndroidX Core declares (justified in Phase 1); TP-PRIV-05 confines camera, MediaPipe and image code to `:core:tracking`.
+- **Device procedures:** [docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md), D-1 to D-7, with a results template.
+
+**Found and fixed in Phase 2.** Items 1 to 3 were shown by failing CI runs, and the fix was confirmed by a later run.
+
+1. **Release build (R8).** Run 48276495565 failed: two MediaPipe framework methods name protocol-buffer classes that no MediaPipe 1.3.0 artifact contains. `:core:tracking` now ships the two `-dontwarn` rules that R8 generated (`fb322a3`; ADR-006). MediaPipe's task runner calls neither method.
+2. **The camera session did not stop in the instrumented tests.** In runs 48278004338 and 48283941115, on all three emulators, the tracker had not stopped 10 s after the app went to the background (TP-INST-05), nor after 60 s. Its status stayed "starting", no diagnostics were published, and the main thread and CameraX's threads were idle.
+   - **Cause.** The session ran on the composition's own dispatcher. Under the Compose v2 test APIs that dispatcher is a `StandardTestDispatcher`, whose queued work runs only when the test advances its virtual clock (Compose guide "Migrate to v2 testing APIs"), and this test waits in real time. The session therefore stopped at its first suspension point, waiting for CameraX to start, and its cancellation never ran. In step 3 the session did reach "no front camera", because CameraX had already started in the same process and the session could run to that point without suspending.
+   - **First attempt** (`08b30ee`). This bounded the camera's lifecycle by the activity's as well as the screen's, before the cause was known. It did not fix the failure (run 48283941115). It is kept as an explicit statement of the rule, with 4 unit tests (ARCHITECTURE §3.4).
+   - **Fix** (`278ba9b`). The session runs on `Dispatchers.Main` inside the screen's effect. It is real-time work driven by CameraX, and in the app both dispatchers use the main thread.
+   - **Result** (run 48288739609): step 2 passes on all three emulators. The tracker stopped 383 ms (API 28), 103 ms (API 36) and 177 ms (16 KB pages) after the app went to the background, and it had stopped by the first check after the user left the screen.
+   - **Limit.** On the emulators the session stops from the "no front camera" state, because no frames arrive. A stop while frames are being analysed has not been tested; D-2 covers it on a device.
+3. **Lint.** A tester string started with a number before a plural noun (`PluralsCandidate`, run 48278004338). It is reworded in English and Greek (`06df20f`).
+4. **Found in review before the first Phase 2 build:**
+   - a smart cast across modules, which Kotlin does not allow;
+   - a wrong test-plan ID;
+   - the wording of the "blocked" permission state;
+   - Greek grammar in several strings;
+   - the model download is now one task per build variant;
+   - the root `.gitignore` ignored the build-logic package directory, so the package was renamed `eyeaccess.buildlogic`.
+5. **Documentation.** Three privacy comments cited ARCHITECTURE §12 instead of §13.1, and two comments cited the face model card in a form that did not match the reference list. The claim that the model's address is the one the Face Landmarker guide links could not be re-checked (`ai.google.dev` is not reachable from the session); ARCHITECTURE §17 now states only what Google's model storage shows.
+
+**Gate G2** (§4). CI evidence is from run 48288739609 (commit `278ba9b`) unless a row says otherwise.
+
+| Criterion | Evidence | Status |
+|---|---|---|
+| Landmarks in ≥ 95 % of frames, in lab conditions (TP-PERF-01) | Needs a device and a person: D-5 | **Not assessed** |
+| ≥ 20 fps median on the reference mid-range device | Needs the reference device: D-5 | **Not assessed** |
+| Latency ≤ 70 ms median and ≤ 120 ms p95 | Needs a device: D-5. Phase 2 measures from analyzer entry to the face result | **Not assessed** |
+| 30-minute soak: no crash; thermal outcome recorded (TP-PERF-03) | Needs a device: D-6 | **Not assessed** |
+| 16 KB check passes (TP-REL-02) | **APK:** `zipalign -c -P 16 -v 4` and `check_16kb_alignment.py` pass for the debug and release APKs: all 20 native libraries are stored uncompressed at 16 KB-aligned offsets, with 2^14 LOAD alignment and RELRO ending on a 16 KB boundary or with its segment. **Runtime:** every instrumented app test passes on the API 36 emulator with 16 KB pages (13 tests; step 3 skipped, no front camera). The native libraries load there, and the face model runs on the CPU (`FaceModelTest`). No camera frame was analysed on it. | **Met for the APK.** Runtime shown without camera frames |
+| Zero image files written (TP-PRIV-03) | **CI:** after a 20 s session, `CameraSetupTest` step 2 scanned the app's storage on all three emulators and found no image file and no frame-sized file (2 to 7 files scanned). No frame reached the app on the emulators, so this does not replace the 10-minute device session (D-7) | **Partly shown** (no frames in CI; D-7 outstanding) |
+
+**CI runs in Phase 2** (workflow `.github/workflows/eyeaccess-android.yml`; runs cancelled because a newer push replaced them are left out: 48242140553, 48242741073, 48283522207 and 48283551738).
+
+| Run | Commit | Result | What it showed |
+|---|---|---|---|
+| 48243383591 | `977fe17` | Passed | Before the camera code: the `facts` job read the MediaPipe 1.3.0 and CameraX 1.7.0 artifacts (ABIs, 16 KB alignment, R8 rules, manifests, the data-transport dependency, class signatures). The Phase 1 build and tests still passed. |
+| 48276495565 | `339ec48` | Failed | The Phase 2 code. The Gate command and the JVM tests passed; the R8 release build failed on two absent proto classes (item 1). The emulator jobs did not run. |
+| 48278004338 | `fb322a3` | Build passed; emulator jobs failed | Release build and TP-REL-02 passed. On each emulator 11 of 13 app tests passed, `CameraSetupTest` step 3 was skipped (no front camera) and step 2 failed: the tracker did not stop in the background (item 2). The GPU delegate failed on every emulator and the CPU fallback worked. |
+| 48283941115 | `a02c4f0` | Build passed; emulator jobs failed | The lifecycle bound (`08b30ee`) did not fix step 2. The new diagnostics showed an idle main thread, the activity in CREATED, and the status still "starting" after 60 s. CameraX logged the missing front camera and retried its start-up check. These results led to the cause (item 2). |
+| 48288739609 | `278ba9b` | Passed (all four jobs) | The dispatcher fix (item 2). Every instrumented test passed on API 28, API 36 and the 16 KB emulator: 13 app tests on each, with step 3 skipped for want of a front camera, and the 5 `:core:ui` tests on API 28 and API 36. The background stop took 103 to 383 ms. The build, 144 JVM tests, lint, the privacy audits, the release build and TP-REL-02 also passed. |
+
+**Limitations and outstanding items:**
+
+- **No physical device has been used** (D6). Gate G2's performance, soak and landmark criteria, the manual permission and camera-indicator checks (D-1, D-2), the 10-minute TP-PRIV-03 session and a release APK on a device (TP-REL-03) are all outstanding.
+- **CI emulators have no front camera that CameraX accepts.** On all three emulators the tracker reports "no front camera".
+  - The camera log shows why on the two API 36 emulators. Their camera service lists one back camera, although the package manager reports a front camera.
+  - CameraX's start-up check therefore fails and retries. In the AndroidX source, the default retry policy gives up after 6 s and starts with the cameras it found. In run 48288739609 the API 36 logs show it retrying about every 0.55 s for at least 5.9 s, where the 150-line excerpt ends. By the end of the 20 s session the tracker reported "no front camera" on all three emulators.
+  - The camera path (frames, face results, preview) has therefore never run in CI, and `CameraSetupTest` step 3 is skipped with that reason.
+- **GPU delegate:** it failed with a `MediaPipeException` on all three emulators, and the CPU fallback worked. Emulators say nothing about a phone's GPU, so the default delegate for devices is decided by D-5 (ADR-006).
+- **APK size:** about 123 MB debug and 82 MB release, mostly MediaPipe's native libraries for four ABIs (R17). An App Bundle or ABI splits are planned for Phase 8.
+- **The Face Landmarker guide was not re-read** in Phase 2 (`ai.google.dev` is not reachable from the session). The model file and its hash are verified; its three model cards give the Apache License 2.0.
+- **No gaze yet.** Phase 2 produces face observations only; there is no pointer and no dwell selection by gaze until Phase 3.
+- **CI reports expire** 14 days after each run, as in Phase 1.
+
+**Next step:** run [docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md) on at least the reference device and record the results; then assess Gate G2 and start Phase 3 with the instruction in §9.
+
+### 8.2 End of Phase 1
 
 **Status, 9 December 2026: Phase 1 is complete and Gate G1 has passed.** CI run [48230691601](https://github.com/xman70/how-find-your-repository/actions/runs/48230691601), on commit `bba4c28`, succeeded in both of its jobs:
 
@@ -471,9 +558,9 @@ PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md are updated in t
 - **TP-PRIV-07** (cross-platform transfer) is due before bookmarks are stored (Phase 5).
 - **CI reports expire.** GitHub deletes run 48230691601's uploaded reports (`eyeaccess-build-reports` and `eyeaccess-instrumented-reports`) on 23 December 2026, because the workflow keeps them for 14 days. Download them before then to keep them. The job logs are kept separately, under the repository's log retention setting.
 
-**Next step:** start Phase 2 with the instruction in §9. Phase 2 needs at least one physical device (D6).
+**Next step (at the time):** start Phase 2, which needs at least one physical device (D6). Phase 2 is now built; its checkpoint is §8.1.
 
-### 8.2 End of Phase 0
+### 8.3 End of Phase 0
 
 **Completed:**
 
@@ -504,12 +591,17 @@ PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md are updated in t
 - The Phase 2 "to verify" APIs.
 - Primary reading of the Play policies before Phases 7–8.
 
-**Next step (at the time):** Phase 1 (Foundation). Phase 1 is now complete (§8.1).
+**Next step (at the time):** Phase 1 (Foundation). Phase 1 is now complete (§8.2).
 
 ---
 
-## 9. Exact instruction to start Phase 2
+## 9. Exact instruction to start Phase 3
 
-Copy this message to start Phase 2. First replace the square brackets with your test devices (owner decision D6). Gate G2 cannot be assessed without at least one physical Android device with a front camera, because CI emulators have no real camera or face.
+Phase 3 builds on a passed Gate G2, and G2's performance criteria need device measurements. Before sending the message below:
 
-> Proceed with **PHASE 2 — Camera and eye detection** for EyeAccess, exactly as defined in `eyeaccess/PROJECT_PLAN.md` §3 (Phase 2) and Gate G2 in §4, building on the Phase 1 code on the working branch. Follow `eyeaccess/DECISIONS.md` (in particular ADR-003, ADR-006, ADR-011 and ADR-015), the module rules in `eyeaccess/ARCHITECTURE.md` §3 (rule R-1: CameraX, MediaPipe and image data only in `:core:tracking`), §5 and §7, and the dependency matrix in §17. Add `:core:tracking` and only the screens Phase 2 needs: the camera-permission flow with caregiver guidance; camera-in-use and denial handling; the positioning screen (live preview on screen only, face box, distance, roll and light indicators); and the developer diagnostic overlay (landmarks, fps, latency, data loss). Put `OneEuroFilter2D` and `TrackingQualityMonitor` in `:core:engine`, with unit tests (TP-UNIT-01). Implement the GPU-to-CPU delegate fallback and thermal adaptation. Do not map gaze to screen coordinates yet. Do not simulate tracking. Never save, log or upload a camera frame or an eye image (TP-PRIV-03, TP-PRIV-05). Before using CameraX, MediaPipe Face Landmarker or the model file, resolve every Phase 2 "to verify" item in ARCHITECTURE §18 from official sources: library versions; the model's download location, licence notice and checksum; landmark and iris indices; rotation handling; `close()`; blendshape names; ABIs, including whether MediaPipe ships an `x86` library for the 32-bit API 28 test emulator (if not, keep the API 28 tests running on a 64-bit image rather than dropping them); R8 rules; the `pageAlignment` values for a 16 KB emulator image; and **16 KB page-size alignment**, for MediaPipe and for the two AndroidX native libraries already in the APK. If any native library is not 16 KB-aligned, stop and report the options instead of shipping it. Keep the GitHub Actions workflow green: add the new tests to the G1 command, allow exactly `CAMERA` in TP-PRIV-01, extend TP-PRIV-05 so that camera code is allowed only in `:core:tracking`, and add the APK alignment check (TP-REL-02). Device measurements: I will run the benchmark build on [model, Android version and RAM of each device]. Give me a step-by-step procedure for the TP-PERF-01 benchmark and the 30-minute TP-PERF-03 soak test that I can read on screen without saving any image, plus a results template; I will report the numbers back. At the end, report the objective, architecture, files, implementation, build commands and output, test results, limitations and Gate G2 status (say which criteria still need my device results). Update PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md, commit and push to the working branch, and give me the exact instruction for Phase 3.
+1. Run the procedures in [docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md) on at least the reference device, and preferably on the low-end and flagship devices too (D6). Fill in one results block per device.
+2. Arrange the Phase 3 pilot (D4): at least 10 adult participants and a consent procedure. The pilot can follow the build; the build can start without it.
+
+Then replace the square brackets and send:
+
+> Here are my Phase 2 device results from `eyeaccess/docs/DEVICE_TESTS.md`: [paste one filled-in results block per device]. First assess the remaining Gate G2 criteria in `eyeaccess/PROJECT_PLAN.md` §4 with these results and record the outcome in PROJECT_PLAN §8.1, TEST_PLAN §3.2 and DECISIONS.md (ADR-006: analysis resolution, default delegate and thermal limits). If G2 fails, apply the responses listed under G2 and stop there with a report. If G2 passes, proceed with **PHASE 3 — Calibration and cursor** for EyeAccess, exactly as defined in PROJECT_PLAN §3 (Phase 3) and Gate G3 in §4, on the working branch. Follow DECISIONS.md (in particular ADR-003, ADR-007, ADR-008, ADR-012 and ADR-015) and ARCHITECTURE §3 (rules R-1 to R-6), §5 to §9, §12 and §14. Build `FeatureExtractor`, `RegressionGazeEstimator` (ridge regression, with λ and the model order chosen by leave-one-target-out cross-validation) and `FixationDetector` (I-DT) as pure code in `:core:engine`, with TP-UNIT-02, TP-UNIT-03 and TP-UNIT-11 on synthetic data. Add a gaze port to `:core:model` and implement it in `:core:tracking`, so that `AppContainer.gazeSamples` carries real calibrated samples. Then build the calibration flow in `:feature:calibration`: the positioning check, 9-point calibration, 12-point validation, an accuracy report in centimetres and degrees, and 5-point quick recalibration. Store per-orientation profiles as parameters only, in `:core:data`, with a versioned schema covered by delete-all. Add `AdaptiveGrid`, the live gaze cursor driving `InteractionHost`, and gaze-operable scrolling of app screens with Back always reachable (ARCHITECTURE §12). Resolve the Phase 3 items in ARCHITECTURE §18 (the facial transformation matrix's layout and units, the lid indices, and the choice between the iris centre points and the ring means) from official sources or from measurement. Dwell stays the default; blinking is never the default selection method (ADR-007). Do not simulate gaze: replay tests (TP-REPLAY-01) use landmark-only traces recorded from consenting team members, and no image is ever saved, logged or uploaded. Keep CI green, and keep TP-PRIV-01 at exactly `CAMERA` plus the signature-level permission that AndroidX Core declares (justified in Phase 1). Give me step-by-step on-screen procedures and results templates for TP-ACC-01 to TP-ACC-05 and TP-UX-01, and the pilot protocol for D4 (n ≥ 10, informed consent, results labelled non-representative). At the end, report the objective, architecture, files, implementation, build commands and output, test results, limitations and Gate G3 status (G3 is binding: say exactly which criteria still need pilot data). Update PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md, commit and push to the working branch, and give me the exact instruction for Phase 4.

@@ -155,7 +155,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - Android Developers (2026k): AGP 9.5 compatibility table.
   - Android Developers (2026l): built-in Kotlin.
   - JetBrains (2026): Kotlin releases; Kotlin Gradle plugin compatibility table.
-  - Phase 1 CI runs (PROJECT_PLAN §8.1).
+  - Phase 1 CI runs (PROJECT_PLAN §8.2).
 - **Review trigger.**
   - The Phase 1 build fails.
   - AGP 9.6 becomes stable (its default KGP is 2.4.20).
@@ -180,7 +180,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 - **Consequences.**
   - Only `:core:tracking` touches frames (ARCH §3.2, rule R-1).
   - Performance depends on the GPU delegate.
-  - The 16 KB status of MediaPipe 1.3.0 was unverified at Phase 0 (risk R5). **Phase 2:** every native library in tasks-vision 1.3.0 and tasks-core 1.3.0 has 16 KB-aligned LOAD segments (ELF check in CI run 48243383591), and the APKs are checked with `zipalign -c -P 16 -v 4` in every CI run (TEST_PLAN §3.2).
+  - The 16 KB status of MediaPipe 1.3.0 was unverified at Phase 0 (risk R5). **Phase 2:** every native library in tasks-vision 1.3.0 and tasks-core 1.3.0 has 16 KB-aligned LOAD segments (ELF check in CI run 48243383591). The APKs are checked with `zipalign -c -P 16 -v 4` and the ELF check in every CI run; in run 48288739609 all 20 native libraries of the debug and release APKs passed (TEST_PLAN §3.2).
 - **Evidence.** FR §5.3; ARCH §5. CameraX release notes and the MediaPipe source were verified.
 - **As built in Phase 2** (ARCH §3.4; the signatures below were read from the published 1.7.0 and 1.3.0 classes with `javap` in CI run 48243383591):
   - **Streams.** `Preview` and `ImageAnalysis` on the default front camera, both with the 4:3 aspect-ratio strategy so that the preview shows the analysed field of view. Analysis asks for 640×480 (`ResolutionStrategy`, closest higher then lower), RGBA_8888 output and `STRATEGY_KEEP_ONLY_LATEST`.
@@ -190,7 +190,11 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - **Thermal adaptation.** A frame-rate limiter set from the thermal status (API 29+): at most 20, 15 and 10 frames per second at moderate, severe and critical-or-worse. Initial values, to be tuned with the soak test (TP-PERF-03).
   - **Model.** The Face Landmarker bundle (float16, version 1; 3,758,596 bytes; SHA-256 `64184e22…0bc9ff`) is downloaded **at build time** from MediaPipe's model storage, checked against the pinned hash, and stored **uncompressed** in the APK. The app never downloads it; it has no network permission in Phase 2.
   - **Lifecycle.** The camera and the model run only while the camera view is composed and the app is at least STARTED (`repeatOnLifecycle`); leaving the screen or the app unbinds the camera and closes the model.
+    - The session runs on `Dispatchers.Main`, not on the composition's frame-clock dispatcher, because it is real-time work driven by CameraX (ARCHITECTURE §3.4). Under the Compose v2 test APIs the composition's dispatcher runs queued work only when a test advances its clock, which kept the session from stopping in two CI runs (PROJECT_PLAN §8.1, item 2).
+    - In run 48288739609 the session stopped 103 to 383 ms after the app went to the background, on all three emulators (TEST_PLAN §3.2, TP-INST-05).
   - **Not yet optimised.** Each analysed frame allocates two bitmaps (`toBitmap()` and the rotated copy). If the soak test shows memory churn or jank, the first step is to reuse buffers.
+  - **Release build.** MediaPipe 1.3.0 ships no consumer R8 rules. `core/tracking/consumer-rules.pro` keeps MediaPipe's classes and the Flogger backend, and adds two `-dontwarn` rules for protocol-buffer classes that no MediaPipe artifact contains. Run 48276495565 failed without them; run 48278004338 built the release APK with them. Running that APK on a device is still to do (TEST_PLAN TP-REL-03).
+  - **Size.** Four ABIs of native libraries make the debug APK 122,943,815 bytes and the unsigned release APK 81,723,907 bytes (run 48288739609). Risk R17 (PROJECT_PLAN §6) records the response: an App Bundle or ABI splits in Phase 8.
 - **Review trigger.**
   - Phase 2 benchmarks miss Gate G2.
   - A 16 KB misalignment is found.
@@ -412,6 +416,12 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
     - installs `system-images;android-28;google_apis;x86` with `sdkmanager --install` and accepts **that package's licence only**. The runner image had not accepted it: run 48197126047 failed in `:app:api28Setup` with `LicenceNotAcceptedException`. The sdkmanager guide gives command-line acceptance as the route for CI servers. The licence that sdkmanager shows for this package is `android-sdk-arm-dbt-license`, whose text is the Android Software Development Kit License Agreement; the full text is printed in the step's log. The same command also installed an Android Emulator package, and no other licence prompt appeared (run 48230691601);
     - Gradle-managed emulators with a Pixel 2 profile: API 28 (x86) and API 36 (x86_64), run with `api28DebugAndroidTest` and `api36DebugAndroidTest` and `--continue`. The API 36 image's licence was already accepted on the runner;
     - annotations for the test results, and the full text of each failing test in the job log.
+  - **Phase 2 additions** (9 December 2026; the same option A assumption):
+    - `build`: the gate command is unchanged and now runs the Phase 2 tests too. The release build with R8 is now required, not informational. When R8 writes suggested rules, the job prints them. TP-REL-02 checks both APKs with `zipalign -c -P 16 -v 4` and `scripts/check_16kb_alignment.py`.
+    - New job `facts` ("Dependency facts"): reads the published MediaPipe and CameraX artifacts for the versions in the version catalog, and prints their ABIs, alignment, R8 rules, manifests, dependency history and selected class signatures (`scripts/probe_dependency_facts.py`). It changes nothing in the build.
+    - `instrumented`: also prints the camera and face-model measurements that the emulator tests write to logcat.
+    - New job `instrumented-16k`: installs `system-images;android-36;google_apis_ps16k;x86_64` (revision 7) with the same `sdkmanager --install` command as the API 28 step, and runs the instrumented tests on the `api36ps16k` device (`FORCE_16KB_PAGES`). Until it has proved stable, it may fail without failing the run (`continue-on-error`). In run 48278004338 sdkmanager showed no licence prompt for this image: the licence it needs had already been accepted on the runner, so this job accepts nothing new.
+    - Both emulator jobs also print the camera library's log lines from the background-stop test (`CameraSetupTest` step 2), without their stack frames, and the test's own stop timings. If a stop times out, the test also prints the stacks of the main, camera and analysis threads. These are emulator logs of states and counts; they contain no images.
   - The workflow has only `contents: read` permission. It uses no secrets and signs nothing.
 - **Alternatives.**
   - B and C remain available.
@@ -422,7 +432,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - CI cannot replace physical devices with a real camera and a real face (Phase 2 onwards).
   - The workflow accepts the Android SDK licence of one emulator system image (`android-sdk-arm-dbt-license`) on the owner's behalf, under the same option A assumption. The owner can read the licence text in the job log and remove the step. Without that step, API 28 runs only on a machine where the licence has been accepted.
   - Because the repository is public, the CI logs are public too. They contain build output only, and the workflow uses no secrets. The logs of run 48230691601 were searched: they contain no email addresses, and the only account name in them is the repository path, which is public anyway.
-- **Evidence.** The CI runs listed in PROJECT_PLAN §8.1 (Phase 1 checkpoint). Gate G1 passed in run 48230691601 (commit `bba4c28`): both jobs succeeded.
+- **Evidence.** The CI runs listed in PROJECT_PLAN §8.2 (Phase 1 checkpoint). Gate G1 passed in run 48230691601 (commit `bba4c28`): both jobs succeeded. The Phase 2 runs are listed in PROJECT_PLAN §8.1; all four jobs passed in run 48288739609 (commit `278ba9b`).
 - **Review trigger.** The owner objects to CI on this repository, or chooses B or C.
 
 ## ADR-018: Code licence and application identity
@@ -470,8 +480,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
     - From its class file, that logger builds MediaPipe logging protocol buffers. They record session start, end and clone events and invocation reports: input type, counts, dropped frames and elapsed time. They also record error codes with details. Each report carries the app's identifier and version and the MediaPipe version.
     - It sends them through Google's data-transport library (the CCT backend, which posts to Google's Clearcut service).
     - Source: `javap` of the published classes, their string constants and their method references, in the CI dependency-facts job (run 48243383591).
-  - Every tasks-core release from 0.10.26 to 1.3.0 (16 releases) declares the data-transport libraries (same job, POM dependencies).
-  - tasks-core 1.3.0 declares the data-transport libraries as dependencies: `transport-api` 3.0.0, `transport-backend-cct` 3.1.0 and `transport-runtime` 3.1.0.
+  - tasks-core 1.3.0 declares the data-transport libraries as dependencies: `transport-api` 3.0.0, `transport-backend-cct` 3.1.0 and `transport-runtime` 3.1.0. So does every tasks-core release from 0.10.26 to 1.3.0, 16 releases in all (same job, POM dependencies).
     - Their manifests add `INTERNET` and `ACCESS_NETWORK_STATE`, plus an upload service and scheduler components.
     - They also bring `com.google.firebase` encoders, which are on the TP-PRIV-02 deny-list.
   - The public options of 1.3.0 (`BaseOptions`, `FaceLandmarkerOptions`) have no setting that turns the logger off.
@@ -510,7 +519,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - The build depends on the Android Gradle plugin's public instrumentation API.
 - **Evidence.**
   - CI dependency-facts job, run 48243383591: `javap` of the MediaPipe classes, the POM dependencies of each MediaPipe release from 0.10.26 to 1.3.0, and the library manifests.
-  - `FaceModelTest` results: TEST_PLAN §3.2.
+  - `FaceModelTest` results (TEST_PLAN §3.2, TP-INST-08): all five tests passed on API 28, API 36 and the 16 KB emulator in run 48288739609. `TasksStatsLoggerFactory.create` returned a `TasksStatsDummyLogger`, the data-transport classes were absent, and `liblitertlm_jni.so` could not be loaded.
 - **Review trigger.**
   - Any MediaPipe upgrade.
   - A MediaPipe option to turn usage logging off: use it and remove the rewrite.

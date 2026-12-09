@@ -1,7 +1,7 @@
 # EyeAccess: Architecture
 
-**Status:** Phase 1 implemented and verified in CI: Gate G1 passed on 9 December 2026 (the foundation modules; see §3.3 and PROJECT_PLAN §8.1). The sections on later phases remain the plan.
-**Date:** 8 December 2026; Phase 1 update 9 December 2026
+**Status:** Phases 1 and 2 implemented. Gate G1 passed on 9 December 2026 (the foundation modules; §3.3 and PROJECT_PLAN §8.2). Phase 2 (camera and face landmarks, §3.4) passes every CI check (run 48288739609), but Gate G2 still needs results from physical devices (PROJECT_PLAN §8.1). The sections on later phases remain the plan.
+**Date:** 8 December 2026; Phase 1 and Phase 2 updates 9 December 2026
 **Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Decisions](DECISIONS.md) · [Project plan](PROJECT_PLAN.md) · [Test plan](TEST_PLAN.md)
 **Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).
 
@@ -107,13 +107,13 @@ A module is added **in the phase that first needs it** (ADR-014), so the project
 | Module | Type | Added in | Responsibility | May depend on |
 |---|---|---|---|---|
 | `:app` | Android application | 1 | Single activity. Compose host and navigation. Manual DI container (`AppContainer`). Onboarding and home screen. Manifest: permissions, hardening. Wires ports to implementations. | All modules |
-| `:core:model` | Kotlin/JVM | 1 | Value types (`GazeSample`, `FaceObservation`, `GazeFeatures`, `Settings`, `CalibrationProfile`, `Bookmark`, …). **Ports** (interfaces): `EyeTracker`, `SettingsRepository`, `CalibrationRepository`, `BookmarkRepository`, `TextEntryRequester`. | kotlinx-coroutines-core (`Flow` in port signatures). No serialization: stored documents live in `:core:data`. |
-| `:core:engine` | Kotlin/JVM | 1 (dwell, target resolution, pause); 2 (filtering); 3 (features, estimators, calibration, fixation detection) | Pure algorithms: feature extraction, `GazeEstimator` implementations, One Euro filter, I-DT fixation detection, calibration fitting and validation metrics, dwell state machine, target resolution, pause control, scanning controller (Phase 6), pursuit matcher (Phase 6) | `:core:model` only |
+| `:core:model` | Kotlin/JVM | 1 | Value types (`GazeSample`, `FaceObservation`, `GazeFeatures`, `Settings`, `CalibrationProfile`, `Bookmark`, …). **Ports** (interfaces): `SettingsRepository`, `DataEraser`, `FaceTracker` (built in Phases 1 and 2); a gaze-source port (Phase 3), `CalibrationRepository`, `BookmarkRepository`, `TextEntryRequester` (planned). | kotlinx-coroutines-core (`Flow` in port signatures). No serialization: stored documents live in `:core:data`. |
+| `:core:engine` | Kotlin/JVM | 1 (dwell, target resolution, pause); 2 (filtering, tracking quality, positioning, frame pacing); 3 (features, estimators, calibration, fixation detection) | Pure algorithms: feature extraction, `GazeEstimator` implementations, One Euro filter, tracking-quality monitor, positioning assessment, frame pacing, I-DT fixation detection, calibration fitting and validation metrics, dwell state machine, target resolution, pause control, scanning controller (Phase 6), pursuit matcher (Phase 6) | `:core:model` only |
 | `:core:data` | Android library | 1 | DataStore-backed repositories; schema migrations; delete-all-data | `:core:model`, DataStore, kotlinx-serialization-json |
 | `:core:ui` | Android library | 1 | Design system (high-contrast theme, large type). Gaze-aware components: `DwellButton`, progress ring, gaze cursor, pause/resume target. `InteractionHost`, which binds the engine to Compose layout. Accuracy-adaptive layout helpers. | `:core:model`, `:core:engine`, Compose |
-| `:core:tracking` | Android library | 2 | Camera source (CameraX), face landmarker (MediaPipe), mapping to `FaceObservation`, tracking-quality monitor, `EyeTracker` implementation | `:core:model`, `:core:engine`, CameraX, MediaPipe, kotlinx-coroutines-android |
+| `:core:tracking` | Android library | 2 | Camera source (CameraX), face landmarker (MediaPipe), mapping to `FaceObservation`, the `FaceTracker` implementation (`CameraFaceTracker`) and the on-screen camera view (`TrackingCameraView`). The quality monitor it feeds is pure code in `:core:engine`. | `:core:model`, `:core:engine`, CameraX, MediaPipe, kotlinx-coroutines-android, Compose (camera view only) |
 | `:feature:settings` | Android library | 1 | Settings, privacy explanation, delete-all-data, diagnostics (local only) | `:core:model`, `:core:ui` |
-| `:feature:calibration` | Android library | 3 | Positioning guide, calibration and validation screens, accuracy report | `:core:model`, `:core:engine`, `:core:ui` |
+| `:feature:calibration` | Android library | 2 (camera setup); 3 (calibration) | Camera setup: permission flow, positioning guide and tester panel (Phase 2). Calibration and validation screens, accuracy report (Phase 3). It receives the camera view from `:app` as a composable slot and never touches the camera itself (R-1). | `:core:model`, `:core:engine`, `:core:ui` |
 | `:feature:keyboard` | Android library | 4 | Gaze keyboard (English and Greek), text-editing rules, word prediction | `:core:model`, `:core:engine`, `:core:ui` |
 | `:feature:browser` | Android library | 5 | WebView browser, tabs, bookmarks, links list, zoom-to-select, scrolling | `:core:model`, `:core:ui` |
 | `:feature:ime`, `:feature:a11yservice` | Android library | 7 (experimental, optional) | System-wide keyboard or pointer spikes (§20) | To be decided in Phase 7 |
@@ -123,8 +123,8 @@ A module is added **in the phase that first needs it** (ADR-014), so the project
 These rules are checked in code review and, where a script can check them, in CI:
 
 - the dependency audit (TEST_PLAN TP-PRIV-02) enforces R-6;
-- the source audit (TP-PRIV-05) rejects logging, printing, network, WebView, JavaScript-bridge and image-encoding calls in production code. From Phase 2 and Phase 5 it will allow camera and WebView code only in the modules that rules R-1 and R-2 name;
-- the module types enforce R-3: `:core:model` and `:core:engine` use the Kotlin/JVM plugin, so the Android SDK is not on their classpath. R-4 is checked in review; Phase 1 has only one feature module.
+- the source audit (TP-PRIV-05) rejects logging, printing, network, WebView, JavaScript-bridge, media-store and image-encoding calls in production code. Since Phase 2 it allows camera, MediaPipe and image code only in `:core:tracking` (R-1), and rejects any file access there. From Phase 5 it will allow WebView code only in `:feature:browser` (R-2);
+- the module types enforce R-3: `:core:model` and `:core:engine` use the Kotlin/JVM plugin, so the Android SDK is not on their classpath. R-4 is checked in review: `:feature:settings` and `:feature:calibration` do not depend on each other.
 
 - **R-1.** Only `:core:tracking` may depend on CameraX or MediaPipe, or handle image data.
 - **R-2.** Only `:feature:browser` may use `WebView`. The `INTERNET` permission is added in Phase 5, when the browser arrives.
@@ -141,13 +141,13 @@ flowchart TD
   app[":app"]
   subgraph features
     fs[":feature:settings"]
-    fc[":feature:calibration (P3)"]
+    fc[":feature:calibration"]
     fk[":feature:keyboard (P4)"]
     fb[":feature:browser (P5)"]
   end
   subgraph core
     ui[":core:ui"]
-    tr[":core:tracking (P2)"]
+    tr[":core:tracking"]
     da[":core:data"]
     en[":core:engine (JVM)"]
     mo[":core:model (JVM)"]
@@ -158,7 +158,7 @@ flowchart TD
   fk --> ui & en
   fb --> ui
   ui --> en
-  tr --> en
+  tr --> en & mo
   da --> mo
   en --> mo
   ui --> mo
@@ -183,6 +183,47 @@ flowchart TD
 - **No gaze source exists.** `AppContainer.gazeSamples` is a `StateFlow` that never emits in Phase 1. Gaze selection is therefore inactive, and the home screen says so. There is no simulated tracking.
 
 **Rule learnt in Phase 1: navigation entries read current state.** `AppNavigation` hands the settings to each destination's content through `rememberUpdatedState`, never as the plain value captured when the entry was built (ADR-019). Before this rule, an open Settings screen kept showing the old dwell time after a change; an emulator test found it, and `bba4c28` fixed it. Later features must follow the same rule for any state they pass into navigation entries, such as tracking state or the calibration profile.
+
+### 3.4 Phase 2 as built
+
+| Module | Main types added in Phase 2 | Depends on |
+|---|---|---|
+| `:core:model` (JVM) | `FaceObservation` (478 landmarks, blendshape scores by name, transformation matrix; no pixels), `TrackedFrame`, `TrackingStatus`, `TrackingProblem`, `ProcessingDelegate`, `ThermalLevel`, `FrameStatistics`, `TrackingDiagnostics`; port `FaceTracker` | unchanged |
+| `:core:engine` (JVM) | `OneEuroFilter`, `OneEuroFilter2D`; `TrackingQualityMonitor` (counters, frame rates, latency percentiles); `FrameRateLimiter`, `ThermalFramePolicy`, `delegateOrder`, `createWithFallback`; `PositioningAssessor` with `PositioningThresholds`, `PositioningReport` and `FaceMeshTopology` | unchanged |
+| `:core:tracking` (new) | `CameraFaceTracker` (implements `FaceTracker`) and `TrackingCameraView`; internal `FaceLandmarkerFactory`, `FaceObservations`, `FrameConversion`, `LumaGrid`, `ThermalWatcher` | `:core:model` (API), `:core:engine`, CameraX 1.7.0 (`camera-core`, `-camera2`, `-lifecycle`, `-compose`), MediaPipe `tasks-vision` 1.3.0 with two libraries excluded (ADR-020), kotlinx-coroutines-android, Lifecycle Compose, Compose UI |
+| `:feature:calibration` (new, one phase early) | `CameraSetupScreen` (permission flow, positioning guide, tester panel), the `CameraView` slot type, `cameraPermissionState` | `:core:model`, `:core:engine`, `:core:ui`, Activity Compose, Lifecycle Compose |
+| `:app` | `CameraSetupRoute`, `AppContainer.faceTracker`, a "Camera setup" button on the home screen | adds `:core:tracking` and `:feature:calibration` |
+| `build-logic` (included build) | Gradle plugins `eyeaccess.model-asset` (downloads the face model for each build variant and checks its SHA-256) and `eyeaccess.mediapipe-no-telemetry` (ADR-020) | the AGP API, at compile time only |
+
+**How a session runs:**
+
+1. **Start and stop.** `TrackingCameraView` runs the tracker inside `repeatOnLifecycle(STARTED)` on the camera's own lifecycle, which never gets further than either the screen's lifecycle (from Navigation 3) or the activity's (`BoundedLifecycleOwner`). The camera and the face model therefore run only while the Camera setup screen is shown and the app is visible. Leaving the screen or the app cancels the session, which unbinds the camera, closes the face model and shuts down the analysis thread (TEST_PLAN TP-INST-05).
+   - **The session runs on `Dispatchers.Main`**, inside the screen's effect but not on the composition's own dispatcher. It is real-time work driven by CameraX and the clock, not by drawing frames. In the app both dispatchers use the main thread.
+   - **Why this matters in tests.** Under the Compose v2 test APIs the composition's dispatcher is a `StandardTestDispatcher`. A coroutine on it "is queued and does not execute until the test explicitly advances the virtual clock" (Compose guide "Migrate to v2 testing APIs"). The camera test waits in real time, so in CI runs 48278004338 and 48283941115 the session stopped at its first suspension point, waiting for CameraX to start. It never stopped in the background, and its status stayed "starting" on all three emulators. Running the session on `Dispatchers.Main` fixed this. In run 48288739609 the session stopped 103 to 383 ms after the app went to the background, on all three emulators.
+   - **The activity bound was added while this was being diagnosed** (commit 08b30ee), before the cause was known, and it did not fix the failure. It is kept because it states in the app's own code that the camera never runs while the activity is below STARTED, instead of relying on how Navigation 3 handles entry lifecycles. Four unit tests cover it.
+2. **Capture.** A `Preview` and an `ImageAnalysis` use case are bound to the front camera. Both ask for a 4:3 aspect ratio, so the preview shows the same field of view as the analysed image. Analysis asks for 640×480 (the closest higher size, then lower), RGBA_8888 output and keep-only-latest back-pressure.
+3. **Pacing.** A frame-rate limiter admits or skips each frame before any conversion. Its interval follows the thermal status: no limit up to "light"; at most 20, 15 and 10 frames per second at "moderate", "severe", and "critical" or above. These are initial values; the soak test (TP-PERF-03) checks them. The thermal listener needs API 29, so API 28 has no limit.
+4. **Conversion.** An admitted frame becomes a bitmap with `toBitmap()`, and the `ImageProxy` is closed at once. The bitmap is rotated upright, so the landmarks refer to the upright, unmirrored image. A coarse grid of mean luma values (16 by 12 cells) is taken from it for the light check.
+5. **Landmarks.** The bitmap goes to `detectAsync` with a strictly increasing millisecond timestamp. The face model is created on the GPU and falls back to the CPU if that fails; the tester panel shows the reason. The tester can switch the delegate, which restarts the model.
+6. **Results.** The result listener maps each result to a `FaceObservation` inside a `TrackedFrame`, which holds numbers only, and updates the `TrackingQualityMonitor`. The state becomes "face lost" after 500 ms without a face. Diagnostics are published twice a second. Latency runs from analyzer entry to the face result, measured with `System.nanoTime()` (monotonic).
+7. **Screen.** `CameraSetupScreen` shows the mirrored preview with the face box drawn over it. It turns the `PositioningAssessor` report (distance, placement, roll, light) into advice lines, and announces the tracking status as a polite live region. A tester toggle, off whenever the screen opens and never stored, shows the diagnostics and the landmark checks listed in §18.
+
+**Differences from the Phase 0 plan, and why:**
+
+- **`:feature:calibration` arrived in Phase 2, not Phase 3.** The camera setup screen is the first step of calibration. To respect R-1, the feature never touches the camera: `:app` passes `TrackingCameraView` in as a composable slot (`CameraView`), and the feature sees only the `FaceTracker` port.
+- **The port is `FaceTracker`, not `EyeTracker`.** Phase 2 produces face observations, not gaze. The gaze port arrives with calibration in Phase 3. Until then `AppContainer.gazeSamples` never emits, and dwell selection by gaze stays inactive.
+- **Rotation is done by rotating the bitmap**, not through `ImageProcessingOptions`. The landmarks then refer to the upright image, so the overlay and the positioning checks need no further transform. The cost is a second bitmap for each rotated frame; the device benchmark (TP-PERF-01) decides whether to change this.
+- **Frames are paced in software.** The analyzer skips frames before conversion. The CameraX frame-rate API and Low Light Boost (§5) are not used yet; both are candidates after the benchmark.
+- **The quality monitor, positioning rules and frame pacing are pure code in `:core:engine`**, so they are unit-tested on the JVM (TP-UNIT-01 and the Phase 2 tests in TEST_PLAN §3.2).
+- **The diagnostics overlay is a tester toggle on the Camera setup screen**, not a stored developer setting. Nothing about it needs storing.
+- **MediaPipe's usage statistics are switched off at build time** (ADR-020). This was not in the Phase 0 plan: the reporting path was found while verifying MediaPipe in Phase 2.
+- **The face model is not kept in the repository.** The build downloads it from Google's model storage and fails unless its SHA-256 matches (§17).
+
+**Privacy as built:**
+
+- Frames, bitmaps and the luma grid exist only in memory, for one analysis cycle. MediaPipe also hands back its input image with each result; EyeAccess ignores it.
+- The preview is drawn on screen only.
+- `:core:tracking` contains no file access at all, and no production code logs (TP-PRIV-05). An instrumented test runs the camera, then scans the app's storage for image files and frame-sized files (TP-PRIV-03).
 
 ---
 
@@ -223,18 +264,18 @@ sequenceDiagram
 **Steps and the APIs they use:**
 
 1. **Capture.**
-   - A CameraX `ImageAnalysis` use case uses the front camera and is bound to the activity lifecycle.
+   - A CameraX `ImageAnalysis` use case uses the front camera and is bound to a lifecycle that follows the activity's (as built: bounded by both the screen's and the activity's lifecycles, §3.4).
    - Output format `OUTPUT_IMAGE_FORMAT_RGBA_8888`, set with `setOutputImageFormat` (verified; the default is YUV_420_888).
-   - Analysis resolution is set through `ResolutionSelector` (verified). We start at about 640×480. The final size is chosen by the Phase 2 benchmark.
-   - Back-pressure: keep only the latest frame (the strategy constant name is **to verify**).
-   - Frame rate: the CameraX deterministic frame-rate API, `CameraInfo.getSupportedFrameRateRanges(sessionConfig)` and `SessionConfig.setExpectedFrameRateRange` (verified in the release notes), where supported.
-   - Low Light Boost (Android 15+, where supported; verified): `isLowLightBoostSupported`, `enableLowLightBoostAsync`, `getLowLightBoostState`.
+   - Analysis resolution is set through `ResolutionSelector` (verified). We start at about 640×480. The final size is chosen by the device benchmark (TEST_PLAN TP-PERF-01).
+   - Back-pressure: keep only the latest frame, `ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST` (verified; used since Phase 2).
+   - Frame rate: the CameraX deterministic frame-rate API, `CameraInfo.getSupportedFrameRateRanges(sessionConfig)` and `SessionConfig.setExpectedFrameRateRange` (verified in the release notes), where supported. Not used in Phase 2, which paces frames in software (§3.4).
+   - Low Light Boost (Android 15+, where supported; verified): `isLowLightBoostSupported`, `enableLowLightBoostAsync`, `getLowLightBoostState`. Not used in Phase 2.
 2. **Conversion.**
    - `ImageProxy.toBitmap()` (verified), then `BitmapImageBuilder(bitmap).build()`, which gives an `MPImage` (verified).
    - Face Landmarker accepts `Bitmap.Config.ARGB_8888` input (verified in the source Javadoc).
    - The `ImageProxy` is closed as soon as the bitmap exists.
    - We follow the official sample's ownership pattern: a new bitmap per frame, released to the garbage collector. Buffer reuse is considered only after profiling.
-   - Rotation comes from the frame's rotation metadata (**to verify**: `ImageInfo.getRotationDegrees()`). It is applied either through `ImageProcessingOptions` (rotation setter **to verify**) or by rotating the bitmap.
+   - Rotation comes from the frame's rotation metadata, `ImageInfo.getRotationDegrees()` (verified). It could be applied through `ImageProcessingOptions.Builder.setRotationDegrees(int)` (verified in the 1.3.0 classes) or by rotating the bitmap. Phase 2 rotates the bitmap (§3.4).
    - Face Landmarker rejects a region of interest (verified: `IllegalArgumentException`), so the whole frame is always passed.
 3. **Landmarks.**
    - `FaceLandmarker.createFromOptions(...)` with `RunningMode.LIVE_STREAM`, `setResultListener` and `setErrorListener`.
@@ -244,9 +285,9 @@ sequenceDiagram
    - All of these are verified in `FaceLandmarker.java`. The source also shows two behaviours:
      - input timestamps **must be monotonically increasing**;
      - live-stream mode **enables flow limiting**, so frames may be dropped while the task is busy.
-4. **Mapping.** The listener converts `FaceLandmarkerResult` to `FaceObservation`. This holds normalised coordinates for the landmark subset we need, selected blendshape scores and the facial transformation matrix. **No pixel data is kept.**
-   - **Iris rings** (verified in `FaceLandmarksConnections`): left 474–477, right 469–472. Iris centres are computed as the mean of each ring. The documented centre landmarks 468 and 473 are cross-checked in Phase 2.
-   - **Eye contours:** the `FACE_LANDMARKS_LEFT_EYE` and `FACE_LANDMARKS_RIGHT_EYE` sets (verified). Which indices are the eye corners and the lid apexes, and whether "left" means the subject's left, is **to verify** in Phase 2 by drawing landmarks on the live preview. Nothing is saved.
+4. **Mapping.** The listener converts `FaceLandmarkerResult` to `FaceObservation`. As built in Phase 2, this holds the normalised coordinates of all 478 landmarks, every blendshape score by name and the facial transformation matrix. **No pixel data is kept.**
+   - **Iris rings** (verified in `FaceLandmarksConnections`, and checked against the library at run time by an instrumented test): left 474–477, right 469–472. The documented centre landmarks are 468 and 473. The tester panel shows how far each lies from the mean of its ring; this check needs a face in front of a real camera (§18).
+   - **Eye contours:** the `FACE_LANDMARKS_LEFT_EYE` and `FACE_LANDMARKS_RIGHT_EYE` sets (verified). The corner indices used, 33 and 133 (right set) and 263 and 362 (left set), are members of those sets (instrumented test). Whether "left" means the person's left is checked on a device: the tester panel draws the two sets in different colours and states the result. Nothing is saved. The lid apexes are chosen in Phase 3.
 5. **Engine.** Runs on a single-threaded dispatcher:
    - `FeatureExtractor` produces `GazeFeatures`, or null when the face is invalid or the eyes are closed.
    - `GazeEstimator.estimate` produces a raw screen point.
@@ -357,6 +398,13 @@ fun interface TextEntryRequester {
 
 - An adaptive frame rate, for example 30 fps down to 15 fps when the thermal status rises or the user is idle. The thermal-status listener is a known API (API 29+, guarded for API 28).
 - Pause tracking when EyeAccess is not visible: the lifecycle unbinds the camera.
+
+**As built in Phase 2:**
+
+- The analyzer runs on one thread that `:core:tracking` owns (`EyeAccess-analysis`). Results arrive on MediaPipe's thread; one lock per session guards the shared state, and screens read `StateFlow`s.
+- The session coroutine runs on the main thread through `Dispatchers.Main`, not on the composition's frame-clock dispatcher (§3.4). It binds the camera, creates the face model on an I/O thread and publishes diagnostics every 500 ms.
+- The thermal limit caps processing at 20, 15 and 10 frames per second at the "moderate", "severe" and "critical" levels (§3.4). There is no idle reduction yet: tracking runs only while the Camera setup screen is visible.
+- The stage budgets above are not yet measured: the tracker records camera and processed frame rates, latency (median, 95th percentile, maximum), dropped frames and face presence, and the device procedures in [docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md) read them.
 
 ---
 
@@ -648,13 +696,15 @@ The action is a script-side `click()` or `focus()` on the token, or a synthetic 
 | Data | Where | Kept for | Leaves the device? | User control |
 |---|---|---|---|---|
 | Camera frames | Memory, `:core:tracking` | One analysis cycle | **Never** | Pause tracking; revoke the camera permission |
+| Camera preview | Screen only | While the Camera setup screen is shown | **Never** | Leave the screen |
+| Light measurement (a 16 × 12 grid of mean brightness values) | Memory, `:core:tracking` | Until the frame's face result arrives | **Never** | n/a |
 | Landmarks, features, gaze samples | Memory, engine and UI | Milliseconds (latest value only) | **Never** | n/a |
 | Calibration profile (parameters and summary metrics) | DataStore, app-private | Until recalibration or deletion | No | Recalibrate; delete all data |
 | Settings | DataStore | Until changed or deleted | No | Settings screen; delete all data |
 | Bookmarks (title, URL) | DataStore | Until removed | No | Remove; delete all data |
 | Typed text | Memory, until committed to the page or address bar | Short-lived | Only to the website the user is typing into | Cancel; password masking |
 | Web cookies, cache, web storage | WebView's app-private data directory | Until cleared | To the websites themselves | "Clear browsing data"; delete all data |
-| Performance counters (fps, latency, data loss) | Memory | Session | **Never** | Diagnostics screen (no content) |
+| Performance counters (fps, latency, data loss, thermal status, battery level) | Memory | Session | **Never** | Tester panel on the Camera setup screen (numbers only) |
 
 ### 13.2 Controls
 
@@ -663,12 +713,13 @@ The action is a script-side `click()` or `focus()` on the token, or a synthetic 
   - A small logging facade accepts only constant message keys and numbers.
   - Free text, URLs and typed characters cannot be logged.
   - Release builds strip debug logging.
+  - As built in Phases 1 and 2, production code does not log at all: the source audit (TP-PRIV-05) rejects `android.util.Log` and `println`. The facade will be written when a log is first needed.
 - **Manifest** (as built in Phase 1, and checked in CI by TP-PRIV-01):
   - `android:allowBackup="false"`.
   - **Data-extraction rules** (`res/xml/data_extraction_rules.xml`) exclude every domain from both `cloud-backup` and `device-transfer`. This is needed because, for apps that target Android 12 or higher, `allowBackup="false"` turns off cloud backup but **not** device-to-device transfer, and a missing section leaves that mode fully enabled (verified in the Auto Backup guide). `fullBackupContent` excludes everything for Android 11 and lower.
   - **Cross-platform transfer (Android 16 QPR2 and later; open item).** A `<cross-platform-transfer platform="ios">` section must name the counterpart iOS app (`bundleId`, `teamId`). EyeAccess has no iOS app, so it declares none. The guide says that a backup mode with no rules is fully enabled. Whether that applies to cross-platform transfer when no counterpart app is declared is **not stated**. It is to be tested on an Android 16 QPR2 device before bookmarks are stored (Phase 5; TEST_PLAN TP-PRIV-07).
   - Exported components: the launcher activity, plus `androidx.profileinstaller.ProfileInstallReceiver`, which a library adds. That receiver is protected by `android.permission.DUMP`, which third-party apps cannot hold (TP-PRIV-01 justification).
-  - The only permission is `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, declared by AndroidX Core at signature level. There are no runtime, network or special permissions in Phase 1, and no storage, location, microphone or contacts permissions in any phase.
+  - **Permissions.** `android.permission.CAMERA` (since Phase 2) is the only runtime permission. It is requested on the Camera setup screen, after an explanation, and the camera hardware features are declared as not required. The other is `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, declared by AndroidX Core at signature level. There are no network or special permissions before Phase 5, and no storage, location, microphone or contacts permissions in any phase.
   - Cleartext traffic disabled.
 - **`FLAG_SECURE`** during password entry (§10).
 - **Delete all data:** clears DataStore files, WebView cookies, cache and web storage, then restarts onboarding.
@@ -808,7 +859,7 @@ eyeaccess/
 **Status labels:**
 
 - **verified**: the version was read in an official source in December 2026: the AndroidX versions table, release notes, the Kotlin documentation, or an official guide or sample. The source is named in the row.
-- **resolved**: the coordinate resolved from Google Maven or Maven Central and was built in CI (Phase 1 runs; TP-PRIV-02 lists 115 runtime modules from 34 groups, none denied).
+- **resolved**: the coordinate resolved from Google Maven or Maven Central and was built in CI (Phase 1 and Phase 2 runs; TP-PRIV-02 checks every runtime module against the deny list).
 - **pin in Pn**: to be chosen in phase n from official sources.
 
 Lint's `NewerVersionAvailable` warnings are recorded in the notes column. A newer version is adopted only after its compatibility with the rest of the toolchain is verified.
@@ -820,23 +871,24 @@ Lint's `NewerVersionAvailable` warnings are recorded in the notes column. A newe
 | Kotlin Gradle plugin (`kotlin.jvm`, `plugin.compose`, `plugin.serialization`) | 2.4.21 | build | 1 | verified (Kotlin releases page); resolved. Lint reports 2.5.0; deliberately not adopted yet (ADR-005). |
 | `com.android.lint` (standalone lint) | AGP version | `:core:model`, `:core:engine` | 1 | named by AGP's own build output; resolved in the Phase 1 closing CI run |
 | `androidx.compose:compose-bom` | 2026.12.00 (UI 1.13.1, Material3 1.5.0) | `:app`, `:core:ui`, features | 1 | verified (BOM mapping); resolved. Requires compileSdk 37.1 (ADR-004). |
-| `androidx.activity:activity-compose` | 1.13.0 | `:app` | 1 | verified; resolved |
+| `androidx.activity:activity-compose` | 1.13.0 | `:app`, `:feature:calibration` (permission request) | 1 | verified; resolved |
 | `androidx.core:core` | 1.19.0 (transitive) | all Android modules | 1 | resolved; not declared directly. It adds a signature-level permission to the merged manifest (TP-PRIV-01). `core-ktx` 1.19.1 is verified but not needed yet. |
-| `androidx.lifecycle:lifecycle-runtime-compose` | 2.11.1 | `:app` | 1 | verified; resolved. `-viewmodel-compose` is not used in Phase 1. |
+| `androidx.lifecycle:lifecycle-runtime-compose` | 2.11.1 | `:app`, `:core:tracking`, `:feature:calibration` | 1 | verified; resolved. `-viewmodel-compose` is not used in Phases 1 and 2. |
 | `androidx.navigation3:navigation3-runtime`, `navigation3-ui` | 1.2.2 | `:app` | 1 | verified (release notes and API reference); resolved (ADR-019) |
 | `androidx.datastore:datastore` | 1.3.0 | `:core:data` | 1 | verified; resolved |
 | `org.jetbrains.kotlinx:kotlinx-serialization-json` | 1.9.0 | `:core:data` | 1 | verified (the version in Google's DataStore guide, "JSON serialization" setup); resolved. Lint reports 1.13.0, the version that the Kotlin serialization guide pairs with Kotlin 2.5.0. Its compatibility with Kotlin 2.4.21 could not be checked, because the kotlinx.serialization release notes on GitHub were not reachable. The upgrade is therefore tied to the Kotlin 2.5 move (ADR-005). |
-| `org.jetbrains.kotlinx:kotlinx-coroutines-core` | 1.11.0 | `:core:model` and, transitively, all modules | 1 | verified (Kotlin coroutines guide); resolved. `-android` is added in Phase 2 with `:core:tracking`. |
-| `androidx.camera:camera-core`, `-camera2`, `-lifecycle` | 1.7.0 | `:core:tracking` | 2 | verified |
-| `com.google.mediapipe:tasks-vision` | 1.3.0 | `:core:tracking` | 2 | verified (official sample; minSdk 28 in its manifest). 16 KB alignment **to verify** (Phase 2 gate). |
-| Face Landmarker model asset (`face_landmarker.task`) | Pinned file and checksum | `:core:tracking` | 2 | **to verify**: official download location, licence notice and checksum |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-core` | 1.11.0 | `:core:model` and, transitively, all modules | 1 | verified (Kotlin coroutines guide); resolved |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-android` | 1.11.0 | `:core:tracking` | 2 | the same release as `-core`; resolved |
+| `androidx.camera:camera-core`, `-camera2`, `-lifecycle`, `-compose` | 1.7.0 | `:core:tracking` | 2 | verified (CameraX release notes); resolved. `camera-compose` provides `CameraXViewfinder`, which shows the preview. |
+| `com.google.mediapipe:tasks-vision` (and `tasks-core`, transitive) | 1.3.0 | `:core:tracking`; `:app` instrumented tests | 2 | verified (official sample; minSdk 28 in its manifest); resolved. Native libraries for arm64-v8a, armeabi-v7a, x86 and x86_64; every 64-bit library in the APK is 16 KB-aligned (TP-REL-02, checked in each CI run). Ships no R8 rules (§18). `com.google.android.datatransport` and `com.google.ai.edge.litertlm` are excluded, and the usage logger is replaced at build time (ADR-020). |
+| Face Landmarker model asset (`face_landmarker.task`, float16, version 1) | 3,758,596 bytes; SHA-256 `64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff` | `:core:tracking` | 2 | verified. Downloaded from Google's public MediaPipe model storage (`storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/`). The storage listing shows this file, stored on 3 May 2023, with the same MD5 checksum as the `latest` alias, so version 1 is the current version. The Face Landmarker guide on ai.google.dev, which gives the model downloads, cannot be reached from the build session, so its link was not re-read in Phase 2. The hash was computed from that file and is pinned in `core/tracking/build.gradle.kts`, and the build fails on any mismatch. The bundle holds four stored entries: the face detector (229,746 bytes), the landmark model (2,553,590), the geometry metadata (19,376) and the blendshape model (955,312). Each model's card gives the Apache License 2.0: BlazeFace short range (Kartynnik and Ablavatski, 2021), Face Mesh V2 (Yan and Grishchenko, 2022) and Blendshape V2 (Grishchenko et al., 2022). The model is packed uncompressed in the APK (`noCompress`). |
 | `androidx.webkit:webkit` | 1.18.0 | `:feature:browser` | 5 | verified |
 | `androidx.profileinstaller:profileinstaller` | 1.4.0 (transitive now); 1.4.1 verified | `:app` | 1 (transitive); 8 (declared) | resolved. Its exported receiver is protected by `android.permission.DUMP` (TP-PRIV-01). |
-| `androidx.benchmark:benchmark-macro-junit4` | 1.5.0 | benchmark module (Phase 2/8) | 2 | verified (group version) |
-| `androidx.test.uiautomator:uiautomator` | 2.4.1 | instrumented tests | 2 | verified |
+| `androidx.benchmark:benchmark-macro-junit4` | 1.5.0 | benchmark module | 8 | verified (group version). Not used in Phase 2: the Phase 2 measurements come from the tracker's own counters (TEST_PLAN TP-PERF-01). |
+| `androidx.test.uiautomator:uiautomator` | 2.4.1 | instrumented tests | later | verified. Not used in Phase 2: the camera test grants the permission with the platform's `UiAutomation.grantRuntimePermission`, reached through AndroidX Test's `InstrumentationRegistry`. |
 | `junit:junit` | 4.13.2 | unit tests | 1 | verified (the AndroidX Test release notes move to JUnit 4.13.2); resolved |
 | `androidx.test:core`, `androidx.test:runner`, `androidx.test.ext:junit`, `androidx.test.espresso:espresso-core` | 1.7.0, 1.7.0, 1.3.0, 3.7.0 | instrumented tests | 1 | verified (AndroidX Test release notes, "declaring dependencies" section); resolved by the instrumented job |
-| `androidx.compose.ui:ui-test-junit4`, `ui-test-manifest` | From the BOM | instrumented UI tests (`:core:ui`, `:app`) | 1 | verified through the BOM; resolved by the instrumented job. The tests use the v2 rules (`createComposeRule`, `createEmptyComposeRule` in `androidx.compose.ui.test.junit4.v2`), following the Compose "v2 testing APIs" migration guide; `waitUntil`, `isDisplayed`, `printToString` and `isRoot` checked in the API reference |
+| `androidx.compose.ui:ui-test-junit4`, `ui-test-manifest` | From the BOM | instrumented UI tests (`:core:ui`, `:app`) | 1 | verified through the BOM; resolved by the instrumented job. The tests use the v2 rules (`createComposeRule`, `createEmptyComposeRule` in `androidx.compose.ui.test.junit4.v2`), following the Compose "v2 testing APIs" migration guide; `waitUntil`, `isDisplayed`, `printToString` and `isRoot` checked in the API reference. Under these rules a composition's effects run on a `StandardTestDispatcher`, whose queued work runs only when the test advances the clock (same guide), so the camera session runs on `Dispatchers.Main` (§3.4) |
 
 **Not used, by decision:**
 
@@ -852,17 +904,17 @@ Lint's `NewerVersionAvailable` warnings are recorded in the notes column. A newe
 
 | API or fact | Intended use | Phase | How to verify |
 |---|---|---|---|
-| `ImageAnalysis` keep-only-latest back-pressure constant | Back-pressure | 2 | CameraX API reference |
-| `ImageInfo.getRotationDegrees()` and `ImageProcessingOptions` rotation setter | Orientation | 2 | API reference; MediaPipe source |
-| `FaceLandmarker.close()` (through `BaseVisionTaskApi`) | Release native resources | 2 | MediaPipe source |
-| Iris centre indices 468 and 473; eye-corner and lid indices; left/right convention | Features | 2 | Draw on live preview (not saved); MediaPipe documentation |
-| Blendshape category names (e.g. eye blink) | Blink gate, scanning switch | 2 | Model card or MediaPipe source |
-| Facial transformation matrix layout and units | Head pose, distance | 2–3 | MediaPipe documentation; empirical check |
-| Face Landmarker model asset location, licence notice, checksum | Packaging | 2 | Official MediaPipe model page |
-| MediaPipe native-library ABIs and 16 KB alignment for 1.3.0 | Release gate | 2 | APK Analyzer; `zipalign -c -P 16 -v 4`; `check_elf_alignment.sh` |
-| MediaPipe consumer R8 rules | Release build | 2 | Build a release APK and run it |
-| Whether MediaPipe ships an `x86` library; if not, a 64-bit API 28 test image (`require64Bit = true`) and its licence | API 28 emulator tests | 2 | The AAR's `jni/` folders; a CI run |
-| `ManagedVirtualDevice.pageAlignment` values for a 16 KB emulator image | TP-REL-02 runtime check | 2 | AGP DSL reference (the enum's own page) |
+| `ImageAnalysis` keep-only-latest back-pressure constant | Back-pressure | 2 | **Done in Phase 2**: `ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST` (CameraX API reference), used in `CameraFaceTracker` |
+| `ImageInfo.getRotationDegrees()` and `ImageProcessingOptions` rotation setter | Orientation | 2 | **Done in Phase 2**: `getRotationDegrees()` is used; `ImageProcessingOptions.Builder.setRotationDegrees(int)` exists in 1.3.0 (class signatures printed by the dependency-facts job), but Phase 2 rotates the bitmap instead (§3.4) |
+| `FaceLandmarker.close()` (through `BaseVisionTaskApi`) | Release native resources | 2 | **Done in Phase 2**: `BaseVisionTaskApi` implements `AutoCloseable` with `close()` (class signatures, dependency-facts job). The tracker closes the model when a session ends or the delegate changes. |
+| Iris centre indices 468 and 473; eye-corner and lid indices; left/right convention | Features | 2 | **Partly done in Phase 2.** An instrumented test (`FaceModelTest`) checks the iris rings and the four eye-corner indices against MediaPipe's own landmark sets. Whether 468 and 473 sit at the ring centres, and whether "left" means the person's left, need a face in front of a real camera: the tester panel shows both checks (TEST_PLAN §3.2, device procedure D-3). **Pending a device.** Lid indices move to Phase 3. |
+| Blendshape category names (e.g. eye blink) | Blink gate, scanning switch | 2 | **Done in Phase 2**: the metadata of `face_blendshapes.tflite` in the pinned model lists 52 categories, including `_neutral`, `eyeBlinkLeft`, `eyeBlinkRight`, the `eyeLook…`, `eyeSquint…` and `eyeWide…` categories, and brow, cheek, jaw, mouth and nose categories (52 coefficients, as the Blendshape V2 model card states; Grishchenko et al., 2022). Which are reliable enough for a blink gate is a Phase 3 and Phase 6 question. |
+| Facial transformation matrix layout and units | Head pose, distance | 3 | Moved to Phase 3: Phase 2 passes the 16 values through without reading them. MediaPipe documentation; empirical check. |
+| Face Landmarker model asset location, licence notice, checksum | Packaging | 2 | **Done in Phase 2** (§17) |
+| MediaPipe native-library ABIs and 16 KB alignment for 1.3.0 | Release gate | 2 | **Done in Phase 2**: the AAR's libraries were checked in CI run 48243383591 (dependency-facts job), and the APK's in every run since 48276495565 with `zipalign -c -P 16 -v 4` and `scripts/check_16kb_alignment.py` (TP-REL-02) |
+| MediaPipe consumer R8 rules | Release build | 2 | **Build part done in Phase 2**: MediaPipe 1.3.0 ships no consumer rules. `core/tracking/consumer-rules.pro` keeps MediaPipe's classes and the Flogger backend, and silences two proto classes that no MediaPipe artifact contains (CI run 48276495565). Running the release APK on a device is **pending**. |
+| Whether MediaPipe ships an `x86` library; if not, a 64-bit API 28 test image (`require64Bit = true`) and its licence | API 28 emulator tests | 2 | **Done in Phase 2**: it ships one (23,724,156 bytes in the debug APK), so the API 28 device keeps its 32-bit x86 image |
+| `ManagedVirtualDevice.pageAlignment` values for a 16 KB emulator image | TP-REL-02 runtime check | 2 | **Done in Phase 2** (AGP DSL reference, `ManagedVirtualDevice.PageAlignment`, added in AGP 8.9 and incubating): `DEFAULT_FOR_SDK_VERSION`, `FORCE_16KB_PAGES` and `FORCE_4KB_PAGES`. The reference says the default image is 4 KB-aligned up to API 35, and that device setup fails if no 16 KB image exists. The `api36ps16k` device uses `FORCE_16KB_PAGES`. |
 | `WebChromeClient.onPermissionRequest` / `PermissionRequest.deny()` | Deny web permissions | 5 | WebView API reference |
 | Geolocation deny path | Privacy | 5 | WebView API reference |
 | `shouldOverrideUrlLoading` coverage (redirects, sub-frames, POST) | Navigation policy | 5 | API reference and instrumented tests |
@@ -871,7 +923,7 @@ Lint's `NewerVersionAvailable` warnings are recorded in the notes column. A newe
 | Data-extraction rules for device-to-device transfer (targetSdk 31+) | Backup policy | 1 | **Done in Phase 1** (Auto Backup guide): `allowBackup="false"` does not stop device-to-device transfer for targetSdk 31+, and a missing section enables that mode, so both sections exclude every domain (§13.2) |
 | Cross-platform transfer (Android 16 QPR2+) when no `<cross-platform-transfer>` section is declared | Backup policy | 5 | Not stated in the guide. Test on an Android 16 QPR2 or later device before bookmarks are stored (TEST_PLAN TP-PRIV-07) |
 | Permissions that libraries add to the merged manifest (e.g. a signature-level permission from AndroidX Core) | TP-PRIV-01 | 1 | **Done in Phase 1** (merged manifest and merger blame in CI): AndroidX Core 1.19.0 adds `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (signature level), and ProfileInstaller 1.4.0 adds an exported receiver protected by `android.permission.DUMP`. Both are listed and justified in `config/manifest-audit.json`. |
-| Thermal status listener (API 29+) | Thermal adaptation | 2 | API reference |
+| Thermal status listener (API 29+) | Thermal adaptation | 2 | **Done in Phase 2**: `PowerManager.addThermalStatusListener` and `getCurrentThermalStatus` (API 29; API reference), guarded so that API 28 runs without a thermal limit |
 | `FLAG_SECURE` behaviour on supported API levels | Password entry | 4–5 | API reference |
 | Navigation 3 artifact coordinates | Navigation | 1 | **Done in Phase 1** (release notes and API reference; resolved in CI; ADR-019) |
 | Minor compileSdk levels (`release(37) { minorApiLevel = 1 }`) | Build | 1 | **Done in Phase 1** (AGP DSL reference `CompileSdkSpec`; ADR-004) |

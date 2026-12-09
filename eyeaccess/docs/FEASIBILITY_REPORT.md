@@ -531,6 +531,8 @@ Google Play Console Help (n.d.a) *Use of the AccessibilityService API*. Availabl
 
 Google Play Console Help (n.d.b) *Provide information for Google Play's Data safety section*. Available at: https://support.google.com/googleplay/android-developer/answer/10787469 (Accessed: 8 December 2026; content obtained through a search-engine summary).
 
+Grishchenko, I., Yan, G., Zanfir, A. and Bazavan, E.G. (2022) *Model card: Blendshape V2*. Google. Available at: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Blendshape%20V2.pdf (Accessed: 9 December 2026).
+
 He, J., Pham, K., Valliappan, N. et al. (2019) 'On-device few-shot personalization for real-time gaze estimation', in *Proceedings of the IEEE/CVF International Conference on Computer Vision Workshops (ICCVW)*. IEEE. doi: 10.1109/ICCVW.2019.00146.
 
 Holmqvist, K., Nyström, M. and Mulvey, F. (2012) 'Eye tracker data quality: what it is and how to measure it', in *Proceedings of the Symposium on Eye Tracking Research and Applications (ETRA '12)*. New York: ACM. doi: 10.1145/2168556.2168563.
@@ -546,6 +548,8 @@ Istance, H., Vickers, S. and Hyrskykari, A. (2012) 'The validity of using non-re
 Jacob, R.J.K. (1990) 'What you look at is what you get: eye movement-based interaction techniques', in *Proceedings of the SIGCHI Conference on Human Factors in Computing Systems (CHI '90)*. New York: ACM. doi: 10.1145/97243.97246.
 
 JetBrains (2026) *Kotlin releases*. Available at: https://kotlinlang.org/docs/releases.html (Accessed: 8 December 2026).
+
+Kartynnik, Y. and Ablavatski, A. (2021) *MediaPipe BlazeFace model card (short range)*. Google. Available at: https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20(Short%20Range).pdf (Accessed: 9 December 2026).
 
 Kartynnik, Y., Ablavatski, A., Grishchenko, I. and Grundmann, M. (2019) 'Real-time facial surface geometry from monocular video on mobile GPUs', *arXiv preprint* (Computer Vision and Pattern Recognition), 15 July.
 
