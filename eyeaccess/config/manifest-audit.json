@@ -1,0 +1,10 @@
+{
+  "_comment": "TEST_PLAN TP-PRIV-01. Everything the merged manifest may request or export in the current phase. Any other permission or exported component fails the audit. Each entry needs a reason; library entries also cite the manifest-merger blame report that showed where they came from.",
+  "phase": 1,
+  "permissions": {},
+  "exportedComponents": {
+    "eyeaccess.app.MainActivity": {
+      "reason": "The launcher activity: the only entry point of the app."
+    }
+  }
+}

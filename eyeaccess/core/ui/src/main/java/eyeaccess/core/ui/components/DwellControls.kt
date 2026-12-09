@@ -1,0 +1,218 @@
+package eyeaccess.core.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import eyeaccess.core.engine.interaction.TargetId
+import eyeaccess.core.ui.R
+import eyeaccess.core.ui.gaze.InteractionHostState
+import eyeaccess.core.ui.gaze.LocalInteractionHost
+import eyeaccess.core.ui.gaze.dwellProgressOutline
+import eyeaccess.core.ui.gaze.gazeTarget
+import eyeaccess.core.ui.theme.targetHeight
+
+/** Visual weight of a [DwellButton]. */
+enum class DwellButtonStyle { Primary, Secondary }
+
+private val ProgressStrokeWidth = 5.dp
+private val OutlineWidth = 2.dp
+
+/**
+ * A button that can be selected by touch, by accessibility services and, once a gaze source
+ * exists (Phase 3), by dwelling on it. It is a normal Material button, so TalkBack, Switch
+ * Access and Voice Access work with it without extra code.
+ *
+ * @param gazeId unique among the gaze targets on screen.
+ */
+@Composable
+fun DwellButton(
+    onClick: () -> Unit,
+    gazeId: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    style: DwellButtonStyle = DwellButtonStyle.Primary,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.medium
+    val host = LocalInteractionHost.current
+    val id = remember(gazeId) { TargetId(gazeId) }
+    val padding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+    val buttonModifier = modifier
+        .gazeTargetIfHosted(host, id, enabled, onClick)
+        .heightIn(min = targetHeight())
+        .dwellProgress(
+            host = host,
+            id = id,
+            color = if (style == DwellButtonStyle.Primary) colors.onPrimary else colors.primary,
+            shape = shape,
+        )
+    when (style) {
+        DwellButtonStyle.Primary -> Button(
+            onClick = onClick,
+            modifier = buttonModifier,
+            enabled = enabled,
+            shape = shape,
+            contentPadding = padding,
+            content = content,
+        )
+        DwellButtonStyle.Secondary -> OutlinedButton(
+            onClick = onClick,
+            modifier = buttonModifier,
+            enabled = enabled,
+            shape = shape,
+            border = BorderStroke(OutlineWidth, if (enabled) colors.outline else colors.outlineVariant),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface),
+            contentPadding = padding,
+            content = content,
+        )
+    }
+}
+
+/**
+ * An on/off setting that can be changed by touch, by accessibility services and, later, by
+ * dwell. Accessibility services announce it as a switch with its state.
+ */
+@Composable
+fun DwellToggle(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    label: String,
+    gazeId: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.medium
+    val host = LocalInteractionHost.current
+    val id = remember(gazeId) { TargetId(gazeId) }
+    Row(
+        modifier = modifier
+            .gazeTargetIfHosted(host, id, enabled = true) { onCheckedChange(!checked) }
+            .fillMaxWidth()
+            .heightIn(min = targetHeight())
+            .choiceFrame(host, id, selected = checked, shape = shape, colors = colors)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (checked) colors.onPrimaryContainer else colors.onSurface,
+        )
+        Spacer(Modifier.width(12.dp))
+        // The visible state text repeats what the switch semantics already announce,
+        // so it is hidden from accessibility services.
+        Text(
+            text = stringResource(if (checked) R.string.core_ui_state_on else R.string.core_ui_state_off),
+            modifier = Modifier.clearAndSetSemantics { },
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = if (checked) colors.onPrimaryContainer else colors.onSurface,
+        )
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+/**
+ * One choice in a group of mutually exclusive options. Put the options in a container with
+ * `Modifier.selectableGroup()`. Accessibility services announce it as a radio button.
+ */
+@Composable
+fun DwellOption(
+    selected: Boolean,
+    onSelect: () -> Unit,
+    label: String,
+    gazeId: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.medium
+    val host = LocalInteractionHost.current
+    val id = remember(gazeId) { TargetId(gazeId) }
+    Row(
+        modifier = modifier
+            .gazeTargetIfHosted(host, id, enabled = true, onSelect = onSelect)
+            .fillMaxWidth()
+            .heightIn(min = targetHeight())
+            .choiceFrame(host, id, selected = selected, shape = shape, colors = colors)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Spacer(Modifier.width(16.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) colors.onPrimaryContainer else colors.onSurface,
+        )
+    }
+}
+
+/** Registers the element as a gaze target when an interaction host is present. */
+private fun Modifier.gazeTargetIfHosted(
+    host: InteractionHostState?,
+    id: TargetId,
+    enabled: Boolean,
+    onSelect: () -> Unit,
+): Modifier = if (host == null) this else gazeTarget(host, id, onSelect = onSelect, enabled = enabled)
+
+/** Draws the dwell progress of [id] when an interaction host is present. */
+private fun Modifier.dwellProgress(host: InteractionHostState?, id: TargetId, color: Color, shape: Shape): Modifier =
+    if (host == null) {
+        this
+    } else {
+        dwellProgressOutline(
+            progress = { host.progressFor(id) },
+            color = color,
+            shape = shape,
+            strokeWidth = ProgressStrokeWidth,
+        )
+    }
+
+/** Frame, fill and dwell progress shared by toggles and options. */
+private fun Modifier.choiceFrame(
+    host: InteractionHostState?,
+    id: TargetId,
+    selected: Boolean,
+    shape: Shape,
+    colors: ColorScheme,
+): Modifier = this
+    .dwellProgress(host, id, colors.primary, shape)
+    .clip(shape)
+    .border(BorderStroke(if (selected) OutlineWidth * 2 else OutlineWidth, colors.outline), shape)
+    .background(if (selected) colors.primaryContainer else colors.surface)

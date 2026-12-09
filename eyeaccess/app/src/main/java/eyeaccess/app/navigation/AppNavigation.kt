@@ -1,0 +1,123 @@
+package eyeaccess.app.navigation
+
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
+import androidx.navigation3.ui.defaultPopTransitionSpec
+import androidx.navigation3.ui.defaultPredictivePopTransitionSpec
+import androidx.navigation3.ui.defaultTransitionSpec
+import eyeaccess.app.AppContainer
+import eyeaccess.app.BuildConfig
+import eyeaccess.app.screens.AboutScreen
+import eyeaccess.app.screens.HomeScreen
+import eyeaccess.app.screens.OnboardingScreen
+import eyeaccess.core.model.AppSettings
+import eyeaccess.core.ui.theme.LocalReducedMotion
+import eyeaccess.feature.settings.PrivacyScreen
+import eyeaccess.feature.settings.SettingsScreen
+import kotlinx.coroutines.launch
+
+/**
+ * The app's back stack and destinations (ADR-019).
+ *
+ * There are two back routes: the system back gesture or button, handled by [NavDisplay]
+ * (with predictive back), and the on-screen Back target of every secondary screen, which
+ * gaze users need because they cannot perform the gesture.
+ */
+@Composable
+fun AppNavigation(settings: AppSettings, container: AppContainer) {
+    val backStack = rememberNavBackStack(if (settings.onboardingCompleted) HomeRoute else OnboardingRoute)
+    val scope = rememberCoroutineScope()
+    val reducedMotion = LocalReducedMotion.current
+
+    val updateSettings: ((AppSettings) -> AppSettings) -> Unit = { transform ->
+        scope.launch { container.settingsRepository.update(transform) }
+    }
+
+    NavDisplay(
+        backStack = backStack,
+        onBack = { backStack.pop() },
+        transitionSpec = if (reducedMotion) {
+            { EnterTransition.None togetherWith ExitTransition.None }
+        } else {
+            defaultTransitionSpec()
+        },
+        popTransitionSpec = if (reducedMotion) {
+            { EnterTransition.None togetherWith ExitTransition.None }
+        } else {
+            defaultPopTransitionSpec()
+        },
+        predictivePopTransitionSpec = if (reducedMotion) {
+            { _ -> EnterTransition.None togetherWith ExitTransition.None }
+        } else {
+            defaultPredictivePopTransitionSpec()
+        },
+        entryProvider = { key ->
+            when (key) {
+                OnboardingRoute -> NavEntry(key) {
+                    OnboardingScreen(
+                        onContinue = {
+                            scope.launch {
+                                container.settingsRepository.update { it.copy(onboardingCompleted = true) }
+                                backStack.resetTo(HomeRoute)
+                            }
+                        },
+                    )
+                }
+
+                HomeRoute -> NavEntry(key) {
+                    HomeScreen(
+                        settingsWereReset = settings.settingsWereReset,
+                        onAcknowledgeReset = { updateSettings { it.copy(settingsWereReset = false) } },
+                        onOpenSettings = { backStack.add(SettingsRoute) },
+                        onOpenPrivacy = { backStack.add(PrivacyRoute) },
+                        onOpenAbout = { backStack.add(AboutRoute) },
+                    )
+                }
+
+                SettingsRoute -> NavEntry(key) {
+                    SettingsScreen(
+                        settings = settings,
+                        onUpdate = updateSettings,
+                        onOpenPrivacy = { backStack.add(PrivacyRoute) },
+                        onDeleteAllData = {
+                            scope.launch {
+                                container.dataEraser.deleteAllData()
+                                backStack.resetTo(OnboardingRoute)
+                            }
+                        },
+                        onBack = { backStack.pop() },
+                    )
+                }
+
+                PrivacyRoute -> NavEntry(key) {
+                    PrivacyScreen(onBack = { backStack.pop() })
+                }
+
+                AboutRoute -> NavEntry(key) {
+                    AboutScreen(versionName = BuildConfig.VERSION_NAME, onBack = { backStack.pop() })
+                }
+
+                else -> error("No destination for $key")
+            }
+        },
+    )
+}
+
+/** Goes back one screen. The last entry is never removed, so the back stack is never empty. */
+private fun NavBackStack<NavKey>.pop() {
+    if (size > 1) removeAt(lastIndex)
+}
+
+/** Replaces the whole back stack with [route]. The new entry is added first, so the stack is never empty. */
+private fun NavBackStack<NavKey>.resetTo(route: NavKey) {
+    add(route)
+    while (size > 1) removeAt(0)
+}

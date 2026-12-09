@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_ui_back">Back</string>
+    <string name="core_ui_state_on">On</string>
+    <string name="core_ui_state_off">Off</string>
+    <string name="core_ui_tracking_unavailable_title">Eye tracking is not available yet</string>
+    <string name="core_ui_tracking_unavailable_body">This version does not use the camera and cannot follow your eyes. Eye tracking arrives in a later version. For now, use touch, TalkBack, Switch Access or Voice Access.</string>
+</resources>

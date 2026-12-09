@@ -1,0 +1,22 @@
+package eyeaccess.app.navigation
+
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.Serializable
+
+// Navigation 3 keys (ADR-019). They are @Serializable so that rememberNavBackStack can save
+// the back stack across configuration changes and process death.
+
+@Serializable
+data object OnboardingRoute : NavKey
+
+@Serializable
+data object HomeRoute : NavKey
+
+@Serializable
+data object SettingsRoute : NavKey
+
+@Serializable
+data object PrivacyRoute : NavKey
+
+@Serializable
+data object AboutRoute : NavKey

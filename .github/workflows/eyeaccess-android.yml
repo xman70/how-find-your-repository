@@ -1,0 +1,163 @@
+# EyeAccess (eyeaccess/): build, unit tests, lint, privacy audits and instrumented tests.
+# This workflow produces the build log required by Gate G1 (eyeaccess/PROJECT_PLAN.md §4;
+# ADR-017). It runs only when files under eyeaccess/ or this workflow change.
+name: EyeAccess Android
+
+on:
+  push:
+    paths:
+      - "eyeaccess/**"
+      - ".github/workflows/eyeaccess-android.yml"
+  pull_request:
+    paths:
+      - "eyeaccess/**"
+      - ".github/workflows/eyeaccess-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eyeaccess-android-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: eyeaccess
+
+env:
+  GRADLE_OPTS: -Dorg.gradle.daemon=false
+
+jobs:
+  build:
+    name: Build, unit tests, lint and privacy audits
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Use JDK 17
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          "$JAVA_HOME_17_X64/bin/java" -version
+
+      - name: Verify the Gradle wrapper JAR (published checksum for Gradle 8.14.3)
+        run: echo "7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+
+      - name: Gate G1 - assembleDebug, testDebugUnitTest and lintDebug
+        run: |
+          mkdir -p ci-logs
+          ./gradlew --stacktrace assembleDebug testDebugUnitTest lintDebug :core:model:test :core:engine:test 2>&1 | tee ci-logs/gradle-g1.log
+
+      - name: Annotate build log
+        if: always()
+        run: python3 -I scripts/annotate_results.py log --root "$GITHUB_WORKSPACE" ci-logs/gradle-g1.log
+
+      - name: Annotate unit tests
+        if: always()
+        run: python3 -I scripts/annotate_results.py tests --root "$GITHUB_WORKSPACE" .
+
+      - name: Annotate lint
+        if: always()
+        run: python3 -I scripts/annotate_results.py lint --root "$GITHUB_WORKSPACE" .
+
+      - name: TP-PRIV-01 merged manifest audit
+        if: always()
+        run: >
+          python3 -I scripts/audit_manifest.py --build-dir app/build --variant debug
+          --config config/manifest-audit.json
+          --blame app/build/outputs/logs/manifest-merger-debug-report.txt
+
+      - name: TP-PRIV-02 dependency audit
+        if: always()
+        run: |
+          mkdir -p ci-logs
+          ./gradlew -q :app:dependencies --configuration releaseRuntimeClasspath > ci-logs/deps-releaseRuntimeClasspath.txt
+          ./gradlew -q :app:dependencies --configuration debugRuntimeClasspath > ci-logs/deps-debugRuntimeClasspath.txt
+          python3 -I scripts/audit_dependencies.py --denylist config/dependency-denylist.txt \
+            ci-logs/deps-releaseRuntimeClasspath.txt ci-logs/deps-debugRuntimeClasspath.txt
+
+      - name: TP-PRIV-05 source audit
+        if: always()
+        run: python3 -I scripts/audit_sources.py .
+
+      - name: Release build with R8 (informational in Phase 1)
+        if: always()
+        continue-on-error: true
+        run: ./gradlew --stacktrace assembleRelease 2>&1 | tee ci-logs/gradle-release.log
+
+      - name: Annotate release build log
+        if: always()
+        run: python3 -I scripts/annotate_results.py log --root "$GITHUB_WORKSPACE" ci-logs/gradle-release.log
+
+      - name: Upload reports and APKs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eyeaccess-build-reports
+          path: |
+            eyeaccess/ci-logs/
+            eyeaccess/**/build/reports/
+            eyeaccess/**/build/test-results/
+            eyeaccess/app/build/outputs/apk/
+            eyeaccess/app/build/outputs/logs/
+          if-no-files-found: warn
+          retention-days: 14
+
+  instrumented:
+    name: Instrumented tests on API 28 and API 36 emulators
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Use JDK 17
+        run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+
+      - name: Enable KVM for the Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Instrumented tests on API 28 (Gradle managed device)
+        run: |
+          mkdir -p ci-logs
+          ./gradlew --stacktrace --no-parallel api28DebugAndroidTest \
+            -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect 2>&1 | tee ci-logs/gradle-api28.log
+
+      - name: Instrumented tests on API 36 (Gradle managed device)
+        if: always()
+        run: |
+          mkdir -p ci-logs
+          ./gradlew --stacktrace --no-parallel api36DebugAndroidTest \
+            -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect 2>&1 | tee ci-logs/gradle-api36.log
+
+      - name: Annotate API 28 log
+        if: always()
+        run: python3 -I scripts/annotate_results.py log --root "$GITHUB_WORKSPACE" ci-logs/gradle-api28.log
+
+      - name: Annotate API 36 log
+        if: always()
+        run: python3 -I scripts/annotate_results.py log --root "$GITHUB_WORKSPACE" ci-logs/gradle-api36.log
+
+      - name: Annotate instrumented test results
+        if: always()
+        run: python3 -I scripts/annotate_results.py tests --root "$GITHUB_WORKSPACE" .
+
+      - name: Upload instrumented test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eyeaccess-instrumented-reports
+          path: |
+            eyeaccess/ci-logs/
+            eyeaccess/**/build/reports/
+            eyeaccess/**/build/outputs/androidTest-results/
+          if-no-files-found: warn
+          retention-days: 14

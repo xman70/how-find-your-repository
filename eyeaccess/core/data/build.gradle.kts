@@ -1,0 +1,35 @@
+// :core:data: DataStore-backed repositories and delete-all-data.
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+android {
+    namespace = "eyeaccess.core.data"
+    compileSdk = 37
+
+    defaultConfig {
+        minSdk = 28
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        // Local unit tests run on the JVM against android.jar stubs. Returning default
+        // values keeps an incidental framework call inside a library from failing a test.
+        unitTests.isReturnDefaultValues = true
+    }
+}
+
+dependencies {
+    api(project(":core:model"))
+
+    implementation(libs.androidx.datastore)
+    implementation(libs.kotlinx.serialization.json)
+
+    testImplementation(libs.junit4)
+}

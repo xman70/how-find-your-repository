@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Ρυθμίσεις</string>
+
+    <string name="settings_dwell_title">Χρόνος παραμονής βλέμματος</string>
+    <string name="settings_dwell_value">%1$s δευτερόλεπτα</string>
+    <string name="settings_dwell_shorter">Συντομότερος</string>
+    <string name="settings_dwell_longer">Μεγαλύτερος</string>
+    <string name="settings_dwell_help">Πόσο χρόνο κοιτάτε ένα στοιχείο ελέγχου για να το επιλέξετε, από %1$s έως %2$s δευτερόλεπτα. Θα ισχύσει όταν γίνει διαθέσιμη η παρακολούθηση ματιών.</string>
+
+    <string name="settings_scale_title">Μέγεθος στόχων</string>
+    <string name="settings_scale_standard">Κανονικό</string>
+    <string name="settings_scale_large">Μεγάλο</string>
+    <string name="settings_scale_extra_large">Πολύ μεγάλο</string>
+
+    <string name="settings_display_title">Οθόνη</string>
+    <string name="settings_high_contrast">Υψηλή αντίθεση</string>
+    <string name="settings_reduced_motion">Μειωμένη κίνηση</string>
+
+    <string name="settings_data_title">Τα δεδομένα σας</string>
+    <string name="settings_privacy">Απόρρητο</string>
+    <string name="settings_delete_all">Διαγραφή όλων των δεδομένων</string>
+    <string name="settings_delete_confirm_title">Διαγραφή όλων των δεδομένων;</string>
+    <string name="settings_delete_confirm_body">Όλες οι ρυθμίσεις θα επανέλθουν στις αρχικές τιμές και η εισαγωγή θα ξεκινήσει από την αρχή. Η ενέργεια δεν μπορεί να αναιρεθεί.</string>
+    <string name="settings_delete_cancel">Ακύρωση</string>
+    <string name="settings_delete_confirm_yes">Ναι, διαγραφή όλων</string>
+
+    <string name="privacy_title">Απόρρητο</string>
+    <string name="privacy_intro">Αυτή η σελίδα περιγράφει τι κάνει αυτή η έκδοση του EyeAccess με τα δεδομένα σας.</string>
+    <string name="privacy_stored_title">Τι αποθηκεύεται</string>
+    <string name="privacy_stored_body">Μόνο οι ρυθμίσεις σας: χρόνος παραμονής βλέμματος, μέγεθος στόχων, αντίθεση και κίνηση. Φυλάσσονται στον ιδιωτικό χώρο αποθήκευσης της εφαρμογής σε αυτή τη συσκευή. Τίποτα από όσα κάνετε ή πληκτρολογείτε δεν καταγράφεται, και δεν υπάρχουν αναλυτικά στατιστικά, διαφημίσεις ή αναφορές σφαλμάτων.</string>
+    <string name="privacy_camera_title">Κάμερα</string>
+    <string name="privacy_camera_body">Αυτή η έκδοση δεν χρησιμοποιεί την κάμερα. Όταν προστεθεί η παρακολούθηση ματιών, αυτή η σελίδα θα εξηγεί με ακρίβεια πώς χειρίζεται η εφαρμογή τις εικόνες της κάμερας.</string>
+    <string name="privacy_network_title">Διαδίκτυο</string>
+    <string name="privacy_network_body">Αυτή η έκδοση δεν έχει πρόσβαση στο διαδίκτυο, οπότε δεν μπορεί να στείλει τίποτα εκτός της συσκευής σας.</string>
+    <string name="privacy_backup_title">Αντίγραφα ασφαλείας</string>
+    <string name="privacy_backup_body">Οι ρυθμίσεις σας εξαιρούνται από τα αντίγραφα ασφαλείας στο cloud και από τη μεταφορά σε νέα συσκευή.</string>
+    <string name="privacy_delete_title">Διαγραφή των δεδομένων σας</string>
+    <string name="privacy_delete_body">Η επιλογή «Διαγραφή όλων των δεδομένων», στις Ρυθμίσεις, αφαιρεί όλα όσα έχει αποθηκεύσει η εφαρμογή και ξεκινά ξανά την εισαγωγή.</string>
+</resources>

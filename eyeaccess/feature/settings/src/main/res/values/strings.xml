@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+
+    <string name="settings_dwell_title">Dwell time</string>
+    <string name="settings_dwell_value">%1$s seconds</string>
+    <string name="settings_dwell_shorter">Shorter</string>
+    <string name="settings_dwell_longer">Longer</string>
+    <string name="settings_dwell_help">How long you look at a control to select it, from %1$s to %2$s seconds. It takes effect once eye tracking is available.</string>
+
+    <string name="settings_scale_title">Target size</string>
+    <string name="settings_scale_standard">Standard</string>
+    <string name="settings_scale_large">Large</string>
+    <string name="settings_scale_extra_large">Extra large</string>
+
+    <string name="settings_display_title">Display</string>
+    <string name="settings_high_contrast">High contrast</string>
+    <string name="settings_reduced_motion">Reduced motion</string>
+
+    <string name="settings_data_title">Your data</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_delete_all">Delete all data</string>
+    <string name="settings_delete_confirm_title">Delete all data?</string>
+    <string name="settings_delete_confirm_body">This resets every setting and starts the introduction again. It cannot be undone.</string>
+    <string name="settings_delete_cancel">Cancel</string>
+    <string name="settings_delete_confirm_yes">Yes, delete everything</string>
+
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_intro">This page describes what this version of EyeAccess does with your data.</string>
+    <string name="privacy_stored_title">What is stored</string>
+    <string name="privacy_stored_body">Only your settings: dwell time, target size, contrast and motion. They are kept in the app\'s private storage on this device. Nothing you do or type is recorded, and there is no analytics, advertising or crash reporting.</string>
+    <string name="privacy_camera_title">Camera</string>
+    <string name="privacy_camera_body">This version does not use the camera. When eye tracking is added, this page will explain exactly how camera images are handled.</string>
+    <string name="privacy_network_title">Internet</string>
+    <string name="privacy_network_body">This version has no internet access, so it cannot send anything off your device.</string>
+    <string name="privacy_backup_title">Backup</string>
+    <string name="privacy_backup_body">Your settings are excluded from cloud backup and from transfer to a new device.</string>
+    <string name="privacy_delete_title">Deleting your data</string>
+    <string name="privacy_delete_body">Delete all data, in Settings, removes everything this app has stored and starts the introduction again.</string>
+</resources>

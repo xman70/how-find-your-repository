@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">EyeAccess</string>
+    <string name="app_loading">Loading…</string>
+
+    <string name="onboarding_title">Welcome to EyeAccess</string>
+    <string name="onboarding_intro">EyeAccess is being built so that people can use a phone or tablet with their eyes: move a pointer, type and browse the web without touching the screen.</string>
+    <string name="onboarding_status_title">What works in this version</string>
+    <string name="onboarding_status_body">This is an early development version. Eye tracking is not available yet. Every screen works with touch, TalkBack, Switch Access and Voice Access.</string>
+    <string name="onboarding_caregiver_title">For caregivers and helpers</string>
+    <string name="onboarding_caregiver_body">You can set up EyeAccess for someone else by touch. In Settings you can choose the dwell time, target size, contrast and motion.</string>
+    <string name="onboarding_safety_title">Not a medical or emergency device</string>
+    <string name="onboarding_safety_body">EyeAccess is not a medical device. Do not rely on it in an emergency or as the only way to communicate. Always keep another way to call for help.</string>
+    <string name="onboarding_continue">Continue</string>
+
+    <string name="home_settings">Settings</string>
+    <string name="home_privacy">Privacy</string>
+    <string name="home_about">About</string>
+    <string name="home_settings_reset_title">Settings were reset</string>
+    <string name="home_settings_reset_body">Your saved settings could not be read, so the default settings were restored.</string>
+    <string name="home_settings_reset_ok">OK</string>
+
+    <string name="about_title">About EyeAccess</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_status_title">Development version</string>
+    <string name="about_status_body">This version is the Phase 1 foundation. It has not yet been tested with people who have motor disabilities, and it is not ready for everyday use.</string>
+    <string name="about_licences_title">Open-source software</string>
+    <string name="about_licences_body">EyeAccess uses AndroidX, Jetpack Compose, the Kotlin standard library, kotlinx.coroutines and kotlinx.serialization, which are distributed under the Apache License 2.0.</string>
+</resources>

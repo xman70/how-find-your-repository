@@ -1,0 +1,62 @@
+# TEST_PLAN TP-PRIV-02: dependency groups that must never be on the app's runtime classpath.
+# Rule R-6 (ARCHITECTURE.md §3.2): no analytics, crash-reporting, advertising or
+# remote-configuration SDKs. One entry per line: a Maven group ("com.example"), which also
+# matches its subgroups ("com.example.sdk"), or a group and artifact prefix
+# ("com.example:analytics"). Lines starting with # are comments.
+#
+# The list covers widely used vendors and is not exhaustive; the dependency set itself is
+# small and every addition is reviewed (ARCHITECTURE.md §17).
+
+# Google analytics, ads, crash reporting and remote config
+com.google.firebase
+com.google.android.gms:play-services-ads
+com.google.android.gms:play-services-analytics
+com.google.android.gms:play-services-measurement
+com.google.android.gms:play-services-tagmanager
+com.google.ads
+com.google.android.ump
+com.crashlytics
+io.fabric
+
+# Crash and performance reporting
+io.sentry
+com.bugsnag
+com.instabug
+com.newrelic
+com.datadoghq
+com.microsoft.appcenter
+ch.acra
+com.embrace
+io.embrace
+
+# Product analytics and attribution
+com.mixpanel
+com.amplitude
+com.segment
+com.appsflyer
+com.adjust
+io.branch
+com.flurry
+com.heapanalytics
+com.posthog
+com.kochava
+com.clevertap
+com.onesignal
+com.yandex.android:mobmetricalib
+com.huawei.hms:hianalytics
+
+# Advertising networks
+com.facebook.android:audience-network-sdk
+com.facebook.android:facebook-core
+com.applovin
+com.unity3d.ads
+com.ironsource
+com.vungle
+com.chartboost
+com.inmobi
+com.mopub
+
+# Remote configuration and feature flags
+com.launchdarkly
+com.optimizely
+com.statsig

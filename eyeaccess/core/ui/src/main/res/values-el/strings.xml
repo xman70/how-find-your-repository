@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_ui_back">Πίσω</string>
+    <string name="core_ui_state_on">Ενεργό</string>
+    <string name="core_ui_state_off">Ανενεργό</string>
+    <string name="core_ui_tracking_unavailable_title">Η παρακολούθηση ματιών δεν είναι ακόμη διαθέσιμη</string>
+    <string name="core_ui_tracking_unavailable_body">Αυτή η έκδοση δεν χρησιμοποιεί την κάμερα και δεν μπορεί να ακολουθήσει τα μάτια σας. Η παρακολούθηση ματιών θα προστεθεί σε επόμενη έκδοση. Προς το παρόν, χρησιμοποιήστε την αφή, το TalkBack, το Switch Access ή το Voice Access.</string>
+</resources>
