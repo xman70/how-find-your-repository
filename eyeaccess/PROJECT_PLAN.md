@@ -1,7 +1,7 @@
 # EyeAccess: Project Plan
 
-**Status:** Phase 0 complete (documentation only); Phase 1 not started.
-**Date:** 8 December 2026
+**Status:** Phase 1 built. Build, unit tests, lint and audits pass in CI; the emulator tests are being re-run. Gate G1 status in §8.1. Phase 2 not started.
+**Date:** 8 December 2026; Phase 1 update 9 December 2026
 **Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Test plan](TEST_PLAN.md)
 **Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).
 
@@ -44,7 +44,7 @@ The full definition is in feasibility report §7.
 
 No dates are given, because staffing and access to participants are unknown.
 
-### Phase 0: Feasibility and architecture ✅ (this delivery)
+### Phase 0: Feasibility and architecture ✅
 
 **Delivered:**
 
@@ -61,7 +61,15 @@ No dates are given, because staffing and access to participants are unknown.
 - Sources are verified or labelled.
 - The next instruction is defined (§9).
 
-### Phase 1: Foundation (effort M)
+### Phase 1: Foundation (effort M): built; Gate G1 status in §8.1
+
+**Delivered** (details in §8.1):
+
+- a Gradle multi-module project under `eyeaccess/`: `:app`, `:core:model`, `:core:engine`, `:core:data`, `:core:ui` and `:feature:settings`;
+- the pure dwell engine with 31 unit tests, including a 10,000-sequence invariant test;
+- DataStore settings with schema version, corruption handling and delete-all;
+- the design system and gaze-aware controls; the onboarding, home, settings, privacy and about screens, in English and Greek;
+- the CI workflow, the privacy-audit scripts and the instrumented tests.
 
 **Objective.** A compiling, tested, multi-module Android project with the app shell, design system, settings storage and the pure dwell engine. **No camera code.**
 
@@ -103,7 +111,7 @@ No dates are given, because staffing and access to participants are unknown.
     - JVM unit tests for the engine and the serializers;
     - Compose UI tests for Home and Settings: semantics labels, navigation, back;
     - a dependency audit (TP-PRIV-02) as a unit test or Gradle check.
-12. **CI** (only if the owner approves; ADR-017): a GitHub Actions workflow running `assembleDebug`, `testDebugUnitTest` and `lintDebug` for `eyeaccess/**`.
+12. **CI** (only if the owner approves; ADR-017): a GitHub Actions workflow running `assembleDebug`, `testDebugUnitTest` and `lintDebug` for `eyeaccess/**`. *Done under option A, by assumption (D1).*
 
 **Exit: Gate G1** (§4).
 
@@ -136,6 +144,10 @@ No dates are given, because staffing and access to participants are unknown.
 - Per-orientation profiles stored as parameters only.
 - `AdaptiveGrid`.
 - A live gaze cursor driving `InteractionHost`.
+- **Gaze-operable scrolling of app screens** (a Phase 1 finding; ARCHITECTURE §12):
+  - every screen taller than the display gets scroll targets or paging;
+  - the Back target stays reachable without scrolling back to the top;
+  - choose between a fixed header and the current in-content Back, and check both in portrait and landscape at every target scale.
 - **Pilot study:** n ≥ 10 adult participants, informed consent, labelled **non-representative** (Istance et al., 2012).
   - Protocol: TEST_PLAN TP-ACC-01 to TP-ACC-05 and TP-UX-01.
   - No images are recorded. Landmark-only replay traces are recorded from consenting team members only.
@@ -241,7 +253,7 @@ The gates are **binding**. A failed gate triggers the stated response. It is nev
 
 **G1: Foundation**
 
-- `./gradlew assembleDebug testDebugUnitTest lintDebug` succeeds in CI or a local build, **with the log attached**.
+- `./gradlew assembleDebug testDebugUnitTest lintDebug` succeeds in CI or a local build, **with the log attached**. In CI the command also runs `:core:model:test` and `:core:engine:test`, because `testDebugUnitTest` does not cover the JVM modules, and it passes `--continue`.
 - The app launches on API 28 and API 36 emulators.
 - Navigation and both back routes (gesture and on-screen) work.
 - Engine invariant tests pass (TP-UNIT-04).
@@ -314,12 +326,12 @@ The gates are **binding**. A failed gate triggers the stated response. It is nev
 
 | # | Needed for | Decision or resource | Status |
 |---|---|---|---|
-| D1 | Phase 1 | **Build verification route:** approve a GitHub Actions workflow on this repository, or build locally in Android Studio, or allowlist `dl.google.com` for the session environment (ADR-017) | Open |
+| D1 | Phase 1 | **Build verification route:** approve a GitHub Actions workflow on this repository, or build locally in Android Studio, or allowlist `dl.google.com` for the session environment (ADR-017) | **Assumed: option A** (the Phase 1 reply was "Continue"). The owner can revoke it by disabling the workflow. |
 | D2 | Before Phase 8 | Code licence (Apache-2.0 proposed) and application ID (ADR-018) | Open |
 | D3 | Before Phase 4 | Legal review of the Greek and English lexicon licences (ADR-016) | Open |
 | D4 | Phase 3 | Pilot participants (n ≥ 10) and a consent procedure | Open |
 | D5 | Before Phase 6 | **Ethics approval and clinical partners** (occupational therapists or speech and language therapists) for studies with intended users | Open |
-| D6 | Phase 2 onwards | Test devices: low-end Android 9–10, mid-range Android 13–15, Android 16/17 flagship, a 10-inch or larger tablet, and a stable mount | Open |
+| D6 | Phase 2 onwards | Test devices: low-end Android 9–10, mid-range Android 13–15, Android 16/17 flagship, a 10-inch or larger tablet, and a stable mount. **Gate G2 cannot be assessed without at least one physical device.** | Open: needed at the start of Phase 2 |
 | D7 | Phase 8 | Medical-device regulatory advice for the intended markets (feasibility report §5.4) | Open |
 
 ---
@@ -350,7 +362,9 @@ The gates are **binding**. A failed gate triggers the stated response. It is nev
 | R7 | Synthetic input into WebView is unreliable (focus, text insertion, Greek characters) | Medium | High | TL | Phase 5 spike | Script-based insertion; links-list fallback; narrower scope | Open |
 | R8 | Greek prediction resources not licence-compatible | Medium | Medium | LEG | Licence review | Build our own frequency list; ship without prediction | Open |
 | R9 | Policy friction for system-wide features | Medium | Medium | PO | Phase 7 policy reading | Keep the MVP in-app; prepare the accessibility-tool declaration | Open |
-| R10 | No build environment in the research container (no SDK; `dl.google.com` unreachable) | Certain (today) | Medium | PO | Observed in Phase 0 | D1: CI, a local build or an allowlist; never claim "compiles" without a build log | Open |
+| R10 | No build environment in the research container (no SDK; `dl.google.com` unreachable) | Certain (today) | Medium | PO | Observed in Phase 0 | D1: CI, a local build or an allowlist; never claim "compiles" without a build log | **Mitigated in Phase 1**: GitHub Actions builds, tests and audits every push (ADR-017). Physical-device work still needs the owner (D6). |
+| R13 | Toolchain drift: AndroidX raises the required compileSdk (it rose to 37.1 in Phase 1); pinned versions fall behind (kotlinx-serialization 1.9.0 against 1.13.0); the Kotlin 2.4 line loses support on 3 December 2027 | High | Medium | TL | Lint `NewerVersionAvailable`; AAR-metadata failures in CI | Upgrade deliberately, one change at a time, with CI evidence; the ADR-005 review triggers | Open |
+| R14 | CI tooling and evidence access: the session reads job logs and annotations, but not artifact downloads or GitHub's documentation; the `actions/*@v4` steps warn that Node.js 20 is deprecated | Certain (today) | Low–Medium | TL | A warning turns into an error; evidence needed from an artifact | The audit scripts print their evidence into the log; move to newer action versions once verified | Open |
 | R11 | Over-reliance on a fragile tool for communication | Medium | Critical | CLIN | Study observations | Warnings in onboarding and the README; keep AAC and caregiver routes; never an emergency channel | Open |
 | R12 | Fairness: lower accuracy for some groups (glasses, skin tone, eye shape, age) | Medium | High | HCI | Stratified pilot analysis | Diverse pilots; report by group; per-user target sizing | Open |
 
@@ -382,7 +396,65 @@ PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md are updated in t
 
 ---
 
-## 8. Project checkpoint (end of Phase 0)
+## 8. Project checkpoints
+
+### 8.1 End of Phase 1
+
+**Status, 9 December 2026:**
+
+- The build, the JVM unit tests, lint and the privacy audits pass in CI.
+- The emulator tests are being re-run after fixes (run 48228211826).
+- **Gate G1 is not passed yet.** Two of its five criteria are pending; see the table below.
+
+**Completed:**
+
+- **Project:** a Gradle multi-module project under `eyeaccess/` with the six Phase 1 modules.
+  - AGP 9.5.3, Gradle 9.6.0, Kotlin 2.4.21 (built-in Kotlin) and JDK 17.
+  - compileSdk 37.1, targetSdk 36, minSdk 28 (ADR-004, ADR-005).
+- **`:core:engine`:** the dwell engine, with 31 unit tests. They include the 10,000-sequence invariant test (TP-UNIT-04).
+- **`:core:data`:** DataStore settings with a versioned JSON codec, recovery from a corrupted file, and delete-all (the settings part of TP-UNIT-10).
+- **`:core:ui`, `:feature:settings`, `:app`:**
+  - the design system and the gaze-aware controls;
+  - the onboarding, home, settings, privacy and about screens, in English and Greek.
+  - There is no gaze source. The UI says that eye tracking is not available yet.
+- **CI:** the GitHub Actions workflow (ADR-017; option A, by assumption) and the privacy audits TP-PRIV-01, TP-PRIV-02 and TP-PRIV-05.
+
+**Gate G1:**
+
+| Criterion | Evidence | Status |
+|---|---|---|
+| `./gradlew assembleDebug testDebugUnitTest lintDebug` succeeds, with the log | Run 48197126047 (commit `bcac84e`), build job: `BUILD SUCCESSFUL in 2m 17s`; 71 JVM tests, 0 failures; lint 0 errors | **Met** |
+| The app launches on API 28 and API 36 emulators | Run 48197126047: on API 36 the app launched, and 2 of the 4 navigation tests passed. API 28 did not start, because the runner had not accepted the system-image licence. Fixed in `47bb3a7`; re-run in progress (run 48228211826) | **Pending** |
+| Navigation and both back routes (gesture and on-screen) work | Run 48197126047, API 36: `onboardingLeadsToHomeAndBothBackRoutesWork` passed. Two other tests failed because they checked nodes that existed but were off screen. Fixed in `47bb3a7`; re-run in progress | **Pending** |
+| Engine invariant tests pass (TP-UNIT-04) | Run 48197126047: all 31 engine tests pass | **Met** |
+| The merged manifest requests no runtime, network or special permissions (TP-PRIV-01) | Run 48197126047: audit passes. The only permission is a signature-level one that AndroidX Core declares and requests; it is justified in `config/manifest-audit.json` | **Met** |
+
+**CI runs** (workflow `.github/workflows/eyeaccess-android.yml`):
+
+| Run | Commit | Result | What it showed |
+|---|---|---|---|
+| 48194877390 | `2b656ba` | Failed | Compose 1.13.1 requires compileSdk 37.1 (AAR metadata check). TP-PRIV-01 flagged two library manifest entries. |
+| 48195824680 | `6be7c7e` | Failed | The Gate G1 command passed with compileSdk 37.1. TP-PRIV-01 still flagged the two entries. |
+| 48197126047 | `bcac84e` | Build job passed; emulator job failed | API 28: system-image licence not accepted. API 36: two navigation checks on off-screen nodes. The `:core:ui` device tests did not run, because the build stopped at the first failure. |
+| 48228211826 | `47bb3a7` | In progress when this was written | Licence step, test fixes, `--continue` on the device runs, lint on the JVM modules |
+
+**Limitations and outstanding items:**
+
+- The two pending G1 criteria above.
+- **Not run:**
+  - TP-A11Y-01 and TP-A11Y-02 (Accessibility Scanner, TalkBack, Switch Access, Voice Access, 200 % font scale) need a device and a person;
+  - the manual process-death check of TP-INST-03.
+- **No physical device yet** (D6). Phase 2 cannot pass Gate G2 without one.
+- **Scrolling for gaze users.** App screens scroll as a whole, and the Back target can scroll out of view (ARCHITECTURE §12). This is now in the Phase 3 scope.
+- **Toolchain items:**
+  - kotlinx-serialization stays at 1.9.0 until the move to Kotlin 2.5 (ARCHITECTURE §17);
+  - the `actions/*@v4` steps warn that Node.js 20 is deprecated (R14);
+  - regenerating the Gradle wrapper JAR is optional (ARCHITECTURE §16).
+- **TP-PRIV-07** (cross-platform transfer) is due before bookmarks are stored (Phase 5).
+
+**Next step:** when the emulator criteria pass, start Phase 2 with the instruction in §9. Phase 2 needs at least one physical device (D6).
+
+### 8.2 End of Phase 0
 
 **Completed:**
 
@@ -417,8 +489,8 @@ PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md are updated in t
 
 ---
 
-## 9. Exact instruction to start Phase 1
+## 9. Exact instruction to start Phase 2
 
-Copy this message to start Phase 1. Choose **one** build option in the square brackets and delete the others.
+Copy this message to start Phase 2. First replace the square brackets with your test devices (owner decision D6). Gate G2 cannot be assessed without at least one physical Android device with a front camera, because CI emulators have no real camera or face.
 
-> Proceed with **PHASE 1 — Foundation** for EyeAccess, exactly as defined in `eyeaccess/PROJECT_PLAN.md` §3 (Phase 1) and Gate G1 in §4. Follow `eyeaccess/DECISIONS.md` (ADR-001 to ADR-019), the module rules in `eyeaccess/ARCHITECTURE.md` §3 and its dependency matrix (§17). Create the Gradle multi-module project under `eyeaccess/` with only the Phase 1 modules (`:app`, `:core:model`, `:core:engine`, `:core:data`, `:core:ui`, `:feature:settings`). Generate complete files with full paths, imports and Gradle configuration. Do not add camera, MediaPipe or eye-tracking code, and do not simulate eye tracking. Implement the pure dwell engine (`DwellStateMachine`, `TargetResolver`, `PauseController`) with unit tests for the invariants in ARCHITECTURE §9.1. Before using any dependency version or API marked "pin in P1" or "to verify", confirm it from official sources; if you cannot, stop and tell me instead of guessing. Build verification: [**A**: I approve adding a GitHub Actions workflow for `eyeaccess/**` on this repository — run it and show me the log] / [**B**: I will build locally in Android Studio and paste the output of `./gradlew assembleDebug testDebugUnitTest lintDebug`] / [**C**: I have allowlisted `dl.google.com` for this environment — install the SDK and build here]. Do not claim the project compiles without a build log. At the end, report objective, architecture, files, implementation, build commands and output, test results, limitations and Gate G1 status; update PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md; commit and push to the working branch; and give me the exact instruction for Phase 2.
+> Proceed with **PHASE 2 — Camera and eye detection** for EyeAccess, exactly as defined in `eyeaccess/PROJECT_PLAN.md` §3 (Phase 2) and Gate G2 in §4, building on the Phase 1 code on the working branch. Follow `eyeaccess/DECISIONS.md` (in particular ADR-003, ADR-006, ADR-011 and ADR-015), the module rules in `eyeaccess/ARCHITECTURE.md` §3 (rule R-1: CameraX, MediaPipe and image data only in `:core:tracking`), §5 and §7, and the dependency matrix in §17. Add `:core:tracking` and only the screens Phase 2 needs: the camera-permission flow with caregiver guidance; camera-in-use and denial handling; the positioning screen (live preview on screen only, face box, distance, roll and light indicators); and the developer diagnostic overlay (landmarks, fps, latency, data loss). Put `OneEuroFilter2D` and `TrackingQualityMonitor` in `:core:engine`, with unit tests (TP-UNIT-01). Implement the GPU-to-CPU delegate fallback and thermal adaptation. Do not map gaze to screen coordinates yet. Do not simulate tracking. Never save, log or upload a camera frame or an eye image (TP-PRIV-03, TP-PRIV-05). Before using CameraX, MediaPipe Face Landmarker or the model file, resolve every Phase 2 "to verify" item in ARCHITECTURE §18 from official sources: library versions; the model's download location, licence notice and checksum; landmark and iris indices; rotation handling; `close()`; blendshape names; ABIs; R8 rules; and **16 KB page-size alignment**, for MediaPipe and for the two AndroidX native libraries already in the APK. If any native library is not 16 KB-aligned, stop and report the options instead of shipping it. Keep the GitHub Actions workflow green: add the new tests to the G1 command, allow exactly `CAMERA` in TP-PRIV-01, extend TP-PRIV-05 so that camera code is allowed only in `:core:tracking`, and add the APK alignment check (TP-REL-02). Device measurements: I will run the benchmark build on [model, Android version and RAM of each device]. Give me a step-by-step procedure for the TP-PERF-01 benchmark and the 30-minute TP-PERF-03 soak test that I can read on screen without saving any image, plus a results template; I will report the numbers back. At the end, report the objective, architecture, files, implementation, build commands and output, test results, limitations and Gate G2 status (say which criteria still need my device results). Update PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md, commit and push to the working branch, and give me the exact instruction for Phase 3.

@@ -1,7 +1,7 @@
 # EyeAccess: Test Plan
 
-**Status:** Phase 0 baseline. No tests exist yet. Each phase adds its tests and reports the real results.
-**Date:** 8 December 2026
+**Status:** Phase 1 tests implemented. Results are in §3.1. Each phase adds its tests and reports the real results.
+**Date:** 8 December 2026; Phase 1 update 9 December 2026
 **Related:** [Project plan](PROJECT_PLAN.md) (gates in §4) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Feasibility report](docs/FEASIBILITY_REPORT.md)
 
 ---
@@ -60,6 +60,28 @@
 | TP-INST-06 | 5 | WebView configuration: assert every hardening value in ARCHITECTURE §11 on the created instance | All values as specified |
 | TP-INST-07 | 1 (DataStore); 5 (WebView data) | Delete all data | DataStore files reset; cookies, cache and web storage empty; onboarding shown |
 | TP-REPLAY-01 | 3 | Landmark traces → engine → cursor and selection events | Output matches the stored expected events. Traces contain **landmarks only**, come from consenting team members, and are stored in the repository as test fixtures. |
+
+### 3.1 Phase 1 implementation and results
+
+**Where the results come from.** The GitHub Actions workflow (ADR-017) runs every check below on each push. The figures are from the CI runs listed in PROJECT_PLAN §8.1.
+
+| ID | Implementation | Result |
+|---|---|---|
+| TP-UNIT-04 | `:core:engine` `DwellStateMachineTest` (14 tests), `InteractionEngineTest` (8), and `DwellInvariantTest`. The invariant test generates 10,000 random sample sequences (on target, off target, blink, lost tracking, jittered sampling and rare long gaps), with a fixed seed so that failures can be reproduced. An independent oracle checks every selection the machine makes against five invariants: (1) only on a sample on that target, never on a blink, off target or without tracking; (2) only after at least the required on-target dwell since the last reset; (3) never within the cooldown; (4) no repeated selection of a target without a look-away; (5) after lost tracking, only after stable tracking plus a full dwell. It also asserts that more than 10,000 selections occurred, so it cannot pass vacuously. Pause and resume are covered by the fixed scenarios in `InteractionEngineTest`. | Pass (31 engine tests in total) |
+| TP-UNIT-05 | `:core:engine` `TargetResolverTest` (8 tests): containment, magnetism radius, hysteresis margin, overlapping and disabled targets. Quiet zones arrive with the keyboard (Phase 4). | Pass |
+| TP-UNIT-10 (settings part) | `:core:data` `SettingsCodecTest` (9) and `DataStoreSettingsRepositoryTest` (6): round trip; defaults from `{}`; unknown keys ignored; values clamped; malformed input rejected without file content in the message; a corrupted file replaced by defaults with the reset flag; delete all data. Calibration and bookmark serializers arrive in Phases 3 and 5. | Pass (15 tests) |
+| Other JVM tests | `:core:model` `BoundsTest` (6) and `SettingsTest` (5); `:core:ui` `GazeTargetRegistryTest` (4) and `GazeInteractionControllerTest` (8); `:feature:settings` `DwellTimeFormatTest` (2: English "1.0", Greek "1,0") | Pass |
+| **All JVM tests** | `./gradlew testDebugUnitTest :core:model:test :core:engine:test` | **71 tests, 0 failures, 0 errors, 0 skipped** |
+| TP-INST-01 | `:app` `AppNavigationTest` (v2 Compose test rule): onboarding to home; the on-screen Back target and the system Back (`Espresso.pressBack()`) on Settings, Privacy and About; the back stack after `ActivityScenario.recreate()` (a configuration change). Run on Gradle-managed API 28 and API 36 emulators. Each check waits for the expected node, because settings reach the screen only after a DataStore write on another thread (Compose testing guide, "Wait for conditions"). It then scrolls the node into view, because a screen keeps its scroll position. A failing check prints the semantics tree of every window. The predictive-back gesture animation itself is not driven by the test. | Pending: re-run in progress (CI run 48228211826, commit `47bb3a7`). Run 48197126047, API 36: 4 tests, 2 failures (off-screen checks, now fixed); API 28 did not start (licence) |
+| TP-INST-02 | `AppNavigationTest.everyActionableElementHasALabel`: every node with a click action has text or a content description, on every screen. A TalkBack walk-through is a manual check (TP-A11Y-01). | As TP-INST-01 |
+| TP-INST-03 | Covered at file level by `DataStoreSettingsRepositoryTest` (values survive closing and reopening the store) and in the app by `AppNavigationTest` (values written through the UI are read back from the repository). A real process-death test (`adb shell am kill` while the app is in the background) is a **manual check that has not been run**. | Partial |
+| TP-INST-07 (DataStore part) | `AppNavigationTest.settingsAreStoredAndDeleteAllDataRestartsOnboarding` and `DataStoreSettingsRepositoryTest`: delete all data restores the defaults and returns to onboarding | As TP-INST-01 |
+| `:core:ui` on device | `GazeTargetOnDeviceTest` (5 tests, synthetic samples written by the test): registered bounds match the semantics bounds within 1 px; a 1,400 ms dwell clicks exactly once; 900 ms does not click and shows progress 0.9; face loss never clicks; a removed button is unregistered. These samples exist only inside the test. The app has no gaze source in Phase 1. | As TP-INST-01 |
+| TP-PRIV-01 | `scripts/audit_manifest.py` on the merged debug manifest, with `config/manifest-audit.json` | Pass after two library entries were justified (see the criterion in §7) |
+| TP-PRIV-02 | `scripts/audit_dependencies.py` on the resolved debug and release runtime classpaths, against `config/dependency-denylist.txt` (analytics, crash reporting, advertising, remote configuration) | Pass: 115 modules from 34 groups, none denied |
+| TP-PRIV-05 (Phase 1 subset) | `scripts/audit_sources.py`: no logging, printing, network, WebView, JavaScript-bridge or image-encoding calls in production Kotlin code | Pass (35 files) |
+| Lint | `lintDebug`, with `abortOnError` | 0 errors. 7 warnings, all about versions: `OldTargetApi` (targetSdk 36 by decision, ADR-004) and newer versions of Gradle, the Kotlin plugins and kotlinx-serialization (ARCHITECTURE §17) |
+| TP-A11Y-01, TP-A11Y-02 | Manual: Accessibility Scanner, TalkBack, Switch Access, Voice Access and 200 % font scale on a device | **Not run.** They need a device and a person. The contrast ratios are computed in ARCHITECTURE §12, but they do not replace the scan. |
 
 ---
 
@@ -143,12 +165,13 @@ These turn the privacy constraints of the brief into tests. A failure blocks the
 
 | ID | Phase | Constraint (from the brief) | Test | Pass criterion |
 |---|---|---|---|---|
-| TP-PRIV-01 | Every phase | "Store only necessary settings"; minimal permissions | Merged-manifest audit: permissions, exported components, `allowBackup`, data-extraction rules, `debuggable` | Requested permissions are exactly:<br>• P1: no runtime, network or special permissions;<br>• P2+: `CAMERA`;<br>• P5+: `CAMERA` and `INTERNET`.<br>Any signature-level permission added by a library (for example the one AndroidX Core is known to add, **to verify** in the merged manifest) is listed and justified. Only the launcher activity is exported. Backup is off. |
+| TP-PRIV-01 | Every phase | "Store only necessary settings"; minimal permissions | Merged-manifest audit: permissions, exported components, `allowBackup`, data-extraction rules, `debuggable` | Requested permissions are exactly:<br>• P1: no runtime, network or special permissions;<br>• P2+: `CAMERA`;<br>• P5+: `CAMERA` and `INTERNET`.<br>Any signature-level permission added by a library is listed and justified; Phase 1 has one, from AndroidX Core. Only the launcher activity is exported without a permission. A component that a library exports must require a permission that third-party apps cannot hold, and must be listed with its justification; Phase 1 has one, ProfileInstaller's receiver, which requires `android.permission.DUMP`. Backup is off. |
 | TP-PRIV-02 | Every phase | No analytics; no unexpected data flows | **Dependency audit**: the resolved runtime classpath is checked against a deny-list of analytics, crash-reporting, advertising and remote-configuration groups | No match |
 | TP-PRIV-03 | 2+ | "Do not save raw eye images" | **Storage audit** after a scripted 10-minute session: scan the app's data directories for image signatures (JPEG, PNG, WebP, raw buffers of frame size) | **Zero** image files or frame-sized blobs |
 | TP-PRIV-04 | 5 | "Do not upload camera footage"; no hidden traffic | **Network audit** on an emulator with packet capture: (a) a session with no browsing; (b) a scripted browsing session | (a) No connections from the app, apart from any WebView services the platform starts, which are listed and explained. (b) Only the visited hosts and WebView or Safe Browsing services. |
 | TP-PRIV-05 | Every phase | Frames never leave `:core:tracking`; no content logging | **Code-search rules** in CI. In `:core:tracking`: no `Bitmap.compress`, file streams or network APIs. No `Log.*` calls outside the logging facade. No `addJavascriptInterface`. | No violations |
 | TP-PRIV-06 | 4+ | "Do not collect typed text"; "Do not record user activity" | **Canary test:** type a unique canary string, then search logcat, app storage (apart from a bookmark explicitly saved with it) and the caches | The canary is found nowhere |
+| TP-PRIV-07 | 5 (before bookmarks are stored) | "Store only necessary settings"; no unexpected copies of user data | **Transfer check** on an Android 16 QPR2 or later device: device-to-device transfer and, where the device offers it, transfer to iOS. EyeAccess declares no `<cross-platform-transfer>` section, and the Auto Backup guide does not say what happens then (ARCHITECTURE §13.2). | No EyeAccess data arrives on the target device. If any does, add a rule or a `BackupAgent` that refuses the transfer, then repeat the check. |
 
 ---
 
@@ -204,7 +227,7 @@ These turn the privacy constraints of the brief into tests. A failure blocks the
 | Flagship | Android 16 or 17 | Newest behaviour (target 36/37); performance ceiling | 2, 8 |
 | Tablet | 10 inches or larger, Android 14+ | Larger layouts; distance effects | 3–8 |
 | Foldable (optional) | Android 15+ | Large-screen orientation behaviour (API 36) | 8 |
-| Emulators | API 28 and API 36 (x86_64); **16 KB page-size system image** | UI tests; 16 KB runtime test | 1, 2, 8 |
+| Emulators | Pixel 2 profile, Google APIs images: API 28 (x86) and API 36 (x86_64), Gradle-managed in CI; **16 KB page-size system image** (from Phase 2) | UI tests; 16 KB runtime test | 1, 2, 8 |
 | Camera placement | At least two devices with different front-camera positions (centred punch-hole; corner) | Position-dependent error | 3 |
 
 **Environments:**
@@ -255,11 +278,11 @@ These turn the privacy constraints of the brief into tests. A failure blocks the
 
 | Phase | Tests added |
 |---|---|
-| 1 | TP-UNIT-04, -05, -10; TP-INST-01, -02, -03, -07 (DataStore part); TP-PRIV-01, -02, -05; TP-A11Y-01, -02 (shell screens) |
+| 1 | TP-UNIT-04, -05, -10; TP-INST-01, -02, -03, -07 (DataStore part); TP-PRIV-01, -02, -05; TP-A11Y-01, -02 (shell screens). Status in §3.1: TP-INST-03 is partial, and TP-A11Y-01 and -02 are not run. |
 | 2 | TP-UNIT-01; TP-INST-04, -05; TP-PERF-01, -03, -05; TP-PRIV-03; TP-REL-02 (alignment check on the debug and release APKs) |
 | 3 | TP-UNIT-02, -03, -11; TP-REPLAY-01; TP-ACC-01 to -06; TP-UX-01, -04 |
 | 4 | TP-UNIT-06, -07; TP-UX-02; TP-PRIV-06 |
-| 5 | TP-UNIT-08, -09; TP-INST-06, -07 (WebView part); TP-SEC-01 to -09; TP-PRIV-04; TP-UX-03 |
+| 5 | TP-UNIT-08, -09; TP-INST-06, -07 (WebView part); TP-SEC-01 to -09; TP-PRIV-04, -07; TP-UX-03 |
 | 6 | TP-UNIT-12; studies in §8.2 |
 | 7 | Spike-specific tests, defined at the start of Phase 7 |
 | 8 | TP-PERF-04; TP-REL-01 to -09; full regression on the device matrix |

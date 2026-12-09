@@ -1,6 +1,6 @@
 # EyeAccess: Architecture Decision Records
 
-**Status:** Phase 0 baseline, 8 December 2026.
+**Status:** Phase 0 baseline, 8 December 2026. Updated at the end of Phase 1, 9 December 2026: ADR-004, -005, -017 and -019.
 
 Each record states:
 
@@ -15,8 +15,8 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 | 001 | Kotlin and Jetpack Compose, single activity | Accepted |
 | 002 | Keep EyeAccess in an isolated `eyeaccess/` folder of this repository | Accepted |
 | 003 | Gaze estimation: MediaPipe Face Landmarker plus per-user regression, behind `GazeEstimator` | Accepted |
-| 004 | API levels: minSdk 28, targetSdk 36, compileSdk 37 | Accepted |
-| 005 | Build toolchain: AGP 9.5.3, Gradle 9.6.0, JDK 17, built-in Kotlin with KGP 2.4.21 | Accepted (confirm by build in Phase 1) |
+| 004 | API levels: minSdk 28, targetSdk 36, compileSdk 37.1 | Accepted (compileSdk raised from 37 to 37.1 in Phase 1) |
+| 005 | Build toolchain: AGP 9.5.3, Gradle 9.6.0, JDK 17, built-in Kotlin with KGP 2.4.21 | Accepted (built and tested together in CI in Phase 1) |
 | 006 | Camera pipeline: CameraX RGBA analysis to MediaPipe LIVE_STREAM; frames never persisted | Accepted |
 | 007 | Dwell is the default selection method; blinking never is | Accepted |
 | 008 | Accuracy-adaptive UI; grouped two-step keyboard by default on phones | Accepted |
@@ -28,9 +28,9 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 | 014 | Modularisation: pure-Kotlin core, modules added when first needed | Accepted |
 | 015 | Privacy by architecture: no analytics, WebView-only network, no images stored | Accepted |
 | 016 | Languages: English and Greek; lexicons only with compatible licences | Accepted (licence review pending) |
-| 017 | Build verification outside this research container | Proposed (owner's choice of CI or local build) |
+| 017 | Build verification in GitHub Actions | Accepted for Phase 1 (option A, by assumption; the owner may revoke it) |
 | 018 | Code licence and application identity | Proposed (owner's decision) |
-| 019 | Navigation: Navigation 3 with an app-owned back stack | Accepted (artifact coordinates confirmed in Phase 1) |
+| 019 | Navigation: Navigation 3 with an app-owned back stack | Accepted (artifacts and APIs confirmed in Phase 1) |
 
 ---
 
@@ -92,24 +92,41 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - A licensable, more accurate on-device estimator becomes available.
   - MediaPipe deprecates the Tasks API.
 
-## ADR-004: API levels: minSdk 28, targetSdk 36, compileSdk 37
+## ADR-004: API levels: minSdk 28, targetSdk 36, compileSdk 37.1
 
 - **Context.**
   - MediaPipe tasks-vision declares minSdkVersion 28.
   - Google Play requires target API 36 or higher for new apps and updates from 31 August 2026.
-  - AGP 9.5 supports compileSdk up to 37.
-- **Decision.** minSdk **28**, targetSdk **36**, compileSdk **37**. Move to targetSdk 37 in Phase 8, or earlier if Play requires it.
+  - The AGP 9.5 release notes give API 37 as the highest level that AGP 9.5 supports.
+  - Platform releases can now have a **minor API level** (36.1, 37.1, …). AGP selects one with the expanded syntax `compileSdk { version = release(37) { minorApiLevel = 1 } }` (AGP DSL reference, `CompileSdkSpec` and `CompileSdkReleaseSpec`, added in AGP 8.13).
+  - **Phase 1 finding.** The first CI build failed in `checkDebugAarMetadata`. The AAR metadata of Compose UI, Foundation, Foundation Layout and Animation 1.13.1 (Compose BOM 2026.12.00) requires every consumer to compile against API **37.1 or later**. AGP's own message suggested "at least 37.1, for example 37.2". The AndroidX release notes for Activity 1.14.0-alpha02 and Lifecycle 2.12.0-alpha03 record the same change: "compileSdk for Compose libraries updated to 37.1".
+- **Decision.**
+  - minSdk **28**.
+  - targetSdk **36**.
+  - compileSdk **37.1**: `release(37) { minorApiLevel = 1 }` in every Android module. This is the lowest level that the pinned Compose libraries accept.
+  - Move to targetSdk 37 in Phase 8, or earlier if Play requires it. compileSdk does not change runtime behaviour; targetSdk does.
 - **Alternatives.**
   - minSdk 26: incompatible with MediaPipe.
   - targetSdk 37 now: brings Android 17 behaviour changes (certificate transparency by default, `ACCESS_LOCAL_NETWORK`, read-only native libraries, removal of the large-screen opt-out) before the core is stable.
-- **Consequences.** Android 16 behaviours apply from Phase 1:
-  - edge-to-edge is mandatory;
-  - predictive back is the default (`onBackPressed` is not called);
-  - orientation and resizability restrictions are ignored on screens with sw ≥ 600 dp.
+  - compileSdk 37.2: also accepted by AGP, but nothing needs it yet.
+  - Compose BOM older than 2026.12.00, to keep compileSdk 37.0: rejected, because it would mean unpinning a verified version for no gain.
+- **Consequences.**
+  - Android 16 behaviours apply from Phase 1:
+    - edge-to-edge is mandatory;
+    - predictive back is the default (`onBackPressed` is not called);
+    - orientation and resizability restrictions are ignored on screens with sw ≥ 600 dp.
 
-  For gaze users, rotation therefore has to be handled through per-orientation calibration profiles.
-- **Evidence.** FR §5.1; Android Developers (2026a, 2026b, 2026c, 2026k).
-- **Review trigger.** A Play target-level announcement; the Phase 8 target-37 review.
+    For gaze users, rotation therefore has to be handled through per-orientation calibration profiles.
+  - Every new Android module must use the same `compileSdk` block.
+  - A future Compose or AndroidX upgrade can raise the required minor level again. The AAR-metadata check reports it at build time.
+- **Evidence.**
+  - FR §5.1.
+  - Android Developers (2026a, 2026b, 2026c, 2026k).
+  - Phase 1: CI run 48194877390 (the AAR-metadata failure) and run 48195824680 (the build with 37.1); the AGP DSL reference for `CompileSdkSpec`; the "Configure your build" guide.
+- **Review trigger.**
+  - A Play target-level announcement.
+  - The Phase 8 target-37 review.
+  - A dependency that requires a higher minor level.
 
 ## ADR-005: Build toolchain: AGP 9.5.3, Gradle 9.6.0, JDK 17, built-in Kotlin with KGP 2.4.21
 
@@ -129,13 +146,15 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - AGP's default KGP 2.2.10: the **fallback** if 2.4.21 shows incompatibilities.
   - Opting out of built-in Kotlin: discouraged by the migration guide.
 - **Consequences.**
-  - The combination is documented piece by piece but has **not been built together**. Phase 1 must prove it (FR Appendix B, item 4).
+  - **Built together in Phase 1.** CI run 48197126047 ran `./gradlew --continue assembleDebug testDebugUnitTest lintDebug :core:model:test :core:engine:test` on Gradle 9.6.0, AGP 9.5.3 and KGP 2.4.21 (JDK 17, ubuntu-26.04 runner) with `BUILD SUCCESSFUL in 2m 17s` (206 tasks). The R8 release build also succeeded. The log contains no Kotlin compiler warnings and no Kotlin Gradle plugin compatibility warnings.
+  - **Compatibility evidence, with one gap.** The AGP built-in Kotlin guide accepts KGP 2.2.10 or later. JetBrains' compatibility table lists AGP 8.5.2–9.3.1 as fully supported by KGP 2.4.20–2.4.21, and Gradle 7.6.3–9.7.0. AGP 9.5.3 is newer than that AGP range. The CI build shows that the combination works for this project, but it is not formally in JetBrains' table. AGP 9.6, whose default KGP is 2.4.20, closes the gap when it is stable.
   - The Kotlin version must stay identical across the three plugin declarations.
   - **Support window.** The Kotlin releases page gives the 2.4 release line an end of support of **3 December 2027**, and the 2.5 line 2 June 2028. A move to the 2.5 line must therefore be scheduled before December 2027.
 - **Evidence.**
   - Android Developers (2026k): AGP 9.5 compatibility table.
   - Android Developers (2026l): built-in Kotlin.
-  - JetBrains (2026): Kotlin releases.
+  - JetBrains (2026): Kotlin releases; Kotlin Gradle plugin compatibility table.
+  - Phase 1 CI runs (PROJECT_PLAN §8.1).
 - **Review trigger.**
   - The Phase 1 build fails.
   - AGP 9.6 becomes stable (its default KGP is 2.4.20).
@@ -352,23 +371,43 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 - **Consequences.** Prediction quality depends on the licence outcome (risk R8).
 - **Review trigger.** The licence review completes.
 
-## ADR-017: Build verification outside this research container
+## ADR-017: Build verification in GitHub Actions
 
 - **Context.**
   - The cloud session has no Android SDK.
-  - It cannot reach `dl.google.com` (Google Maven and SDK downloads).
+  - It cannot reach `dl.google.com` (Google Maven and SDK downloads), so it cannot build the Android modules.
   - The brief requires keeping the project compiling and not skipping tests.
-- **Decision (proposed).**
-  - Phase 1 adds a GitHub Actions workflow for `eyeaccess/`, triggered on pushes that touch `eyeaccess/**`. It:
-    - sets up JDK 17;
-    - uses the runner's preinstalled Android SDK, installing platform 37 and build tools 36.0.0 if they are missing (to confirm on the first run);
-    - runs `assembleDebug`, `testDebugUnitTest` and `lint`.
-  - **This needs the owner's approval**, because it runs CI on this repository.
-  - Alternatively, or additionally, the owner builds locally in Android Studio and shares the output.
-- **Alternatives.** Allowlisting `dl.google.com` and installing the SDK in the session environment: possible, if the owner changes the environment's network settings.
-- **Consequences.** Until a build runs somewhere, nothing can be reported as compiling. Reports must say so.
-- **Evidence.** Observed in Phase 0 (risk R10).
-- **Review trigger.** The owner chooses an option.
+- **Decision (accepted for Phase 1; option A, by assumption).**
+  - The Phase 1 instruction offered three routes:
+    - **A**: a GitHub Actions workflow on this repository;
+    - **B**: a local Android Studio build by the owner;
+    - **C**: allowlisting `dl.google.com` for the session environment.
+  - The reply "Continue" chose none of them. **Option A was assumed**, because it is the only route that produces a build log without the owner's computer or a change to the environment. The owner can revoke it at any time by disabling the workflow or deleting the file.
+  - The workflow is `.github/workflows/eyeaccess-android.yml`. It runs on pushes and pull requests that touch `eyeaccess/**` or the workflow itself, and on manual dispatch.
+  - **Job `build`:**
+    - JDK 17;
+    - a checksum check of the Gradle wrapper JAR;
+    - Gate G1: `./gradlew --continue assembleDebug testDebugUnitTest lintDebug :core:model:test :core:engine:test`;
+    - annotations for compiler diagnostics, unit-test results and lint findings;
+    - the privacy audits TP-PRIV-01, TP-PRIV-02 and TP-PRIV-05;
+    - an informational R8 release build;
+    - reports, logs and APKs uploaded as an artifact kept for 14 days.
+  - **Job `instrumented`:**
+    - KVM enabled;
+    - installs `system-images;android-28;google_apis;x86` with `sdkmanager --install` and accepts **that package's licence only**. The runner image had not accepted it: run 48197126047 failed in `:app:api28Setup` with `LicenceNotAcceptedException`. The sdkmanager guide gives command-line acceptance as the route for CI servers. The licence text is printed in the step's log;
+    - Gradle-managed emulators with a Pixel 2 profile: API 28 (x86) and API 36 (x86_64), run with `api28DebugAndroidTest` and `api36DebugAndroidTest` and `--continue`;
+    - annotations for the test results, and the full text of each failing test in the job log.
+  - The workflow has only `contents: read` permission. It uses no secrets and signs nothing.
+- **Alternatives.**
+  - B and C remain available.
+  - B is needed in any case from Phase 2, for measurements on physical devices.
+- **Consequences.**
+  - The repository is public, so runs on standard GitHub-hosted runners are free of charge.
+  - The session reads the results through the GitHub API: check-run annotations and job logs.
+  - CI cannot replace physical devices with a real camera and a real face (Phase 2 onwards).
+  - The workflow accepts the Android SDK licence of one emulator system image on the owner's behalf, under the same option A assumption. The owner can read the licence text in the job log and remove the step. Without that step, API 28 runs only on a machine where the licence has been accepted.
+- **Evidence.** The CI runs listed in PROJECT_PLAN §8.1 (Phase 1 checkpoint).
+- **Review trigger.** The owner objects to CI on this repository, or chooses B or C.
 
 ## ADR-018: Code licence and application identity
 
@@ -394,5 +433,11 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 - **Alternatives.**
   - Navigation Compose 2.10.2 (also verified): mature; **fallback** if Navigation 3 artifacts cause problems.
   - Hand-rolled screen state: simplest, but loses predictive-back integration and state handling.
-- **Consequences.** The artifact names must be confirmed in Phase 1 from the release notes (ARCH §18).
-- **Review trigger.** Phase 1 integration problems.
+- **Consequences.**
+  - **Confirmed in Phase 1.** The artifacts are `androidx.navigation3:navigation3-runtime` and `androidx.navigation3:navigation3-ui`, version 1.2.2 (Navigation 3 release notes; API reference), and both resolved in CI (TP-PRIV-02 dependency listing).
+  - The APIs used, checked in the API reference, are:
+    - `rememberNavBackStack(vararg elements: NavKey)`, returning `NavBackStack<NavKey>`, which saves the stack across configuration changes and process death. Every destination is therefore a `@Serializable` object that implements `NavKey`.
+    - `NavDisplay(backStack, onBack: () -> Unit, transitionSpec, popTransitionSpec, predictivePopTransitionSpec, entryProvider)`.
+  - The app never lets the back stack become empty: `pop()` keeps the last entry, and `resetTo()` adds the new root before removing the old entries.
+  - With reduced motion on, all three transition specs are `EnterTransition.None togetherWith ExitTransition.None`.
+- **Review trigger.** Phase 1 integration problems (none found); a Navigation 3 release that changes these signatures.

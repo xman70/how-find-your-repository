@@ -1,7 +1,7 @@
 # EyeAccess: Architecture
 
-**Status:** Phase 0 baseline (proposed). No application code exists yet.
-**Date:** 8 December 2026
+**Status:** Phase 1 implemented (the foundation modules; see §3.3). The sections on later phases remain the plan.
+**Date:** 8 December 2026; Phase 1 update 9 December 2026
 **Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Decisions](DECISIONS.md) · [Project plan](PROJECT_PLAN.md) · [Test plan](TEST_PLAN.md)
 **Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).
 
@@ -107,7 +107,7 @@ A module is added **in the phase that first needs it** (ADR-014), so the project
 | Module | Type | Added in | Responsibility | May depend on |
 |---|---|---|---|---|
 | `:app` | Android application | 1 | Single activity. Compose host and navigation. Manual DI container (`AppContainer`). Onboarding and home screen. Manifest: permissions, hardening. Wires ports to implementations. | All modules |
-| `:core:model` | Kotlin/JVM | 1 | Value types (`GazeSample`, `FaceObservation`, `GazeFeatures`, `Settings`, `CalibrationProfile`, `Bookmark`, …). **Ports** (interfaces): `EyeTracker`, `SettingsRepository`, `CalibrationRepository`, `BookmarkRepository`, `TextEntryRequester`. | kotlinx-coroutines-core, kotlinx-serialization-core |
+| `:core:model` | Kotlin/JVM | 1 | Value types (`GazeSample`, `FaceObservation`, `GazeFeatures`, `Settings`, `CalibrationProfile`, `Bookmark`, …). **Ports** (interfaces): `EyeTracker`, `SettingsRepository`, `CalibrationRepository`, `BookmarkRepository`, `TextEntryRequester`. | kotlinx-coroutines-core (`Flow` in port signatures). No serialization: stored documents live in `:core:data`. |
 | `:core:engine` | Kotlin/JVM | 1 (dwell, target resolution, pause); 2 (filtering); 3 (features, estimators, calibration, fixation detection) | Pure algorithms: feature extraction, `GazeEstimator` implementations, One Euro filter, I-DT fixation detection, calibration fitting and validation metrics, dwell state machine, target resolution, pause control, scanning controller (Phase 6), pursuit matcher (Phase 6) | `:core:model` only |
 | `:core:data` | Android library | 1 | DataStore-backed repositories; schema migrations; delete-all-data | `:core:model`, DataStore, kotlinx-serialization-json |
 | `:core:ui` | Android library | 1 | Design system (high-contrast theme, large type). Gaze-aware components: `DwellButton`, progress ring, gaze cursor, pause/resume target. `InteractionHost`, which binds the engine to Compose layout. Accuracy-adaptive layout helpers. | `:core:model`, `:core:engine`, Compose |
@@ -120,7 +120,11 @@ A module is added **in the phase that first needs it** (ADR-014), so the project
 
 ### 3.2 Dependency rules
 
-These rules are checked in code review. A dependency audit test (TEST_PLAN TP-PRIV-02) enforces R-6.
+These rules are checked in code review and, where a script can check them, in CI:
+
+- the dependency audit (TEST_PLAN TP-PRIV-02) enforces R-6;
+- the source audit (TP-PRIV-05) rejects logging, printing, network, WebView, JavaScript-bridge and image-encoding calls in production code. From Phase 2 and Phase 5 it will allow camera and WebView code only in the modules that rules R-1 and R-2 name;
+- the module types enforce R-3: `:core:model` and `:core:engine` use the Kotlin/JVM plugin, so the Android SDK is not on their classpath. R-4 is checked in review; Phase 1 has only one feature module.
 
 - **R-1.** Only `:core:tracking` may depend on CameraX or MediaPipe, or handle image data.
 - **R-2.** Only `:feature:browser` may use `WebView`. The `INTERNET` permission is added in Phase 5, when the browser arrives.
@@ -160,6 +164,23 @@ flowchart TD
   ui --> mo
   fs & fc & fk & fb --> mo
 ```
+
+### 3.3 Phase 1 as built
+
+| Module | Main types | Depends on |
+|---|---|---|
+| `:core:model` (JVM) | `GazeSample`, `TrackingState`, `InputKind`, `ScreenPoint`, `Bounds`, `AppSettings`, `TargetScale`, `DwellTimeLimits`; ports `SettingsRepository` and `DataEraser` | kotlinx-coroutines-core |
+| `:core:engine` (JVM) | `DwellStateMachine`, `DwellConfig`, `TargetResolver`, `ResolverConfig`, `PauseController`, `InteractionEngine`, `InteractionFrame`; target types `GazeTarget`, `TargetId`, `TargetRole` | `:core:model` |
+| `:core:data` | `DataStoreSettingsRepository`, `SettingsDocument` (the stored JSON document, schema version 1), `SettingsSerializer`, `SettingsCodec`, `LocalDataEraser` | `:core:model`, DataStore 1.3.0, kotlinx-serialization-json 1.9.0 |
+| `:core:ui` | `EyeAccessTheme` and the target-scale and reduced-motion locals; `InteractionHost`, `InteractionHostState`, `GazeInteractionController`, `GazeTargetRegistry`, `Modifier.gazeTarget`, `Modifier.dwellProgressOutline`; `DwellButton`, `DwellToggle`, `DwellOption`, `EyeAccessScreen`, `NoticeCard`, `TrackingUnavailableNotice` | `:core:model`, `:core:engine`, Compose BOM 2026.12.00 |
+| `:feature:settings` | `SettingsScreen` (dwell time, target size, high contrast, reduced motion, delete all data), `PrivacyScreen` | `:core:model`, `:core:ui` |
+| `:app` | `EyeAccessApplication`, `AppContainer` (manual DI), `MainActivity`, `EyeAccessApp`, `AppNavigation` and the routes; onboarding, home and about screens | all of the above; Navigation 3 1.2.2; Activity Compose 1.13.0; Lifecycle 2.11.1 |
+
+**Differences from the Phase 0 plan, and why:**
+
+- **Target and dwell types live in `:core:engine`, not `:core:model`.** Only the engine and the UI binding use them, and `:core:model` stays limited to data that crosses module boundaries.
+- **Serialization lives in `:core:data`.** `AppSettings` in `:core:model` carries no serialization annotations. `:core:data` maps it to `SettingsDocument`, so the stored format can change without touching the model.
+- **No gaze source exists.** `AppContainer.gazeSamples` is a `StateFlow` that never emits in Phase 1. Gaze selection is therefore inactive, and the home screen says so. There is no simulated tracking.
 
 ---
 
@@ -579,6 +600,33 @@ The action is a script-side `click()` or `focus()` on the token, or a synthetic 
 - A reduced-motion option.
 - Clear, unambiguous tracking-state indicators.
 
+**As built in Phase 1 (`:core:ui`):**
+
+- **Four colour schemes:** high contrast (the default) and standard, each in light and dark. The dark variants follow the system setting.
+- **Contrast.** The ratios below were computed with the WCAG 2.x relative-luminance formula from the colour values in `Theme.kt`. WCAG 2.x asks for 4.5:1 for normal text (7:1 at level AAA) and 3:1 for the parts of controls that identify them (success criterion 1.4.11).
+
+  | Pair | Use | HC light | Standard light | HC dark | Standard dark |
+  |---|---|---:|---:|---:|---:|
+  | `onPrimary` on `primary` | Label of a filled button | 13.0:1 | 6.8:1 | 16.1:1 | 7.7:1 |
+  | `onSurface` on `surface` | Body text | 21.0:1 | 16.4:1 | 21.0:1 | 14.4:1 |
+  | `onPrimaryContainer` on `primaryContainer` | Text of a selected option or an "on" switch row | 13.3:1 | 13.3:1 | 13.1:1 | 7.2:1 |
+  | `onSurfaceVariant` on `surfaceVariant` | Secondary text | 16.2:1 | 7.2:1 | 15.2:1 | 5.5:1 |
+  | `outline` on `surface` | Control borders (non-text) | 21.0:1 | 4.3:1 | 21.0:1 | 7.4:1 |
+  | `primary` on `surface` | Dwell progress line on an outlined button (non-text) | 13.0:1 | 6.6:1 | 16.1:1 | 10.9:1 |
+  | `primary` on `primaryContainer` | Dwell progress line on a selected row (non-text) | 10.1:1 | 5.3:1 | 10.0:1 | 5.5:1 |
+  | `outline` on `primaryContainer` | Border of a selected row (non-text) | 16.3:1 | 3.5:1 | 13.1:1 | 3.7:1 |
+
+  The fill of a selected row alone is not enough to show its state: against the surface it reaches only 1.2:1 to 2.0:1. The state is therefore also shown by:
+  - the radio button or switch;
+  - a border twice as thick;
+  - bold text (options) or the visible words "On" and "Off" (switches).
+
+  Computed ratios are not a substitute for checking with users and on real screens (Phase 6).
+- **Size.** The base target height is 64 dp, multiplied by the target-scale setting: 1.0, 1.25 (the default) or 1.5. All text sizes are in sp, so the system font scale applies on top.
+- **Controls.** `DwellButton` (a Material `Button` or `OutlinedButton`), `DwellToggle` (`toggleable` with the switch role) and `DwellOption` (`selectable` with the radio-button role). TalkBack, Switch Access and Voice Access therefore see ordinary controls. Dwell progress is drawn as a line that runs around the inside of the control's outline; it is drawn only while a gaze source is active.
+- **Back.** Every secondary screen has a large on-screen Back target, in addition to the system back gesture.
+- **Scrolling (open design issue for Phase 3).** Each screen scrolls as a whole, including its Back target and heading, and keeps its scroll position when the user returns to it. In CI run 48197126047 the Settings heading existed but was not on screen after a return from Privacy. This is consistent with a restored scroll position on a screen taller than the 411 × 731 dp Pixel 2 test screen at the default target scale. Touch, TalkBack and Switch Access users can scroll today. A gaze user cannot yet, so Phase 3 must add gaze-operable scrolling for app screens and keep Back reachable. One option is a fixed header, but it would take a large share of a phone screen in landscape. The choice is recorded in PROJECT_PLAN Phase 3.
+
 **Alternative modes:**
 
 - **Scanning mode (Phase 6).** `ScanningController` (pure) cycles focus over the registered targets in row and column groups. The select signal comes from the camera: a dwell on a large "select" zone or, experimentally, a facial gesture from blendshapes. Android Camera Switches cannot run at the same time as EyeAccess, because both need the camera (feasibility report §4.4). EyeAccess therefore provides its own camera-based scanning.
@@ -613,11 +661,12 @@ The action is a script-side `click()` or `focus()` on the token, or a synthetic 
   - A small logging facade accepts only constant message keys and numbers.
   - Free text, URLs and typed characters cannot be logged.
   - Release builds strip debug logging.
-- **Manifest:**
+- **Manifest** (as built in Phase 1, and checked in CI by TP-PRIV-01):
   - `android:allowBackup="false"`.
-  - Data-extraction rules to exclude device-to-device transfer (**to verify** for targetSdk 31+).
-  - Only the launcher activity is exported.
-  - No storage, location, microphone or contacts permissions.
+  - **Data-extraction rules** (`res/xml/data_extraction_rules.xml`) exclude every domain from both `cloud-backup` and `device-transfer`. This is needed because, for apps that target Android 12 or higher, `allowBackup="false"` turns off cloud backup but **not** device-to-device transfer, and a missing section leaves that mode fully enabled (verified in the Auto Backup guide). `fullBackupContent` excludes everything for Android 11 and lower.
+  - **Cross-platform transfer (Android 16 QPR2 and later; open item).** A `<cross-platform-transfer platform="ios">` section must name the counterpart iOS app (`bundleId`, `teamId`). EyeAccess has no iOS app, so it declares none. The guide says that a backup mode with no rules is fully enabled. Whether that applies to cross-platform transfer when no counterpart app is declared is **not stated**. It is to be tested on an Android 16 QPR2 device before bookmarks are stored (Phase 5; TEST_PLAN TP-PRIV-07).
+  - Exported components: the launcher activity, plus `androidx.profileinstaller.ProfileInstallReceiver`, which a library adds. That receiver is protected by `android.permission.DUMP`, which third-party apps cannot hold (TP-PRIV-01 justification).
+  - The only permission is `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, declared by AndroidX Core at signature level. There are no runtime, network or special permissions in Phase 1, and no storage, location, microphone or contacts permissions in any phase.
   - Cleartext traffic disabled.
 - **`FLAG_SECURE`** during password entry (§10).
 - **Delete all data:** clears DataStore files, WebView cookies, cache and web storage, then restarts onboarding.
@@ -655,6 +704,14 @@ The action is a script-side `click()` or `focus()` on the token, or a synthetic 
 - There are no relational queries.
 - There is no persisted history (ADR-012).
 
+**As built in Phase 1 (settings only):**
+
+- One DataStore file, `settings.json`, in the app's private DataStore directory. It is created through `DataStoreFactory` with `SettingsSerializer`.
+- `SettingsDocument` holds exactly seven fields, including `"schemaVersion": 1`. Unknown keys are ignored; out-of-range values are clamped.
+- A damaged file is replaced with defaults by a `ReplaceFileCorruptionHandler`. The defaults carry `settingsWereReset = true`, so the home screen tells the user, who acknowledges the notice.
+- The corruption exception's message contains no file content (unit-tested).
+- **Delete all data** (`LocalDataEraser`) restores the default settings and returns to onboarding. Later phases add calibration, bookmarks and WebView data to the same eraser.
+
 ---
 
 ## 15. Failure handling and degraded modes
@@ -681,19 +738,24 @@ The action is a script-side `click()` or `focus()` on the token, or a synthetic 
 
 | Item | Setting |
 |---|---|
-| Gradle wrapper | 9.6.0 |
+| Gradle wrapper | 9.6.0, with `distributionSha256Sum` pinned, so the wrapper rejects a modified distribution. The wrapper JAR was generated with Gradle 8.14.3, the only Gradle in the research container. Its SHA-256 equals the published checksum for that version, and CI checks it before every build. Regenerating it with `./gradlew wrapper` on 9.6.0 is optional housekeeping. It needs a machine that can download Gradle, such as a local Android Studio build, and the CI checksum must then be updated in the same change. |
 | Android Gradle Plugin | 9.5.3 |
 | JDK | 17 |
 | Kotlin | Built-in Kotlin (no `org.jetbrains.kotlin.android` plugin). KGP pinned to **2.4.21** by declaring `org.jetbrains.kotlin.jvm`, `org.jetbrains.kotlin.plugin.compose` and `org.jetbrains.kotlin.plugin.serialization` at 2.4.21 (with `apply false`) in the top-level `plugins {}` block. The built-in Kotlin guide states that Gradle then aligns KGP to that version (verified). |
-| JVM target | Android modules: not set separately, because with built-in Kotlin `jvmTarget` defaults to `compileOptions.targetCompatibility` (verified). JVM modules (`:core:model`, `:core:engine`): the Kotlin JVM plugin is not covered by that default, so they set a JDK 17 toolchain explicitly. |
-| SDK levels | compileSdk 37, targetSdk 36, minSdk 28 |
+| JVM target | Android modules: `compileOptions` source and target compatibility 17; with built-in Kotlin, `jvmTarget` follows `targetCompatibility` (verified). JVM modules (`:core:model`, `:core:engine`): `java { sourceCompatibility/targetCompatibility = 17 }` and `kotlin { compilerOptions { jvmTarget = JVM_17 } }`. **No Gradle toolchains**, so the build needs no JDK download: it runs on the JDK 17 that starts Gradle. |
+| SDK levels | compileSdk **37.1** (`compileSdk { version = release(37) { minorApiLevel = 1 } }`, required by Compose 1.13; ADR-004), targetSdk 36, minSdk 28 |
 | Annotation processing | None: no kapt, no KSP in the MVP |
+| Source folders | `src/main/kotlin` in the JVM modules; `src/main/java` (holding Kotlin files) in the Android modules, the AGP default |
+| Lint | `abortOnError = true`; `:app` uses `checkDependencies = true`, so its lint run covers the library modules. The JVM modules apply the standalone `com.android.lint` plugin so that lint analyses them too (added after the Phase 1 CI log showed lint skipping them). |
+| Gradle properties | `org.gradle.jvmargs=-Xmx4g`, parallel builds, official Kotlin code style. No configuration cache yet. |
+| Instrumented tests | Gradle-managed devices `api28` and `api36` in `:app` and `:core:ui`: a Pixel 2 hardware profile with Google APIs images. Set with `sdkVersion`, because `apiLevel` is deprecated in the AGP DSL reference, and with an explicit `testedAbi`: `x86` for API 28 and `x86_64` for API 36. AGP 10 changes the default tested ABI to `arm64-v8a`. On an x86_64 host the API 28 device uses the 32-bit image, because `require64Bit` defaults to false. The Compose tests use the v2 test rules (`androidx.compose.ui.test.junit4.v2`), which run composition on a `StandardTestDispatcher`. The v1 rules are deprecated. |
 
 **Packaging:**
 
 - ABIs: `arm64-v8a` for devices and `x86_64` for emulators. Whether to include `armeabi-v7a` depends on which ABIs the MediaPipe AAR ships (**to verify** in Phase 2).
+  - The API 28 test emulator runs a 32-bit `x86` image. If MediaPipe ships no `x86` library, that emulator must switch to a 64-bit image (`require64Bit = true`) in Phase 2. That image's availability, and whether its licence needs accepting in CI, are **to verify** then.
 - R8 shrinking in release builds. MediaPipe consumer keep rules are **to verify**.
-- **16 KB alignment check** on every release build (Phase 2 gate; ADR-006).
+- **16 KB alignment check** on every release build (Phase 2 gate; ADR-006). The Phase 1 APK already contains two native libraries from AndroidX, `libandroidx.graphics.path.so` (Compose graphics) and `libdatastore_shared_counter.so` (DataStore). The check covers them as well as MediaPipe's. The CI log notes that AGP packages them unstripped, because no NDK is installed; this affects size only.
 
 **Folder structure:**
 
@@ -709,6 +771,10 @@ eyeaccess/
 ├── settings.gradle.kts            (Phase 1)
 ├── build.gradle.kts               (Phase 1)
 ├── gradle.properties              (Phase 1)
+├── gradlew, gradlew.bat           (Phase 1)
+├── config/                        (Phase 1: manifest-audit.json, dependency-denylist.txt)
+├── scripts/                       (Phase 1: audit_manifest.py, audit_dependencies.py,
+│                                   audit_sources.py, annotate_results.py)
 ├── gradle/
 │   ├── libs.versions.toml         (Phase 1)
 │   └── wrapper/                   (Phase 1)
@@ -726,6 +792,8 @@ eyeaccess/
     └── browser/                   (Phase 5)
 ```
 
+**Continuous integration (ADR-017).** `.github/workflows/eyeaccess-android.yml`, at the repository root, builds `eyeaccess/` on every push that touches it. The build job runs the Gate G1 command with `--continue`, turns compiler diagnostics, test results and lint findings into GitHub annotations, runs the privacy audits and an informational R8 release build, and uploads the reports. The instrumented job runs the Compose and navigation tests on Gradle-managed API 28 and API 36 emulators, with `--continue`, so that one module's failures do not hide another's results. Before that, it installs the API 28 system image and accepts that package's SDK licence, which the runner image had not accepted (ADR-017). It writes the full text of every failing test to the job log, because the session cannot download artifacts.
+
 **Code identity:**
 
 - Kotlin packages use the root `eyeaccess.*`, for example `eyeaccess.core.engine.interaction`.
@@ -737,35 +805,36 @@ eyeaccess/
 
 **Status labels:**
 
-- **verified**: the version was read in the official AndroidX versions table, the release notes or the Kotlin releases page in December 2026.
-- **sample**: the version appears in the official MediaPipe Face Landmarker sample (May 2026); the newest version is confirmed in Phase 1.
-- **pin in P1**: the version is not yet verified and is chosen in Phase 1 from Maven metadata.
+- **verified**: the version was read in an official source in December 2026: the AndroidX versions table, release notes, the Kotlin documentation, or an official guide or sample. The source is named in the row.
+- **resolved**: the coordinate resolved from Google Maven or Maven Central and was built in CI (Phase 1 runs; TP-PRIV-02 lists 115 runtime modules from 34 groups, none denied).
+- **pin in Pn**: to be chosen in phase n from official sources.
 
-No artifact has yet been resolved from a Maven repository, because Google Maven was unreachable from the research environment. Phase 1 must confirm that every coordinate resolves.
+Lint's `NewerVersionAvailable` warnings are recorded in the notes column. A newer version is adopted only after its compatibility with the rest of the toolchain is verified.
 
-| Dependency | Version | Used by | Phase | Status |
+| Dependency | Version | Used by | Phase | Status and notes |
 |---|---|---|---|---|
-| Android Gradle Plugin | 9.5.3 | build | 1 | verified (9.5.0 release notes; 9.5.3 patch listed) |
-| Gradle | 9.6.0 | build | 1 | verified (AGP 9.5 minimum and default) |
-| Kotlin Gradle plugin (`kotlin.jvm`, `plugin.compose`, `plugin.serialization`) | 2.4.21 | build | 1 | verified (Kotlin releases page) |
-| `androidx.compose:compose-bom` | 2026.12.00 (UI 1.13.1, Material3 1.5.0) | `:app`, `:core:ui`, features | 1 | verified |
-| `androidx.activity:activity-compose` | 1.13.0 | `:app` | 1 | verified |
-| `androidx.core:core-ktx` | 1.19.1 | Android modules | 1 | verified |
-| `androidx.lifecycle:lifecycle-runtime-compose`, `-viewmodel-compose` | 2.11.1 | `:app`, features | 1 | verified |
-| `androidx.navigation3:navigation3-runtime`, `navigation3-ui` | 1.2.2 | `:app` | 1 | version verified; artifact names **pin in P1** (ADR-019) |
-| `androidx.datastore:datastore` | 1.3.0 | `:core:data` | 1 | verified |
-| `org.jetbrains.kotlinx:kotlinx-serialization-json` / `-core` | n/a | `:core:data`, `:core:model` | 1 | **pin in P1** |
-| `org.jetbrains.kotlinx:kotlinx-coroutines-core` / `-android` | 1.11.0 | `:core:model`, `:core:tracking` | 1–2 | **sample** |
+| Android Gradle Plugin | 9.5.3 | build | 1 | verified (9.5.0 release notes; 9.5.3 patch listed); resolved |
+| Gradle | 9.6.0 | build | 1 | verified (AGP 9.5 minimum and default); used in CI. Lint reports 9.9.3 as available; KGP 2.4.21 is documented up to Gradle 9.7.0, so it stays at 9.6.0 (ADR-005). |
+| Kotlin Gradle plugin (`kotlin.jvm`, `plugin.compose`, `plugin.serialization`) | 2.4.21 | build | 1 | verified (Kotlin releases page); resolved. Lint reports 2.5.0; deliberately not adopted yet (ADR-005). |
+| `com.android.lint` (standalone lint) | AGP version | `:core:model`, `:core:engine` | 1 | named by AGP's own build output; resolved in the Phase 1 closing CI run |
+| `androidx.compose:compose-bom` | 2026.12.00 (UI 1.13.1, Material3 1.5.0) | `:app`, `:core:ui`, features | 1 | verified (BOM mapping); resolved. Requires compileSdk 37.1 (ADR-004). |
+| `androidx.activity:activity-compose` | 1.13.0 | `:app` | 1 | verified; resolved |
+| `androidx.core:core` | 1.19.0 (transitive) | all Android modules | 1 | resolved; not declared directly. It adds a signature-level permission to the merged manifest (TP-PRIV-01). `core-ktx` 1.19.1 is verified but not needed yet. |
+| `androidx.lifecycle:lifecycle-runtime-compose` | 2.11.1 | `:app` | 1 | verified; resolved. `-viewmodel-compose` is not used in Phase 1. |
+| `androidx.navigation3:navigation3-runtime`, `navigation3-ui` | 1.2.2 | `:app` | 1 | verified (release notes and API reference); resolved (ADR-019) |
+| `androidx.datastore:datastore` | 1.3.0 | `:core:data` | 1 | verified; resolved |
+| `org.jetbrains.kotlinx:kotlinx-serialization-json` | 1.9.0 | `:core:data` | 1 | verified (the version in Google's DataStore guide, "JSON serialization" setup); resolved. Lint reports 1.13.0, the version that the Kotlin serialization guide pairs with Kotlin 2.5.0. Its compatibility with Kotlin 2.4.21 could not be checked, because the kotlinx.serialization release notes on GitHub were not reachable. The upgrade is therefore tied to the Kotlin 2.5 move (ADR-005). |
+| `org.jetbrains.kotlinx:kotlinx-coroutines-core` | 1.11.0 | `:core:model` and, transitively, all modules | 1 | verified (Kotlin coroutines guide); resolved. `-android` is added in Phase 2 with `:core:tracking`. |
 | `androidx.camera:camera-core`, `-camera2`, `-lifecycle` | 1.7.0 | `:core:tracking` | 2 | verified |
 | `com.google.mediapipe:tasks-vision` | 1.3.0 | `:core:tracking` | 2 | verified (official sample; minSdk 28 in its manifest). 16 KB alignment **to verify** (Phase 2 gate). |
 | Face Landmarker model asset (`face_landmarker.task`) | Pinned file and checksum | `:core:tracking` | 2 | **to verify**: official download location, licence notice and checksum |
 | `androidx.webkit:webkit` | 1.18.0 | `:feature:browser` | 5 | verified |
-| `androidx.profileinstaller:profileinstaller` | 1.4.1 | `:app` | 8 | verified |
+| `androidx.profileinstaller:profileinstaller` | 1.4.0 (transitive now); 1.4.1 verified | `:app` | 1 (transitive); 8 (declared) | resolved. Its exported receiver is protected by `android.permission.DUMP` (TP-PRIV-01). |
 | `androidx.benchmark:benchmark-macro-junit4` | 1.5.0 | benchmark module (Phase 2/8) | 2 | verified (group version) |
 | `androidx.test.uiautomator:uiautomator` | 2.4.1 | instrumented tests | 2 | verified |
-| `junit:junit` | 4.13.2 | unit tests | 1 | **sample** |
-| `androidx.test.ext:junit`, `androidx.test:core`, `androidx.test:runner`, `androidx.test.espresso:espresso-core` | 1.3.0, 1.7.0, 1.7.0, 3.7.0 | instrumented tests | 1 | **sample** (the AndroidX table shows the `test` group as multi-version) |
-| `androidx.compose.ui:ui-test-junit4` | From the BOM | UI tests | 1 | verified through the BOM |
+| `junit:junit` | 4.13.2 | unit tests | 1 | verified (the AndroidX Test release notes move to JUnit 4.13.2); resolved |
+| `androidx.test:core`, `androidx.test:runner`, `androidx.test.ext:junit`, `androidx.test.espresso:espresso-core` | 1.7.0, 1.7.0, 1.3.0, 3.7.0 | instrumented tests | 1 | verified (AndroidX Test release notes, "declaring dependencies" section); resolved by the instrumented job |
+| `androidx.compose.ui:ui-test-junit4`, `ui-test-manifest` | From the BOM | instrumented UI tests (`:core:ui`, `:app`) | 1 | verified through the BOM; resolved by the instrumented job. The tests use the v2 rules (`createComposeRule`, `createEmptyComposeRule` in `androidx.compose.ui.test.junit4.v2`), following the Compose "v2 testing APIs" migration guide; `waitUntil`, `isDisplayed`, `printToString` and `isRoot` checked in the API reference |
 
 **Not used, by decision:**
 
@@ -790,16 +859,21 @@ No artifact has yet been resolved from a Maven repository, because Google Maven 
 | Face Landmarker model asset location, licence notice, checksum | Packaging | 2 | Official MediaPipe model page |
 | MediaPipe native-library ABIs and 16 KB alignment for 1.3.0 | Release gate | 2 | APK Analyzer; `zipalign -c -P 16 -v 4`; `check_elf_alignment.sh` |
 | MediaPipe consumer R8 rules | Release build | 2 | Build a release APK and run it |
+| Whether MediaPipe ships an `x86` library; if not, a 64-bit API 28 test image (`require64Bit = true`) and its licence | API 28 emulator tests | 2 | The AAR's `jni/` folders; a CI run |
+| `ManagedVirtualDevice.pageAlignment` values for a 16 KB emulator image | TP-REL-02 runtime check | 2 | AGP DSL reference (the enum's own page) |
 | `WebChromeClient.onPermissionRequest` / `PermissionRequest.deny()` | Deny web permissions | 5 | WebView API reference |
 | Geolocation deny path | Privacy | 5 | WebView API reference |
 | `shouldOverrideUrlLoading` coverage (redirects, sub-frames, POST) | Navigation policy | 5 | API reference and instrumented tests |
 | Whether WebView honours the network-security-config cleartext setting | Cleartext policy | 5 | Documentation and test |
 | Whether `ACCESS_LOCAL_NETWORK` (Android 17) affects WebView | Target 37 | 8 | Android 17 documentation and test |
-| Data-extraction rules for device-to-device transfer (targetSdk 31+) | Backup policy | 1 | Android backup documentation |
-| Permissions that libraries add to the merged manifest (e.g. a signature-level permission from AndroidX Core) | TP-PRIV-01 | 1 | Inspect the merged manifest |
+| Data-extraction rules for device-to-device transfer (targetSdk 31+) | Backup policy | 1 | **Done in Phase 1** (Auto Backup guide): `allowBackup="false"` does not stop device-to-device transfer for targetSdk 31+, and a missing section enables that mode, so both sections exclude every domain (§13.2) |
+| Cross-platform transfer (Android 16 QPR2+) when no `<cross-platform-transfer>` section is declared | Backup policy | 5 | Not stated in the guide. Test on an Android 16 QPR2 or later device before bookmarks are stored (TEST_PLAN TP-PRIV-07) |
+| Permissions that libraries add to the merged manifest (e.g. a signature-level permission from AndroidX Core) | TP-PRIV-01 | 1 | **Done in Phase 1** (merged manifest and merger blame in CI): AndroidX Core 1.19.0 adds `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (signature level), and ProfileInstaller 1.4.0 adds an exported receiver protected by `android.permission.DUMP`. Both are listed and justified in `config/manifest-audit.json`. |
 | Thermal status listener (API 29+) | Thermal adaptation | 2 | API reference |
 | `FLAG_SECURE` behaviour on supported API levels | Password entry | 4–5 | API reference |
-| Navigation 3 artifact coordinates | Navigation | 1 | AndroidX release notes |
+| Navigation 3 artifact coordinates | Navigation | 1 | **Done in Phase 1** (release notes and API reference; resolved in CI; ADR-019) |
+| Minor compileSdk levels (`release(37) { minorApiLevel = 1 }`) | Build | 1 | **Done in Phase 1** (AGP DSL reference `CompileSdkSpec`; ADR-004) |
+| Gradle-managed device DSL (`sdkVersion`, `testedAbi`, `require64Bit`) and the Compose v2 test rules | Instrumented tests | 1 | **Done in Phase 1** (AGP DSL reference `ManagedVirtualDevice`; Compose "v2 testing APIs" guide and API reference) |
 | Play AccessibilityService and Data safety policies (primary text) | Phases 7–8 | 7–8 | Play Console Help, read directly |
 
 ---
