@@ -87,6 +87,7 @@ FOLLOW_GROUPS = ("com.google.mediapipe", "com.google.android.datatransport", "co
 # Version history printed for these artifacts (one line per version: its dependencies).
 HISTORY = ["com.google.mediapipe:tasks-core", "com.google.mediapipe:tasks-vision"]
 TELEMETRY_PACKAGE = b"com/google/android/datatransport/"
+LITERTLM_PACKAGE = b"com/google/ai/edge/litertlm/"
 NETWORK_MARKERS = [b"java/net/", b"javax/net/", b"android/net/", b"okhttp3/", b"com/android/volley/"]
 
 
@@ -258,6 +259,10 @@ def inspect_telemetry(jars: list[str], javap: str) -> None:
             logging_classes = [n for n in classes.namelist()
                                if n.endswith(".class") and ("/logging/" in n or n.endswith("/TaskRunner.class"))]
             log(f"{jar}: {len(users)} classes reference {TELEMETRY_PACKAGE.decode()}")
+            llm_users = [n for n in classes.namelist() if n.endswith(".class") and LITERTLM_PACKAGE in classes.read(n)]
+            log(f"{jar}: {len(llm_users)} classes reference {LITERTLM_PACKAGE.decode()}")
+            for name in llm_users[:60]:
+                log(f"  {name}")
             for name in users[:60]:
                 log(f"  {name}")
             budget = 2400
@@ -296,6 +301,48 @@ def print_history(coordinate: str) -> None:
             continue
         deps = [f"{g}:{a}" for g, a, _v, scope in pom_dependencies(pom) if scope in ("compile", "runtime")]
         log(f"  {artifact} {version}: {', '.join(deps)}")
+
+
+AGP_API_CLASSES = [
+    "com.android.build.api.instrumentation.AsmClassVisitorFactory",
+    "com.android.build.api.instrumentation.InstrumentationParameters",
+    "com.android.build.api.instrumentation.InstrumentationParameters$None",
+    "com.android.build.api.instrumentation.InstrumentationScope",
+    "com.android.build.api.instrumentation.FramesComputationMode",
+    "com.android.build.api.instrumentation.ClassContext",
+    "com.android.build.api.instrumentation.ClassData",
+    "com.android.build.api.instrumentation.InstrumentationContext",
+    "com.android.build.api.variant.Instrumentation",
+    "com.android.build.api.variant.Component",
+    "com.android.build.api.variant.ApplicationAndroidComponentsExtension",
+    "com.android.build.api.variant.AndroidComponentsExtension",
+]
+
+
+def print_agp_api(version: str, javap: str, workdir: str) -> None:
+    pom, pom_url = fetch(maven_path("com.android.tools.build", "gradle-api", version, ".pom"))
+    if pom is None:
+        log(f"::error title=Dependency facts::gradle-api {version} POM not found")
+        return
+    log(f"POM: {pom_url}")
+    for dep in pom_dependencies(pom):
+        log(f"  depends on {dep[0]}:{dep[1]}:{dep[2]} ({dep[3]})")
+    jar, jar_url = fetch(maven_path("com.android.tools.build", "gradle-api", version, ".jar"))
+    if jar is None:
+        log(f"::error title=Dependency facts::gradle-api {version} jar not found")
+        return
+    path = os.path.join(workdir, f"gradle-api-{version}.jar")
+    with open(path, "wb") as handle:
+        handle.write(jar)
+    log(f"jar: {jar_url} ({len(jar)} bytes)")
+    with zipfile.ZipFile(path) as classes:
+        present = {n[:-6].replace("/", ".") for n in classes.namelist() if n.endswith(".class")}
+    for name in AGP_API_CLASSES:
+        if name not in present:
+            log(f"--- {name}: NOT FOUND ---")
+            continue
+        result = subprocess.run([javap, "-public", "-classpath", path, name], capture_output=True, text=True, check=False)
+        log((result.stdout or result.stderr).rstrip())
 
 
 def main() -> int:
@@ -349,6 +396,10 @@ def main() -> int:
 
     group("MediaPipe and the Google data transport library (telemetry inspection)")
     inspect_telemetry(jars, args.javap)
+    end_group()
+
+    group(f"Android Gradle plugin {versions['agp']} instrumentation API (gradle-api)")
+    print_agp_api(versions["agp"], args.javap, args.out)
     end_group()
 
     group("Version history: dependencies of each recent MediaPipe release")
