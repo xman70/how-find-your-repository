@@ -94,6 +94,7 @@
     <string name="calibration_title">Eye control calibration</string>
     <string name="calibration_intro">Sit as you usually do, with your face in good light. A dot appears at nine places in turn: look at its centre until it shrinks away. Then twelve more dots measure how well it worked. This takes about a minute. Nothing from the camera is saved: only the fitted settings and the accuracy numbers.</string>
     <string name="calibration_intro_quick">Quick recalibration: look at five dots in turn. This corrects a small drift without a full calibration. Accuracy is not measured again.</string>
+    <string name="calibration_intro_check">Accuracy check: look at the centre of each of twelve dots in turn until it shrinks away. This measures how well your saved calibration works now. Your calibration is not changed.</string>
     <string name="calibration_start">Start</string>
     <string name="calibration_target_description">Calibration target. Look at the centre of the dot.</string>
     <string name="calibration_working">Working…</string>
@@ -105,6 +106,7 @@
     <string name="calibration_retry">Try again</string>
     <string name="calibration_report_title">Calibration result</string>
     <string name="calibration_report_quick">Quick recalibration. The numbers below are from the last full calibration.</string>
+    <string name="calibration_report_check">Accuracy check. Your calibration was not changed.</string>
     <string name="calibration_report_accuracy">Typical distance from the target</string>
     <string name="calibration_report_precision">Pointer steadiness (RMS)</string>
     <string name="calibration_report_loss">Frames without the face or with eyes closed</string>

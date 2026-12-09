@@ -65,15 +65,28 @@ private sealed interface Stage {
     data object Intro : Stage
     data class Targets(val kind: Kind) : Stage
     data object Working : Stage
-    data class Report(val profile: CalibrationProfile) : Stage
+    data class Report(val profile: CalibrationProfile, val checkOnly: Boolean = false) : Stage
     data class Failed(val message: Int) : Stage
     data object Saved : Stage
 
     enum class Kind { CALIBRATION, VALIDATION, QUICK }
 }
 
+/** What the calibration screen does. */
+enum class CalibrationMode {
+    /** Nine calibration targets, then twelve validation targets; the result can be saved. */
+    FULL,
+
+    /** Five targets fit an output correction on the saved profile; accuracy is not measured. */
+    QUICK,
+
+    /** Twelve validation targets through the saved profile; nothing is changed or saved. */
+    CHECK,
+}
+
 /**
- * Calibration, validation and quick recalibration on the full window (ARCHITECTURE §8).
+ * Calibration, validation, quick recalibration and the accuracy check on the full window
+ * (ARCHITECTURE §8).
  *
  * 1. Calibration: nine targets; frames without a face are not used, and a target with too many
  *    is shown again. The samples are trimmed and the ridge model is fitted by cross-validation.
@@ -86,6 +99,13 @@ private sealed interface Stage {
  * output correction on top of the existing model; its report keeps the last validation and says
  * that accuracy was not measured again.
  *
+ * The accuracy check ([CalibrationMode.CHECK] with an [existing] profile) runs the twelve
+ * validation targets through the saved profile and reports the numbers without changing anything,
+ * for example to measure drift (TP-ACC-05) or to decide whether to recalibrate.
+ *
+ * [QUICK][CalibrationMode.QUICK] and [CHECK][CalibrationMode.CHECK] need a saved profile that
+ * fits the current window; without one the screen runs a full calibration.
+ *
  * Calibration samples exist only in memory during the run: only the fitted parameters and the
  * summary numbers are saved. The camera must be running while this screen is shown; the caller
  * arranges that. Starting needs a touch or switch until a profile exists.
@@ -96,7 +116,7 @@ fun CalibrationScreen(
     repository: CalibrationRepository,
     screen: ScreenGeometry?,
     existing: CalibrationProfile?,
-    quick: Boolean,
+    mode: CalibrationMode,
     appVersion: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -108,12 +128,27 @@ fun CalibrationScreen(
     var baseline by remember { mutableDoubleStateOf(0.0) }
     val scope = rememberCoroutineScope()
     val geometry = screen
-    val canQuick = quick && existing != null && geometry != null && existing.screen.isCompatibleWith(geometry)
+    val profileFits = existing != null && geometry != null && existing.screen.isCompatibleWith(geometry)
+    val effectiveMode = if (profileFits) mode else CalibrationMode.FULL
+    var checking by remember { mutableStateOf(false) }
 
     when (val current = stage) {
-        Stage.Intro -> Intro(canQuick, geometry != null, onBack) {
+        Stage.Intro -> Intro(effectiveMode, geometry != null, onBack) {
             targetIndex = 0
-            stage = Stage.Targets(if (canQuick) Stage.Kind.QUICK else Stage.Kind.CALIBRATION)
+            when (effectiveMode) {
+                CalibrationMode.FULL -> {
+                    checking = false
+                    stage = Stage.Targets(Stage.Kind.CALIBRATION)
+                }
+                CalibrationMode.QUICK -> stage = Stage.Targets(Stage.Kind.QUICK)
+                CalibrationMode.CHECK -> {
+                    val saved = checkNotNull(existing)
+                    model = saved.model
+                    baseline = saved.opennessBaseline
+                    checking = true
+                    stage = Stage.Targets(Stage.Kind.VALIDATION)
+                }
+            }
         }
         is Stage.Targets -> {
             val g = checkNotNull(geometry) { "Targets need a measured window" }
@@ -165,7 +200,7 @@ fun CalibrationScreen(
                         stage = if (summary == null) {
                             Stage.Failed(R.string.calibration_failed_validation)
                         } else {
-                            Stage.Report(CalibrationProfile(g, fitted, baseline, summary, System.currentTimeMillis(), appVersion))
+                            Stage.Report(CalibrationProfile(g, fitted, baseline, summary, System.currentTimeMillis(), appVersion), checkOnly = checking)
                         }
                     }
                     Stage.Kind.QUICK -> {
@@ -200,8 +235,9 @@ fun CalibrationScreen(
         Stage.Working -> Message(R.string.calibration_working, modifier)
         is Stage.Report -> Report(
             profile = current.profile,
+            checkOnly = current.checkOnly,
             onSave = { scope.launch { repository.save(current.profile); stage = Stage.Saved } },
-            onRepeat = { targetIndex = 0; stage = Stage.Targets(Stage.Kind.CALIBRATION) },
+            onRepeat = { targetIndex = 0; checking = false; stage = Stage.Targets(Stage.Kind.CALIBRATION) },
             onBack = onBack,
         )
         is Stage.Failed -> Outcome(stringResource(current.message), onRetry = { stage = Stage.Intro }, onBack = onBack)
@@ -221,9 +257,14 @@ private fun failureMessage(reason: FitFailure?): Int = when (reason) {
 }
 
 @Composable
-private fun Intro(canQuick: Boolean, ready: Boolean, onBack: () -> Unit, onStart: () -> Unit) {
+private fun Intro(mode: CalibrationMode, ready: Boolean, onBack: () -> Unit, onStart: () -> Unit) {
+    val text = when (mode) {
+        CalibrationMode.FULL -> R.string.calibration_intro
+        CalibrationMode.QUICK -> R.string.calibration_intro_quick
+        CalibrationMode.CHECK -> R.string.calibration_intro_check
+    }
     EyeAccessScreen(title = stringResource(R.string.calibration_title), onBack = onBack) {
-        Text(stringResource(if (canQuick) R.string.calibration_intro_quick else R.string.calibration_intro), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(text), style = MaterialTheme.typography.bodyLarge)
         DwellButton(onClick = onStart, gazeId = "calibration.start", enabled = ready, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.calibration_start))
         }
@@ -254,10 +295,14 @@ private fun Message(text: Int, modifier: Modifier) {
 }
 
 @Composable
-private fun Report(profile: CalibrationProfile, onSave: () -> Unit, onRepeat: () -> Unit, onBack: () -> Unit) {
+private fun Report(profile: CalibrationProfile, checkOnly: Boolean, onSave: () -> Unit, onRepeat: () -> Unit, onBack: () -> Unit) {
     val s: ValidationSummary = profile.validation
     EyeAccessScreen(title = stringResource(R.string.calibration_report_title), onBack = onBack) {
-        if (profile.quickRecalibrated) Text(stringResource(R.string.calibration_report_quick), style = MaterialTheme.typography.bodyLarge)
+        if (checkOnly) {
+            Text(stringResource(R.string.calibration_report_check), style = MaterialTheme.typography.bodyLarge)
+        } else if (profile.quickRecalibrated) {
+            Text(stringResource(R.string.calibration_report_quick), style = MaterialTheme.typography.bodyLarge)
+        }
         ReportLine(R.string.calibration_report_accuracy, "%.1f cm".format(Locale.ROOT, s.medianOffsetCm) + (s.medianOffsetDegrees?.let { " (%.1f°)".format(Locale.ROOT, it) } ?: ""))
         ReportLine(R.string.calibration_report_precision, "%.2f cm".format(Locale.ROOT, s.precisionRmsCm))
         ReportLine(R.string.calibration_report_loss, "%.0f %%".format(Locale.ROOT, s.dataLoss * 100))
@@ -265,8 +310,10 @@ private fun Report(profile: CalibrationProfile, onSave: () -> Unit, onRepeat: ()
         ReportLine(R.string.calibration_report_pitch, "%.1f cm".format(Locale.ROOT, s.recommendedPitchCm))
         s.viewingDistanceCm?.let { ReportLine(R.string.calibration_report_distance, "%.0f cm".format(Locale.ROOT, it)) }
         Text(stringResource(R.string.calibration_report_note), style = MaterialTheme.typography.bodyMedium)
-        DwellButton(onClick = onSave, gazeId = "calibration.save", modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.calibration_save))
+        if (!checkOnly) {
+            DwellButton(onClick = onSave, gazeId = "calibration.save", modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.calibration_save))
+            }
         }
         DwellButton(onClick = onRepeat, gazeId = "calibration.repeat", style = DwellButtonStyle.Secondary, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.calibration_repeat))

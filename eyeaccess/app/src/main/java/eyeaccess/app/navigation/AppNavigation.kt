@@ -26,6 +26,7 @@ import eyeaccess.core.model.AppSettings
 import eyeaccess.core.tracking.CameraFaceTracker
 import eyeaccess.core.tracking.TrackingCameraView
 import eyeaccess.core.ui.theme.LocalReducedMotion
+import eyeaccess.feature.calibration.CalibrationMode
 import eyeaccess.feature.calibration.CalibrationScreen
 import eyeaccess.feature.calibration.CameraSetupScreen
 import androidx.compose.runtime.DisposableEffect
@@ -95,7 +96,9 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                         settingsWereReset = currentSettings.settingsWereReset,
                         onAcknowledgeReset = { updateSettings { it.copy(settingsWereReset = false) } },
                         onOpenCameraSetup = { backStack.add(CameraSetupRoute) },
-                        onOpenCalibration = { quick -> backStack.add(CalibrationRoute(quick)) },
+                        onOpenCalibration = { mode ->
+                            backStack.add(CalibrationRoute(quick = mode == CalibrationMode.QUICK, checkOnly = mode == CalibrationMode.CHECK))
+                        },
                         hasCalibration = activeProfile != null,
                         onOpenSelectionTest = { backStack.add(SelectionTestRoute) },
                         onOpenSettings = { backStack.add(SettingsRoute) },
@@ -127,7 +130,11 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                         repository = container.calibrationRepository,
                         screen = screen,
                         existing = activeProfile,
-                        quick = key.quick,
+                        mode = when {
+                            key.checkOnly -> CalibrationMode.CHECK
+                            key.quick -> CalibrationMode.QUICK
+                            else -> CalibrationMode.FULL
+                        },
                         appVersion = BuildConfig.VERSION_NAME,
                         onBack = { backStack.pop() },
                     )

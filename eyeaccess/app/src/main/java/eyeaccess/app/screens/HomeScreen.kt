@@ -1,5 +1,6 @@
 package eyeaccess.app.screens
 
+import eyeaccess.feature.calibration.CalibrationMode
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +23,7 @@ fun HomeScreen(
     settingsWereReset: Boolean,
     onAcknowledgeReset: () -> Unit,
     onOpenCameraSetup: () -> Unit,
-    onOpenCalibration: (quick: Boolean) -> Unit,
+    onOpenCalibration: (CalibrationMode) -> Unit,
     hasCalibration: Boolean,
     onOpenSelectionTest: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -45,12 +46,15 @@ fun HomeScreen(
         DwellButton(onClick = onOpenCameraSetup, gazeId = "home.cameraSetup", modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.home_camera_setup))
         }
-        DwellButton(onClick = { onOpenCalibration(false) }, gazeId = "home.calibrate", modifier = Modifier.fillMaxWidth()) {
+        DwellButton(onClick = { onOpenCalibration(CalibrationMode.FULL) }, gazeId = "home.calibrate", modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.home_calibrate))
         }
         if (hasCalibration) {
-            DwellButton(onClick = { onOpenCalibration(true) }, gazeId = "home.quickCalibrate", modifier = Modifier.fillMaxWidth()) {
+            DwellButton(onClick = { onOpenCalibration(CalibrationMode.QUICK) }, gazeId = "home.quickCalibrate", modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.home_quick_calibrate))
+            }
+            DwellButton(onClick = { onOpenCalibration(CalibrationMode.CHECK) }, gazeId = "home.checkAccuracy", modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.home_check_accuracy))
             }
             DwellButton(onClick = onOpenSelectionTest, gazeId = "home.selectionTest", modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.home_selection_test))

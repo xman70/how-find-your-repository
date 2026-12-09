@@ -24,9 +24,12 @@ data object AboutRoute : NavKey
 @Serializable
 data object CameraSetupRoute : NavKey
 
-/** Calibration (ARCHITECTURE §8); [quick] asks for the five-point recalibration. */
+/**
+ * Calibration (ARCHITECTURE §8). [quick] asks for the five-point recalibration and [checkOnly]
+ * for the accuracy check, which changes nothing.
+ */
 @Serializable
-data class CalibrationRoute(val quick: Boolean = false) : NavKey
+data class CalibrationRoute(val quick: Boolean = false, val checkOnly: Boolean = false) : NavKey
 
 /** The TP-UX-01 selection test for the Phase 3 pilot (docs/PILOT_PROTOCOL.md). */
 @Serializable

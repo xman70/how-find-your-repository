@@ -94,6 +94,7 @@
     <string name="calibration_title">Βαθμονόμηση ελέγχου με το βλέμμα</string>
     <string name="calibration_intro">Καθίστε όπως συνήθως, με το πρόσωπο σε καλό φως. Μια κουκκίδα εμφανίζεται διαδοχικά σε εννέα σημεία: κοιτάξτε το κέντρο της μέχρι να μικρύνει και να χαθεί. Μετά, δώδεκα ακόμη κουκκίδες μετρούν πόσο καλά πέτυχε. Διαρκεί περίπου ένα λεπτό. Τίποτα από την κάμερα δεν αποθηκεύεται: μόνο οι ρυθμίσεις που προέκυψαν και οι αριθμοί ακρίβειας.</string>
     <string name="calibration_intro_quick">Γρήγορη επαναβαθμονόμηση: κοιτάξτε διαδοχικά πέντε κουκκίδες. Διορθώνει μια μικρή απόκλιση χωρίς πλήρη βαθμονόμηση. Η ακρίβεια δεν μετριέται ξανά.</string>
+    <string name="calibration_intro_check">Έλεγχος ακρίβειας: κοιτάξτε διαδοχικά το κέντρο δώδεκα κουκκίδων μέχρι να μικρύνουν και να χαθούν. Μετρά πόσο καλά λειτουργεί τώρα η αποθηκευμένη βαθμονόμηση. Η βαθμονόμηση δεν αλλάζει.</string>
     <string name="calibration_start">Έναρξη</string>
     <string name="calibration_target_description">Στόχος βαθμονόμησης. Κοιτάξτε το κέντρο της κουκκίδας.</string>
     <string name="calibration_working">Επεξεργασία…</string>
@@ -105,6 +106,7 @@
     <string name="calibration_retry">Δοκιμή ξανά</string>
     <string name="calibration_report_title">Αποτέλεσμα βαθμονόμησης</string>
     <string name="calibration_report_quick">Γρήγορη επαναβαθμονόμηση. Οι αριθμοί παρακάτω είναι από την τελευταία πλήρη βαθμονόμηση.</string>
+    <string name="calibration_report_check">Έλεγχος ακρίβειας. Η βαθμονόμηση δεν άλλαξε.</string>
     <string name="calibration_report_accuracy">Τυπική απόσταση από τον στόχο</string>
     <string name="calibration_report_precision">Σταθερότητα δείκτη (RMS)</string>
     <string name="calibration_report_loss">Καρέ χωρίς πρόσωπο ή με κλειστά μάτια</string>
