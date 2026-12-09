@@ -13,6 +13,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Runs [tracker] while this composable is on screen and the app is at least started, and
@@ -20,6 +22,13 @@ import androidx.lifecycle.repeatOnLifecycle
  * background stops the camera and releases the face model (TEST_PLAN TP-INST-05): the
  * session follows [rememberCameraLifecycleOwner], which is bounded by both the screen's
  * lifecycle and the activity's.
+ *
+ * The session runs on [Dispatchers.Main], not on the composition's own dispatcher. It is
+ * real-time work driven by CameraX's threads and the clock, not by drawing frames. In the app
+ * both dispatchers use the main thread. Under the Compose v2 test APIs, however, the
+ * composition's dispatcher is a `StandardTestDispatcher`, which runs queued work only when a
+ * test advances its virtual clock. There the session stopped at its first suspension point and
+ * its cancellation never ran (ARCHITECTURE §3.4).
  *
  * The preview is drawn on screen only. It is never recorded, saved or sent (ADR-006).
  * It is scaled to fit, mirrored ([CameraFaceTracker.PREVIEW_IS_MIRRORED]) and has the analysed
@@ -34,8 +43,10 @@ fun TrackingCameraView(
 ) {
     val lifecycleOwner = rememberCameraLifecycleOwner()
     LaunchedEffect(tracker, lifecycleOwner) {
-        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            tracker.run(lifecycleOwner)
+        withContext(Dispatchers.Main) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                tracker.run(lifecycleOwner)
+            }
         }
     }
     val surfaceRequest by tracker.surfaceRequests.collectAsStateWithLifecycle()

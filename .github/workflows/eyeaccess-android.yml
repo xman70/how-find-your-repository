@@ -238,9 +238,10 @@ jobs:
           find . -path '*androidTest-results*' -name 'logcat-*.txt' -print0 \
             | xargs -0 -r grep -H "EyeAccessTest" | sed 's#^.*/androidTest-results/#| #' | head -400 || true
           # The camera library's and the main thread's own lines during the background-stop test,
-          # to explain a failure there. Emulator logs only: counts, states and stack frames.
+          # to explain a failure there. Emulator logs only: counts and states, without stack frames.
           find . -path '*androidTest-results*' -name 'logcat-eyeaccess.app.CameraSetupTest-step2*.txt' -print0 \
-            | xargs -0 -r grep -h -i -E " [VDIWEF] [^:]*(camera|choreographer)[^:]*: " | sed 's#^#| #' | head -150 || true
+            | xargs -0 -r grep -h -i -E " [VDIWEF] [^:]*(camera|choreographer)[^:]*: " \
+            | grep -v -E ":[[:space:]]+(at |\.\.\. [0-9]+ more)" | sed 's#^#| #' | head -150 || true
 
       - name: Upload instrumented test reports
         if: ${{ !cancelled() }}
@@ -313,9 +314,10 @@ jobs:
           find . -path '*androidTest-results*' -name 'logcat-*.txt' -print0 \
             | xargs -0 -r grep -H "EyeAccessTest" | sed 's#^.*/androidTest-results/#| #' | head -400 || true
           # The camera library's and the main thread's own lines during the background-stop test,
-          # to explain a failure there. Emulator logs only: counts, states and stack frames.
+          # to explain a failure there. Emulator logs only: counts and states, without stack frames.
           find . -path '*androidTest-results*' -name 'logcat-eyeaccess.app.CameraSetupTest-step2*.txt' -print0 \
-            | xargs -0 -r grep -h -i -E " [VDIWEF] [^:]*(camera|choreographer)[^:]*: " | sed 's#^#| #' | head -150 || true
+            | xargs -0 -r grep -h -i -E " [VDIWEF] [^:]*(camera|choreographer)[^:]*: " \
+            | grep -v -E ":[[:space:]]+(at |\.\.\. [0-9]+ more)" | sed 's#^#| #' | head -150 || true
 
       - name: Upload the 16 KB test reports
         if: ${{ !cancelled() }}

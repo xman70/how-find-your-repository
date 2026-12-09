@@ -34,9 +34,10 @@ android {
     }
 }
 
-// The MediaPipe Face Landmarker model (Apache License 2.0), from Google's model storage as
-// linked by the Face Landmarker guide for Android. It is not kept in the repository: the build
-// downloads it and fails unless the SHA-256 matches (ARCHITECTURE §17).
+// The MediaPipe Face Landmarker model (Apache License 2.0), float16 version 1 from Google's
+// public MediaPipe model storage, where it has the same content as the "latest" alias. It is
+// not kept in the repository: the build downloads it and fails unless the SHA-256 matches
+// (ARCHITECTURE §17).
 modelAsset {
     url.set("https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task")
     sha256.set("64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff")
