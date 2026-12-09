@@ -6,13 +6,25 @@ import kotlin.math.abs
 import kotlin.math.atan2
 
 /**
- * Landmark indices of the MediaPipe face mesh that EyeAccess uses.
+ * Landmark indices of the MediaPipe face mesh that EyeAccess uses (ARCHITECTURE §18).
  *
- * The iris rings are the members of `FaceLandmarker.FACE_LANDMARKS_LEFT_IRIS` and
- * `FACE_LANDMARKS_RIGHT_IRIS`; an instrumented test compares them with the library at run time.
- * The eye corners are members of `FACE_LANDMARKS_LEFT_EYE` and `FACE_LANDMARKS_RIGHT_EYE`
- * (checked by the same test). Which corner is outer and whether "left" means the person's
- * left are checked on a device by drawing them (ARCHITECTURE §18).
+ * "Left" and "right" are the person's, as in MediaPipe's `FaceLandmarker.FACE_LANDMARKS_LEFT_EYE`
+ * and the other connection sets. In an upright, unmirrored image the person's left eye is on the
+ * image's right.
+ *
+ * Sources, all MediaPipe v1.3.0:
+ * - The iris rings are the members of `FACE_LANDMARKS_LEFT_IRIS` and `FACE_LANDMARKS_RIGHT_IRIS`.
+ *   `tensors_to_face_landmarks_graph.cc` names 468 and 473 the iris centres and the four points
+ *   after each the right, top, left and bottom edges of that iris.
+ * - The corners and lid points are members of `FACE_LANDMARKS_LEFT_EYE` and
+ *   `FACE_LANDMARKS_RIGHT_EYE`. Which corner is outer, which contour is the upper lid, and which
+ *   side is the person's left come from the canonical face model (`canonical_face_model.obj`):
+ *   the right-eye set lies at x < 0, the outer corners are 4.45 cm from the face's midline and
+ *   the inner ones 1.86 cm, and the upper contour lies above the lower one. The model is
+ *   right-handed with y up and the face looking along +z, so x < 0 is the person's right; the
+ *   pose MediaPipe fits to it is a rotation without reflection (`procrustes_solver.cc`).
+ *
+ * An instrumented test compares the rings and the eye sets with the library at run time.
  */
 object FaceMeshTopology {
     val LEFT_IRIS_RING: List<Int> = listOf(474, 475, 476, 477)
@@ -23,6 +35,13 @@ object FaceMeshTopology {
     const val RIGHT_EYE_INNER_CORNER: Int = 133
     const val LEFT_EYE_INNER_CORNER: Int = 362
     const val LEFT_EYE_OUTER_CORNER: Int = 263
+
+    /**
+     * Pairs of upper-lid and lower-lid points at the same place along the eye (equal x in the
+     * canonical face model), from the outer to the inner part of the eye's middle.
+     */
+    val RIGHT_EYE_LID_PAIRS: List<Pair<Int, Int>> = listOf(160 to 144, 159 to 145, 158 to 153)
+    val LEFT_EYE_LID_PAIRS: List<Pair<Int, Int>> = listOf(387 to 373, 386 to 374, 385 to 380)
 }
 
 /** A rectangle in normalised image coordinates (0..1), in the upright, unmirrored image. */

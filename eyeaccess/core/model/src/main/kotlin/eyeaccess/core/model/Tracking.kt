@@ -17,8 +17,10 @@ const val FACE_LANDMARK_COUNT: Int = 478
  *   the same scale as x (model card).
  * @property blendshapes MediaPipe blendshape category name to score in 0..1, for example
  *   `eyeBlinkLeft`. Empty when the model gave none.
- * @property transformMatrix the 4×4 facial transformation matrix as MediaPipe returns it
- *   (16 values), or null. Its layout is used from Phase 3 and verified there (ARCHITECTURE §18).
+ * @property transformMatrix the 4×4 facial transformation matrix as MediaPipe returns it, or
+ *   null: 16 values in column-major order, so the element in row r and column c is at index
+ *   4c + r. It maps MediaPipe's canonical face model to the face in a metric space measured in
+ *   centimetres, with the camera at the origin looking along −z (ARCHITECTURE §18).
  */
 class FaceObservation(
     val landmarks: FloatArray,
