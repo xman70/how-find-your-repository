@@ -4,7 +4,9 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -30,10 +32,16 @@ import kotlinx.coroutines.launch
  * There are two back routes: the system back gesture or button, handled by [NavDisplay]
  * (with predictive back), and the on-screen Back target of every secondary screen, which
  * gaze users need because they cannot perform the gesture.
+ *
+ * Entry content reads the settings through [rememberUpdatedState], never as a value captured
+ * when the entry was created. An open screen then recomposes when the settings change. In
+ * the Phase 1 emulator tests, an open Settings screen kept showing the dwell time it was
+ * opened with after Longer was pressed.
  */
 @Composable
 fun AppNavigation(settings: AppSettings, container: AppContainer) {
     val backStack = rememberNavBackStack(if (settings.onboardingCompleted) HomeRoute else OnboardingRoute)
+    val currentSettings by rememberUpdatedState(settings)
     val scope = rememberCoroutineScope()
     val reducedMotion = LocalReducedMotion.current
 
@@ -74,7 +82,7 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
 
                 HomeRoute -> NavEntry(key) {
                     HomeScreen(
-                        settingsWereReset = settings.settingsWereReset,
+                        settingsWereReset = currentSettings.settingsWereReset,
                         onAcknowledgeReset = { updateSettings { it.copy(settingsWereReset = false) } },
                         onOpenSettings = { backStack.add(SettingsRoute) },
                         onOpenPrivacy = { backStack.add(PrivacyRoute) },
@@ -84,7 +92,7 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
 
                 SettingsRoute -> NavEntry(key) {
                     SettingsScreen(
-                        settings = settings,
+                        settings = currentSettings,
                         onUpdate = updateSettings,
                         onOpenPrivacy = { backStack.add(PrivacyRoute) },
                         onDeleteAllData = {

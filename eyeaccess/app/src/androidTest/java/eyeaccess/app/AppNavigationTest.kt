@@ -22,6 +22,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import eyeaccess.core.model.AppSettings
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -38,9 +39,9 @@ import eyeaccess.feature.settings.R as SettingsR
 
 /**
  * TEST_PLAN TP-INST-01 (navigation and both back routes, state after recreation),
- * TP-INST-02 (every actionable element has a label) and the DataStore part of TP-INST-07
- * (delete all data). Launching MainActivity in these tests is also the launch check of
- * Gate G1 on the API 28 and API 36 emulators.
+ * TP-INST-02 (every actionable element has a label), the DataStore part of TP-INST-07
+ * (delete all data) and the settings-reset notice (ARCHITECTURE §14). Launching MainActivity
+ * in these tests is also the launch check of Gate G1 on the API 28 and API 36 emulators.
  *
  * Two facts shape the helpers below.
  * - A settings change goes through DataStore on a background thread, which waitForIdle
@@ -102,6 +103,14 @@ class AppNavigationTest {
             throw AssertionError("$what is not displayed. Screen:\n${screen()}", failure)
         }
     }
+
+    /** Waits until the stored settings satisfy [predicate]; this checks the write, not the screen. */
+    private fun awaitStored(what: String, predicate: (AppSettings) -> Boolean): AppSettings =
+        try {
+            runBlocking { withTimeout(TIMEOUT_MILLIS) { container.settingsRepository.settings.first(predicate) } }
+        } catch (failure: TimeoutCancellationException) {
+            throw AssertionError("$what was not stored within $TIMEOUT_MILLIS ms. Screen:\n${screen()}", failure)
+        }
 
     private fun assertHeading(@StringRes id: Int) {
         val title = text(id)
@@ -179,7 +188,10 @@ class AppNavigationTest {
         completeOnboarding()
         click(text(R.string.home_settings))
 
+        // Each change is checked twice: first that it was stored, then that the open screen
+        // shows it.
         click(text(SettingsR.string.settings_dwell_longer))
+        awaitStored("Dwell time 1,100 ms after Longer") { it.dwellTimeMillis == 1_100 }
         val oneAndATenth = NumberFormat.getNumberInstance(context.resources.configuration.locales[0]).apply {
             minimumFractionDigits = 1
             maximumFractionDigits = 1
@@ -192,13 +204,9 @@ class AppNavigationTest {
         assertShown(highContrastOn, "\"$highContrast\" switched on (the default)")
         compose.onNode(highContrastOn).performClick()
         compose.waitForIdle()
+        val stored = awaitStored("High contrast off") { !it.highContrast }
         assertShown(hasText(highContrast) and isToggleable() and isOff(), "\"$highContrast\" switched off")
-
-        val stored = runBlocking {
-            withTimeout(TIMEOUT_MILLIS) {
-                container.settingsRepository.settings.first { it.dwellTimeMillis == 1_100 && !it.highContrast }
-            }
-        }
+        assertEquals(1_100, stored.dwellTimeMillis)
         assertTrue(stored.onboardingCompleted)
 
         click(text(SettingsR.string.settings_delete_all))
@@ -206,6 +214,27 @@ class AppNavigationTest {
         assertHeading(R.string.onboarding_title)
         val afterDelete = runBlocking { withTimeout(TIMEOUT_MILLIS) { container.settingsRepository.settings.first() } }
         assertEquals(AppSettings.DEFAULT, afterDelete)
+    }
+
+    @Test
+    fun resetNoticeAppearsAndCanBeDismissed() {
+        completeOnboarding()
+        // The notice shown after a damaged settings file was replaced with defaults
+        // (ARCHITECTURE §14). The test sets the flag in the repository while Home is open;
+        // the replacement of a damaged file is covered by DataStoreSettingsRepositoryTest.
+        runBlocking { withTimeout(TIMEOUT_MILLIS) { container.settingsRepository.update { it.copy(settingsWereReset = true) } } }
+        val title = text(R.string.home_settings_reset_title)
+        val notice = hasText(title) and isHeading()
+        assertShown(notice, "Notice \"$title\"")
+
+        click(text(R.string.home_settings_reset_ok))
+        awaitStored("The acknowledged notice") { !it.settingsWereReset }
+        try {
+            compose.waitUntil(TIMEOUT_MILLIS) { compose.onAllNodes(notice).fetchSemanticsNodes().isEmpty() }
+        } catch (failure: Throwable) {
+            throw AssertionError("Notice \"$title\" is still shown after OK. Screen:\n${screen()}", failure)
+        }
+        assertHomeShown()
     }
 
     @Test
