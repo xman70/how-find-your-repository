@@ -29,7 +29,7 @@ internal object FaceLandmarkerFactory {
      * model cannot be loaded; the caller falls back to the CPU (TEST_PLAN TP-PERF-05).
      *
      * [onResult] receives each result. MediaPipe also hands back a copy of the frame with each
-     * result; it is ignored and never kept (ARCHITECTURE §12).
+     * result; it is ignored and never kept (ARCHITECTURE §13.1).
      */
     fun createLiveStream(
         context: Context,

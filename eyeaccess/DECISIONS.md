@@ -1,6 +1,6 @@
 # EyeAccess: Architecture Decision Records
 
-**Status:** Phase 0 baseline, 8 December 2026. Updated at the end of Phase 1, 9 December 2026: ADR-004, -005, -017 and -019.
+**Status:** Phase 0 baseline, 8 December 2026. Updated at the end of Phase 1, 9 December 2026: ADR-004, -005, -017 and -019. Updated in Phase 2, 9 December 2026: ADR-006, -014 and -015, and the new ADR-020.
 
 Each record states:
 
@@ -17,7 +17,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 | 003 | Gaze estimation: MediaPipe Face Landmarker plus per-user regression, behind `GazeEstimator` | Accepted |
 | 004 | API levels: minSdk 28, targetSdk 36, compileSdk 37.1 | Accepted (compileSdk raised from 37 to 37.1 in Phase 1) |
 | 005 | Build toolchain: AGP 9.5.3, Gradle 9.6.0, JDK 17, built-in Kotlin with KGP 2.4.21 | Accepted (built and tested together in CI in Phase 1) |
-| 006 | Camera pipeline: CameraX RGBA analysis to MediaPipe LIVE_STREAM; frames never persisted | Accepted |
+| 006 | Camera pipeline: CameraX RGBA analysis to MediaPipe LIVE_STREAM; frames never persisted | Accepted (built in Phase 2; the device benchmark is pending) |
 | 007 | Dwell is the default selection method; blinking never is | Accepted |
 | 008 | Accuracy-adaptive UI; grouped two-step keyboard by default on phones | Accepted |
 | 009 | Browser: hardened Android System WebView | Accepted |
@@ -31,6 +31,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 | 017 | Build verification in GitHub Actions | Accepted for Phase 1 (option A, by assumption; the owner may revoke it) |
 | 018 | Code licence and application identity | Proposed (owner's decision) |
 | 019 | Navigation: Navigation 3 with an app-owned back stack | Accepted (artifacts and APIs confirmed in Phase 1) |
+| 020 | MediaPipe without usage logging: its own no-op logger, set at build time; data transport and LiteRT-LM excluded | Accepted (Phase 2) |
 
 ---
 
@@ -179,8 +180,17 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 - **Consequences.**
   - Only `:core:tracking` touches frames (ARCH §3.2, rule R-1).
   - Performance depends on the GPU delegate.
-  - The 16 KB status of MediaPipe 1.3.0 is unverified (risk R5).
+  - The 16 KB status of MediaPipe 1.3.0 was unverified at Phase 0 (risk R5). **Phase 2:** every native library in tasks-vision 1.3.0 and tasks-core 1.3.0 has 16 KB-aligned LOAD segments (ELF check in CI run 48243383591), and the APKs are checked with `zipalign -c -P 16 -v 4` in every CI run (TEST_PLAN §3.2).
 - **Evidence.** FR §5.3; ARCH §5. CameraX release notes and the MediaPipe source were verified.
+- **As built in Phase 2** (ARCH §3.4; the signatures below were read from the published 1.7.0 and 1.3.0 classes with `javap` in CI run 48243383591):
+  - **Streams.** `Preview` and `ImageAnalysis` on the default front camera, both with the 4:3 aspect-ratio strategy so that the preview shows the analysed field of view. Analysis asks for 640×480 (`ResolutionStrategy`, closest higher then lower), RGBA_8888 output and `STRATEGY_KEEP_ONLY_LATEST`.
+  - **Rotation.** The frame is rotated upright as a bitmap before `detectAsync`, as in MediaPipe's own Android sample. `ImageProcessingOptions.setRotationDegrees` is the documented alternative; it was not needed. Landmarks therefore refer to the upright, **unmirrored** image; only the on-screen overlay flips x, because the front preview is mirrored.
+  - **Frame identity.** Each submitted frame gets a strictly increasing millisecond timestamp, which MediaPipe returns with the result. Latency is measured from the analyzer receiving the frame to the result, per frame.
+  - **Delegate.** GPU first, CPU on failure, both when the model is created and when it fails while running (`createWithFallback`; the error listener switches to the CPU). The class name of a GPU failure is shown to testers (TP-PERF-05).
+  - **Thermal adaptation.** A frame-rate limiter set from the thermal status (API 29+): at most 20, 15 and 10 frames per second at moderate, severe and critical-or-worse. Initial values, to be tuned with the soak test (TP-PERF-03).
+  - **Model.** The Face Landmarker bundle (float16, version 1; 3,758,596 bytes; SHA-256 `64184e22…0bc9ff`) is downloaded **at build time** from MediaPipe's model storage, checked against the pinned hash, and stored **uncompressed** in the APK. The app never downloads it; it has no network permission in Phase 2.
+  - **Lifecycle.** The camera and the model run only while the camera view is composed and the app is at least STARTED (`repeatOnLifecycle`); leaving the screen or the app unbinds the camera and closes the model.
+  - **Not yet optimised.** Each analysed frame allocates two bitmaps (`toBitmap()` and the rotated copy). If the soak test shows memory churn or jank, the first step is to reuse buffers.
 - **Review trigger.**
   - Phase 2 benchmarks miss Gate G2.
   - A 16 KB misalignment is found.
@@ -321,6 +331,9 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 - **Consequences.**
   - Dependency rules R-1 to R-6 (ARCH §3.2).
   - Engine tests run on the JVM without an emulator.
+- **Phase 2.**
+  - `:core:tracking` and `:feature:calibration` were added. `:feature:calibration` arrived one phase early, for the camera setup screen. It does **not** depend on `:core:tracking`: it uses the `FaceTracker` port, and `:app` passes the camera view in as a composable parameter, so rule R-1 holds (ARCH §3.4).
+  - An included build, `build-logic/`, holds two Gradle plugins with a single purpose each (ADR-020 and the model download). They are not convention plugins; shared module configuration is still written out in each module.
 - **Review trigger.** Build times or duplication justify convention plugins.
 
 ## ADR-015: Privacy by architecture
@@ -355,6 +368,8 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 
 - FR §5.3 (Data safety definitions, secondary).
 - ARCH §13.
+
+**Phase 2.** MediaPipe Tasks creates a usage-statistics logger for every task and sends its reports through Google's data-transport library. EyeAccess turns this off at build time and removes the transport libraries (ADR-020). The Phase 2 app still requests no network permission; the only permission it requests is `CAMERA` (TEST_PLAN TP-PRIV-01).
 
 **Review trigger.** A proposal to add any network-using component.
 
@@ -446,3 +461,57 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
     - **Fixed** in `bba4c28`, which reads the settings through `rememberUpdatedState`. Confirmed in run 48230691601: the test first checks that the new value is stored and then that the screen shows it.
     - **Limit.** The cause is inferred from this behaviour; the Navigation 3 documentation does not state it.
 - **Review trigger.** A Navigation 3 release that changes these signatures. Phase 1 found one problem, in the app's own use of the entry provider; it is fixed and described above.
+
+## ADR-020: MediaPipe without usage logging: its own no-op logger, set at build time; data transport and LiteRT-LM excluded
+
+- **Status.** Accepted (Phase 2).
+- **Context.**
+  - MediaPipe Tasks creates a usage-statistics logger for every task. In tasks-core 1.3.0, `TaskRunner.create` calls `TasksStatsLoggerFactory.create(Context, String, String)`, which returns a `TasksStatsProtoLogger`.
+    - From its class file, that logger builds MediaPipe logging protocol buffers. They record session start, end and clone events and invocation reports: input type, counts, dropped frames and elapsed time. They also record error codes with details. Each report carries the app's identifier and version and the MediaPipe version.
+    - It sends them through Google's data-transport library (the CCT backend, which posts to Google's Clearcut service).
+    - Source: `javap` of the published classes, their string constants and their method references, in the CI dependency-facts job (run 48243383591).
+  - Every tasks-core release from 0.10.26 to 1.3.0 (16 releases) declares the data-transport libraries (same job, POM dependencies).
+  - tasks-core 1.3.0 declares the data-transport libraries as dependencies: `transport-api` 3.0.0, `transport-backend-cct` 3.1.0 and `transport-runtime` 3.1.0.
+    - Their manifests add `INTERNET` and `ACCESS_NETWORK_STATE`, plus an upload service and scheduler components.
+    - They also bring `com.google.firebase` encoders, which are on the TP-PRIV-02 deny-list.
+  - The public options of 1.3.0 (`BaseOptions`, `FaceLandmarkerOptions`) have no setting that turns the logger off.
+  - The brief says "Do not record user activity". ADR-015 rules out analytics and any data flow without consent.
+  - Separately, tasks-vision 1.3.0 declares LiteRT-LM 0.18.0, a runtime for language models. Every tasks-vision release since 1.1.0 declares it.
+    - Its native library is about 22 MB (arm64-v8a) and 26 MB (x86_64).
+    - One class in tasks-vision refers to it; face landmarking does not use it.
+  - MediaPipe ships a no-op logger with the same `create` signature, `TasksStatsDummyLogger`.
+- **Decision.**
+  1. **Use MediaPipe's own no-op logger.** The `build-logic` plugin `eyeaccess.mediapipe-no-telemetry` is applied to `:app`.
+     - It uses the Android Gradle plugin's instrumentation API (`transformClassesWith`, scope `ALL`).
+     - It replaces the body of `TasksStatsLoggerFactory.create(Context, String, String)` with `return TasksStatsDummyLogger.create(context, taskName, runningMode)`.
+     - Both descriptors were checked with `javap`. If the class is present but the method is not, the build fails, so an upgrade cannot quietly undo this.
+  2. **Exclude both dependency groups.** `com.google.android.datatransport` and `com.google.ai.edge.litertlm` are excluded from the MediaPipe dependency of `:core:tracking` and from the test-only MediaPipe dependency of `:app`.
+     - Both groups are on the TP-PRIV-02 deny-list.
+     - R8 is told not to warn about their packages, and keeps `com.google.mediapipe.**`.
+  3. **Check it on every CI run:**
+     - `FaceModelTest` (instrumented) checks three things:
+       - `TasksStatsLoggerFactory.create` returns a `TasksStatsDummyLogger`;
+       - three data-transport classes are absent;
+       - `liblitertlm_jni.so` cannot be loaded.
+     - The manifest audit (TP-PRIV-01) still allows only `CAMERA`, so the transport's `INTERNET` permission could not come back unnoticed.
+     - The dependency audit (TP-PRIV-02) rejects both groups.
+  4. **Licence.** MediaPipe is distributed under the Apache License 2.0, whose section 4(b) asks that modified files carry prominent notices that they were changed.
+     - The About screen says that EyeAccess changes one MediaPipe class when the app is built so that its usage statistics are never collected.
+     - This record and the README describe the change, and the third-party notices for release (TEST_PLAN TP-REL-04) must state it too.
+- **Alternatives.**
+  - **Exclude the transport libraries but leave the factory as it is.** `TasksStatsProtoLogger` would then fail with a missing class inside `TaskRunner.create`. Whether MediaPipe catches that is not documented. Rejected.
+  - **Keep the libraries and remove only the `INTERNET` permission.** The transport runtime would still schedule uploads, and its manifest shows a job service and alarm receiver for this. By the library's design it would also keep the reports on the device until they could be sent. That would be recorded user activity. Rejected.
+  - **Build MediaPipe from source without the logger.** A Bazel and NDK build of a large C++ project, and the project would lose Google's release builds. Rejected for now.
+  - **A different face-landmark library.** ADR-003 chose MediaPipe for its iris landmarks and its documentation; the alternatives considered there are no better on telemetry.
+- **Consequences.**
+  - MediaPipe creates no usage reports in EyeAccess, and nothing can send them.
+  - The APK no longer carries the LiteRT-LM libraries.
+  - Every MediaPipe upgrade must be checked again against: the factory method, the dependency list (the CI dependency-facts job prints it), and `FaceModelTest`.
+  - The build depends on the Android Gradle plugin's public instrumentation API.
+- **Evidence.**
+  - CI dependency-facts job, run 48243383591: `javap` of the MediaPipe classes, the POM dependencies of each MediaPipe release from 0.10.26 to 1.3.0, and the library manifests.
+  - `FaceModelTest` results: TEST_PLAN §3.2.
+- **Review trigger.**
+  - Any MediaPipe upgrade.
+  - A MediaPipe option to turn usage logging off: use it and remove the rewrite.
+  - A failure of `FaceModelTest`, TP-PRIV-01 or TP-PRIV-02.

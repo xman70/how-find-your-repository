@@ -140,7 +140,7 @@ data class FrameStatistics(
 
 /**
  * Everything the developer diagnostics overlay shows. Kept in memory only and never stored,
- * logged or sent anywhere (ARCHITECTURE §12).
+ * logged or sent anywhere (ARCHITECTURE §13.1).
  *
  * @property thermal current thermal status, or null where the platform does not report it (API 28).
  * @property maxThermal highest thermal status seen in this session, or null as above.

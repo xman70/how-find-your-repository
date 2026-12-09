@@ -19,7 +19,7 @@ internal fun lumaOf(argb: Int): Float {
 /**
  * Mean luma of each cell of a coarse grid laid over one frame, in the upright image. It is
  * kept only until the frame's face result arrives (a few tens of milliseconds) and is used to
- * judge the light on the face; it never leaves memory (ARCHITECTURE §12).
+ * judge the light on the face; it never leaves memory (ARCHITECTURE §13.1).
  *
  * @property values row-major, [columns] × [rows] values within 0..255.
  */
