@@ -87,11 +87,13 @@ def audit(manifest_path, config, variant, blame_file):
             problems.append(f"Requested permission not allowed in phase {config.get('phase')}: {name}")
             problems.extend("    " + line for line in blame_lines(blame_file, name))
             continue
+        detail = ""
         if package and name.startswith(package + "."):
             level = declared_permissions.get(name)
             if level is None or "signature" not in level.split("|"):
                 problems.append(f"App-defined permission {name} is not declared with protectionLevel signature")
-        notes.append(f"Permission {name}: {allowed_permissions[name]}")
+            detail = f" [declared protectionLevel: {level}]"
+        notes.append(f"Permission {name}{detail}: {allowed_permissions[name]}")
 
     application = manifest.find("application")
     if application is None:
@@ -115,7 +117,9 @@ def audit(manifest_path, config, variant, blame_file):
                 actual = element.get(ANDROID + "permission")
                 if required is not None and actual != required:
                     problems.append(f"Exported {tag} {name} must be protected by {required}, found {actual}")
-                notes.append(f"Exported {tag} {name}: {entry.get('reason', '')}")
+                    continue
+                protection = f" [android:permission: {actual}]" if actual else ""
+                notes.append(f"Exported {tag} {name}{protection}: {entry.get('reason', '')}")
 
     if application.get(ANDROID + "allowBackup") != "false":
         problems.append('android:allowBackup must be "false"')

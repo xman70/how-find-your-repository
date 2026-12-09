@@ -169,7 +169,8 @@ private val StandardDarkColors: ColorScheme = darkColorScheme(
     surfaceContainer = Color(0xFF1D2024),
     surfaceContainerHigh = Color(0xFF282A2F),
     surfaceContainerHighest = Color(0xFF33353A),
-    outline = Color(0xFF8E9099),
+    // 3.7:1 against primaryContainer, so selected rows keep a 3:1 border (WCAG 1.4.11).
+    outline = Color(0xFFA0A3AD),
     outlineVariant = Color(0xFF44474F),
     error = Color(0xFFFFB4AB),
     onError = Color(0xFF690005),
