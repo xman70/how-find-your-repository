@@ -44,8 +44,8 @@ enum class LightAdvice { GOOD, TOO_DARK, TOO_BRIGHT, BACKLIT }
 
 /**
  * Thresholds for the positioning guide. **Initial values**, chosen from the model card's
- * limits (Google, 2022: roll beyond 8° and faces too small to rescale degrade the mesh) and
- * typical front-camera geometry. Phase 3 tunes them against calibration accuracy.
+ * limits (Yan and Grishchenko, 2022: roll beyond 8° and faces too small to rescale degrade
+ * the mesh) and typical front-camera geometry. Phase 3 tunes them against calibration accuracy.
  *
  * @property minFaceWidth face width as a fraction of the image width below which the person
  *   is asked to come closer.

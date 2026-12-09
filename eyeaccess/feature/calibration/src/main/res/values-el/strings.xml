@@ -72,7 +72,7 @@
     <string name="tester_processor_cpu">κύριος επεξεργαστής (CPU)</string>
     <string name="tester_processor_none">κανένας</string>
     <string name="tester_gpu_fallback">Ο GPU απέτυχε (%1$s), οπότε ανέλαβε ο CPU.</string>
-    <string name="tester_analysis_size">Εικόνα ανάλυσης: %1$d × %2$d εικονοστοιχεία</string>
+    <string name="tester_analysis_size">Μέγεθος εικόνας ανάλυσης σε εικονοστοιχεία: %1$d × %2$d</string>
     <string name="tester_frame_rates">Καρέ ανά δευτερόλεπτο (διάμεσος): κάμερα %1$s, επεξεργασμένα %2$s</string>
     <string name="tester_latency">Καθυστέρηση σε ms: διάμεσος %1$s, 95ο εκατοστημόριο %2$s, μέγιστη %3$s</string>
     <string name="tester_frames">Καρέ: ελήφθησαν %1$d, παραλείφθηκαν %2$d, υποβλήθηκαν %3$d, επεξεργάστηκαν %4$d, απορρίφθηκαν %5$d</string>

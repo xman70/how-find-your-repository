@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Landmarks per face in the MediaPipe Face Landmarker mesh: 468 face points and 10 iris points
- * (Face Mesh V2 model card, Google, 2022).
+ * (Face Mesh V2 model card; Yan and Grishchenko, 2022).
  */
 const val FACE_LANDMARK_COUNT: Int = 478
 

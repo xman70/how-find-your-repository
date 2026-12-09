@@ -72,7 +72,7 @@
     <string name="tester_processor_cpu">main processor (CPU)</string>
     <string name="tester_processor_none">none</string>
     <string name="tester_gpu_fallback">The GPU failed (%1$s), so the CPU took over.</string>
-    <string name="tester_analysis_size">Analysed image: %1$d × %2$d pixels</string>
+    <string name="tester_analysis_size">Analysed image size in pixels: %1$d × %2$d</string>
     <string name="tester_frame_rates">Frames per second (median): camera %1$s, processed %2$s</string>
     <string name="tester_latency">Latency in ms: median %1$s, 95th percentile %2$s, highest %3$s</string>
     <string name="tester_frames">Frames: received %1$d, skipped %2$d, submitted %3$d, processed %4$d, dropped %5$d</string>
