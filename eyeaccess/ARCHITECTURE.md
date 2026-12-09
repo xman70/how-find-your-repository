@@ -1,6 +1,6 @@
 # EyeAccess: Architecture
 
-**Status:** Phases 1 to 3 implemented. Gate G1 passed on 9 December 2026 (the foundation modules; §3.3 and PROJECT_PLAN §8.2). Phase 2 (camera and face landmarks, §3.4) passes every CI check (run 48288739609), but Gate G2 still needs results from physical devices (PROJECT_PLAN §8.1). Phase 3 (calibration, gaze cursor and gaze scrolling; §7 to §9 and §12) {{ARCHRESULT}}, but Gate G3 needs the pilot (PROJECT_PLAN §8.4). The sections on later phases remain the plan.
+**Status:** Phases 1 to 3 implemented. Gate G1 passed on 9 December 2026 (the foundation modules; §3.3 and PROJECT_PLAN §8.2). Phase 2 (camera and face landmarks, §3.4) passes every CI check (run 48288739609), but Gate G2 still needs results from physical devices (PROJECT_PLAN §8.1). Phase 3 (calibration, gaze cursor and gaze scrolling; §7 to §9 and §12) passes every CI check (run 48404084466), but Gate G3 needs the pilot (PROJECT_PLAN §8.4). The sections on later phases remain the plan.
 **Date:** 8 December 2026; Phase 1 and Phase 2 updates 9 December 2026
 **Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Decisions](DECISIONS.md) · [Project plan](PROJECT_PLAN.md) · [Test plan](TEST_PLAN.md)
 **Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).

@@ -118,7 +118,7 @@
 
 ### 3.3 Phase 3 implementation and results
 
-**Where the results come from.** CI run {{RUN}} (commit `{{COMMIT}}`, 9 December 2026): {{T3RESULT}} **No gaze has been measured on a real face**: the CI emulators have no front camera, and the app never simulates gaze (ADR-015).
+**Where the results come from.** CI run 48404084466 (commit `65adde6`, 9 December 2026): the build, 187 JVM tests (no failures; 1 skipped: TP-REPLAY-01, for want of traces), lint, the privacy audits (TP-PRIV-01, -02 and -05; the permissions are unchanged), the R8 release build, 16 KB alignment (TP-REL-02) and 52 instrumented tests on three emulators (no failures; 3 skipped: `CameraSetupTest` step 3 on each emulator, which has no front camera) all passed. **No gaze has been measured on a real face**: the CI emulators have no front camera, and the app never simulates gaze (ADR-015).
 
 **Local JVM tests** (pure Kotlin, no Android) in `:core:engine`, with synthetic inputs only:
 

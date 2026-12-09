@@ -1,6 +1,6 @@
 # EyeAccess: Project Plan
 
-**Status:** Phase 3 built; CI run {{RUN}} on commit `{{COMMIT}}` {{RESULT}} (§8.4). Gate G3 is **not assessed**: it needs the pilot (D4), which has not been run, and Gate G2's device criteria are still open (D6). Phase 2 is built with Gate G2 partly assessed (§8.1). Phase 1 is complete; Gate G1 passed (§8.2).
+**Status:** Phase 3 built; CI run 48404084466 on commit `65adde6` passed every check (§8.4). Gate G3 is **not assessed**: it needs the pilot (D4), which has not been run, and Gate G2's device criteria are still open (D6). Phase 2 is built with Gate G2 partly assessed (§8.1). Phase 1 is complete; Gate G1 passed (§8.2).
 **Date:** 8 December 2026; Phase 1 and Phase 2 updates 9 December 2026
 **Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Test plan](TEST_PLAN.md)
 **Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).
@@ -419,7 +419,7 @@ Newest first. The section numbers do not change when a checkpoint is added, so r
 
 ### 8.4 End of Phase 3
 
-**Status, 9 December 2026: Phase 3 is built; CI run {{RUN}} on commit `{{COMMIT}}` {{RESULT}}. Gate G3 is not assessed: both of its criteria need pilot data, and the pilot (D4) has not been run. Gate G2's device criteria are also still open (D6), so the camera pipeline's speed on real phones is unmeasured.**
+**Status, 9 December 2026: Phase 3 is built; CI run 48404084466 on commit `65adde6` passed every check. Gate G3 is not assessed: both of its criteria need pilot data, and the pilot (D4) has not been run. Gate G2's device criteria are also still open (D6), so the camera pipeline's speed on real phones is unmeasured.**
 
 **What was built** (details in TEST_PLAN §3.3 and ADR-021 to ADR-025):
 
@@ -437,7 +437,7 @@ Newest first. The section numbers do not change when a checkpoint is added, so r
 | Pilot: n ≥ 10, mounted phone, 30–40 cm, good light | Protocol ready (docs/PILOT_PROTOCOL.md); participants not recruited | **Not assessed** |
 | (i) ≥ 90 % correct on 3 × 6 with the cursor visible, for ≥ 70 % of participants (TP-UX-01) | Selection test built; no participant data | **Not assessed: needs pilot data** |
 | (ii) Median validation error ≤ 1.5 cm and RMS precision ≤ 0.5 cm, for ≥ 70 % of participants (TP-ACC-01 to -03) | Calibration, validation and report built; metric code tested on hand-computed fixtures (TP-UNIT-11); no participant data | **Not assessed: needs pilot data** |
-| Supporting: TP-UNIT-02, -03, -11 | {{UNIT}} | {{UNITSTATUS}} |
+| Supporting: TP-UNIT-02, -03, -11 | `GazeModelFitterTest` (TP-UNIT-02), `FixationDetectorTest` (TP-UNIT-03) and `ValidationMetricsTest` (TP-UNIT-11) pass in run 48404084466, with the rest of the 109 `:core:engine` tests (1 skipped: TP-REPLAY-01, no traces) | **Passed** |
 | Supporting: TP-REPLAY-01 | Harness and trace format built; no traces from team members yet | **Skipped (no traces)** |
 
 **Found and fixed in Phase 3:**
@@ -467,7 +467,7 @@ Newest first. The section numbers do not change when a checkpoint is added, so r
 | 48386492761 | `65b90cd` | Cancelled by the next push | Nothing: cancelled during the build. |
 | 48386808257 | `29e85ad` | Passed (all four jobs) | 187 JVM tests, no failures, 1 skipped (TP-REPLAY-01: no traces). Instrumented tests: 38 on API 28 and API 36 and 14 on the 16 KB image, no failures, 3 skipped (`CameraSetupTest` step 3 on each emulator: no front camera). Lint, privacy audits (TP-PRIV-01 unchanged) and release build passed. |
 | 48403257257 | `ed0f24a` | Cancelled by the next push | Nothing: cancelled during the build. |
-| {{RUN}} | `{{COMMIT}}` | {{FINALRESULT}} | {{FINALDETAIL}} |
+| 48404084466 | `65adde6` | Passed (all four jobs) | Final Phase 3 run (19 minutes). 187 JVM tests, no failures, 1 skipped (TP-REPLAY-01: no traces). Instrumented tests: 38 on API 28 and API 36 and 14 on the 16 KB image, no failures, 3 skipped (`CameraSetupTest` step 3 on each emulator: no front camera). Lint, privacy audits (TP-PRIV-01 unchanged), the R8 release build and 16 KB alignment (TP-REL-02) passed. |
 
 **Limitations and risks carried forward:**
 
