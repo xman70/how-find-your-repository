@@ -1,5 +1,28 @@
 package eyeaccess.app
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import eyeaccess.app.gaze.GazeCursor
+import eyeaccess.app.gaze.GazePauseButton
+import eyeaccess.app.gaze.rememberCameraGranted
+import eyeaccess.app.gaze.rememberScreenGeometry
+import eyeaccess.core.model.GazeSample
+import eyeaccess.core.model.StoredProfiles
+import eyeaccess.core.tracking.GazeCameraSession
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -32,8 +55,10 @@ fun EyeAccessApp(container: AppContainer) {
         targetScale = current.targetScale,
         reducedMotion = current.reducedMotion,
     ) {
-        InteractionHost(samples = container.gazeSamples, dwellTimeMillis = current.dwellTimeMillis) {
-            AppNavigation(settings = current, container = container)
+        GazeRoot(container) { samples ->
+            InteractionHost(samples = samples, dwellTimeMillis = current.dwellTimeMillis) {
+                AppNavigation(settings = current, container = container)
+            }
         }
     }
 }
@@ -43,6 +68,54 @@ private fun Loading() {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(modifier = Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
             Text(text = stringResource(R.string.app_loading), style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
+
+/**
+ * Gaze control around the whole app (ARCHITECTURE §9): measures the window, activates the
+ * calibration profile that fits it, runs the background camera session while a profile is
+ * active and the camera is allowed, draws the gaze cursor, and offers pause and resume.
+ *
+ * While paused, only the resume button reacts to gaze; every other sample loses its point.
+ */
+@Composable
+private fun GazeRoot(container: AppContainer, content: @Composable (StateFlow<GazeSample?>) -> Unit) {
+    var windowSize by remember { mutableStateOf(IntSize.Zero) }
+    val screen = rememberScreenGeometry(windowSize)
+    val stored by container.calibrationRepository.profiles.collectAsStateWithLifecycle(initialValue = StoredProfiles.EMPTY)
+    val profile = screen?.let { stored.forScreen(it) }
+    LaunchedEffect(profile) { container.gazeTracker.setProfile(profile) }
+    LaunchedEffect(screen) { container.screenGeometry.value = screen }
+    val cameraGranted = rememberCameraGranted()
+    val demand by container.gazeCameraDemand.collectAsStateWithLifecycle()
+    val calibrating = demand > 0
+    GazeCameraSession(container.faceTracker, active = (profile != null || calibrating) && cameraGranted)
+
+    var paused by rememberSaveable { mutableStateOf(false) }
+    val resumeBounds = remember { mutableStateOf<Rect?>(null) }
+    val scope = rememberCoroutineScope()
+    val samples = remember(paused) {
+        if (!paused) {
+            container.gazeSamples
+        } else {
+            container.gazeSamples.map { sample ->
+                val point = sample?.point ?: return@map sample
+                val bounds = resumeBounds.value
+                if (bounds != null && bounds.contains(Offset(point.x, point.y))) sample else sample.copy(point = null, confidence = 0f)
+            }.stateIn(scope, SharingStarted.WhileSubscribed(), null)
+        }
+    }
+    Box(modifier = Modifier.fillMaxSize().onSizeChanged { windowSize = it }) {
+        content(samples)
+        if (profile != null && !calibrating) {
+            GazePauseButton(
+                paused = paused,
+                onToggle = { paused = !paused },
+                onBounds = { resumeBounds.value = it },
+                modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(8.dp),
+            )
+            GazeCursor(container.gazeSamples)
         }
     }
 }

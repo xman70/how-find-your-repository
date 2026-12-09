@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -42,6 +43,11 @@ fun TrackingCameraView(
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     val lifecycleOwner = rememberCameraLifecycleOwner()
+    // While a preview is shown, the background gaze session (GazeCameraSession) steps aside.
+    DisposableEffect(tracker) {
+        tracker.viewfinderOpened()
+        onDispose { tracker.viewfinderClosed() }
+    }
     LaunchedEffect(tracker, lifecycleOwner) {
         withContext(Dispatchers.Main) {
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {

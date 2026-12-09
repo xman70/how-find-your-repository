@@ -27,4 +27,8 @@
     <string name="about_status_body">This version is Phase 2: camera setup and face tracking, for testing. It has not yet been tested with people who have motor disabilities, and it is not ready for everyday use.</string>
     <string name="about_licences_title">Open-source software</string>
     <string name="about_licences_body">EyeAccess is built with open-source software, including AndroidX with CameraX, Jetpack Compose, the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, and Google\'s MediaPipe Tasks with its Face Landmarker model, which are distributed under the Apache License 2.0, and Protocol Buffers, which MediaPipe uses, under the BSD 3-Clause licence. When the app is built, EyeAccess changes one MediaPipe class so that MediaPipe\'s usage statistics are never collected.</string>
+    <string name="gaze_pause">Pause eye control</string>
+    <string name="gaze_resume">Resume eye control</string>
+    <string name="home_calibrate">Calibrate eye control</string>
+    <string name="home_quick_calibrate">Quick recalibration</string>
 </resources>

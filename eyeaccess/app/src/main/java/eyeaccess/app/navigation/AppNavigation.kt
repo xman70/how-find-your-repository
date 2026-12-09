@@ -1,5 +1,6 @@
 package eyeaccess.app.navigation
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.togetherWith
@@ -24,7 +25,11 @@ import eyeaccess.core.model.AppSettings
 import eyeaccess.core.tracking.CameraFaceTracker
 import eyeaccess.core.tracking.TrackingCameraView
 import eyeaccess.core.ui.theme.LocalReducedMotion
+import eyeaccess.feature.calibration.CalibrationScreen
 import eyeaccess.feature.calibration.CameraSetupScreen
+import androidx.compose.runtime.DisposableEffect
+import kotlinx.coroutines.flow.update
+import eyeaccess.app.BuildConfig
 import eyeaccess.feature.settings.PrivacyScreen
 import eyeaccess.feature.settings.SettingsScreen
 import kotlinx.coroutines.launch
@@ -51,6 +56,8 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
     val updateSettings: ((AppSettings) -> AppSettings) -> Unit = { transform ->
         scope.launch { container.settingsRepository.update(transform) }
     }
+    val screen by container.screenGeometry.collectAsStateWithLifecycle()
+    val activeProfile by container.gazeTracker.activeProfile.collectAsStateWithLifecycle()
 
     NavDisplay(
         backStack = backStack,
@@ -88,6 +95,8 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                         settingsWereReset = currentSettings.settingsWereReset,
                         onAcknowledgeReset = { updateSettings { it.copy(settingsWereReset = false) } },
                         onOpenCameraSetup = { backStack.add(CameraSetupRoute) },
+                        onOpenCalibration = { quick -> backStack.add(CalibrationRoute(quick)) },
+                        hasCalibration = activeProfile != null,
                         onOpenSettings = { backStack.add(SettingsRoute) },
                         onOpenPrivacy = { backStack.add(PrivacyRoute) },
                         onOpenAbout = { backStack.add(AboutRoute) },
@@ -101,6 +110,24 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                         tracker = container.faceTracker,
                         cameraView = { modifier, overlay -> TrackingCameraView(container.faceTracker, modifier, overlay) },
                         previewMirrored = CameraFaceTracker.PREVIEW_IS_MIRRORED,
+                        onBack = { backStack.pop() },
+                    )
+                }
+
+                // The camera runs without a preview while targets are shown; the gaze root
+                // starts it for as long as this entry is on screen (gazeCameraDemand).
+                is CalibrationRoute -> NavEntry(key) {
+                    DisposableEffect(Unit) {
+                        container.gazeCameraDemand.update { it + 1 }
+                        onDispose { container.gazeCameraDemand.update { it - 1 } }
+                    }
+                    CalibrationScreen(
+                        gazeTracker = container.gazeTracker,
+                        repository = container.calibrationRepository,
+                        screen = screen,
+                        existing = activeProfile,
+                        quick = key.quick,
+                        appVersion = BuildConfig.VERSION_NAME,
                         onBack = { backStack.pop() },
                     )
                 }

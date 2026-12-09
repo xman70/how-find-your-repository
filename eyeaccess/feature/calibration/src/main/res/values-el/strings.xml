@@ -91,4 +91,27 @@
     <string name="tester_reset">Μηδενισμός μετρήσεων</string>
     <string name="tester_use_cpu">Χρήση του CPU</string>
     <string name="tester_use_gpu">Χρήση του GPU</string>
+    <string name="calibration_title">Βαθμονόμηση ελέγχου με το βλέμμα</string>
+    <string name="calibration_intro">Καθίστε όπως συνήθως, με το πρόσωπο σε καλό φως. Μια κουκκίδα εμφανίζεται διαδοχικά σε εννέα σημεία: κοιτάξτε το κέντρο της μέχρι να μικρύνει και να χαθεί. Μετά, δώδεκα ακόμη κουκκίδες μετρούν πόσο καλά πέτυχε. Διαρκεί περίπου ένα λεπτό. Τίποτα από την κάμερα δεν αποθηκεύεται: μόνο οι ρυθμίσεις που προέκυψαν και οι αριθμοί ακρίβειας.</string>
+    <string name="calibration_intro_quick">Γρήγορη επαναβαθμονόμηση: κοιτάξτε διαδοχικά πέντε κουκκίδες. Διορθώνει μια μικρή απόκλιση χωρίς πλήρη βαθμονόμηση. Η ακρίβεια δεν μετριέται ξανά.</string>
+    <string name="calibration_start">Έναρξη</string>
+    <string name="calibration_target_description">Στόχος βαθμονόμησης. Κοιτάξτε το κέντρο της κουκκίδας.</string>
+    <string name="calibration_working">Επεξεργασία…</string>
+    <string name="calibration_failed_targets">Μετρήθηκαν πολύ λίγες κουκκίδες: το πρόσωπο δεν εντοπίστηκε αρκετά συχνά. Ελέγξτε το φως και τη θέση σας και δοκιμάστε ξανά.</string>
+    <string name="calibration_failed_variation">Οι κινήσεις των ματιών δεν μπόρεσαν να μετρηθούν. Ελέγξτε ότι τα μάτια φαίνονται καθαρά στην κάμερα και δοκιμάστε ξανά.</string>
+    <string name="calibration_failed_numerical">Η βαθμονόμηση δεν μπόρεσε να υπολογιστεί. Δοκιμάστε ξανά.</string>
+    <string name="calibration_failed_validation">Η ακρίβεια δεν μπόρεσε να μετρηθεί: το πρόσωπο δεν εντοπίστηκε κατά τον έλεγχο. Δοκιμάστε ξανά.</string>
+    <string name="calibration_saved">Αποθηκεύτηκε. Ο έλεγχος με το βλέμμα χρησιμοποιεί τώρα αυτή τη βαθμονόμηση σε αυτόν τον προσανατολισμό οθόνης.</string>
+    <string name="calibration_retry">Δοκιμή ξανά</string>
+    <string name="calibration_report_title">Αποτέλεσμα βαθμονόμησης</string>
+    <string name="calibration_report_quick">Γρήγορη επαναβαθμονόμηση. Οι αριθμοί παρακάτω είναι από την τελευταία πλήρη βαθμονόμηση.</string>
+    <string name="calibration_report_accuracy">Τυπική απόσταση από τον στόχο</string>
+    <string name="calibration_report_precision">Σταθερότητα δείκτη (RMS)</string>
+    <string name="calibration_report_loss">Καρέ χωρίς πρόσωπο ή με κλειστά μάτια</string>
+    <string name="calibration_report_targets">Στόχοι ελέγχου που μετρήθηκαν</string>
+    <string name="calibration_report_pitch">Προτεινόμενο μέγεθος στόχου</string>
+    <string name="calibration_report_distance">Απόσταση θέασης (εκτίμηση)</string>
+    <string name="calibration_report_note">Μικρότεροι αριθμοί είναι καλύτεροι. Τα κουμπιά και τα πλήκτρα γίνονται τουλάχιστον όσο το προτεινόμενο μέγεθος. Τα μεγέθη βασίζονται στην πυκνότητα οθόνης που αναφέρει η συσκευή και μπορεί να αποκλίνουν λίγο.</string>
+    <string name="calibration_save">Αποθήκευση και χρήση</string>
+    <string name="calibration_repeat">Νέα βαθμονόμηση</string>
 </resources>

@@ -13,6 +13,7 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.core.SurfaceRequest
+import androidx.camera.core.UseCase
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
@@ -54,6 +55,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -88,6 +90,14 @@ class CameraFaceTracker(context: Context) : FaceTracker {
     private val surfaceRequestState = MutableStateFlow<SurfaceRequest?>(null)
     private val resetRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val runLock = Mutex()
+    private val viewfinderCount = MutableStateFlow(0)
+
+    /** Number of camera previews on screen; while one is shown it runs the session with a preview. */
+    internal val viewfinders: StateFlow<Int> = viewfinderCount.asStateFlow()
+
+    internal fun viewfinderOpened() = viewfinderCount.update { it + 1 }
+
+    internal fun viewfinderClosed() = viewfinderCount.update { maxOf(0, it - 1) }
 
     override val status: StateFlow<TrackingStatus> = statusState.asStateFlow()
     override val frames: StateFlow<TrackedFrame?> = frameState.asStateFlow()
@@ -108,12 +118,15 @@ class CameraFaceTracker(context: Context) : FaceTracker {
     /**
      * Runs the front camera and the face model until the calling coroutine is cancelled, then
      * releases both. Only one session runs at a time; a second call waits for the first.
+     *
+     * Without [withPreview] only image analysis is bound: that is the gaze session, which runs
+     * behind every screen while gaze control is on and shows no camera image.
      */
     @MainThread
-    internal suspend fun run(lifecycleOwner: LifecycleOwner) {
+    internal suspend fun run(lifecycleOwner: LifecycleOwner, withPreview: Boolean = true) {
         runLock.withLock {
             try {
-                Session(lifecycleOwner).run()
+                Session(lifecycleOwner, withPreview).run()
             } finally {
                 statusState.value = TrackingStatus.STOPPED
                 frameState.value = null
@@ -132,7 +145,7 @@ class CameraFaceTracker(context: Context) : FaceTracker {
         val luma: LumaGrid,
     )
 
-    private inner class Session(private val lifecycleOwner: LifecycleOwner) {
+    private inner class Session(private val lifecycleOwner: LifecycleOwner, private val withPreview: Boolean) {
 
         /** A face model instance and the delegate it runs on. Its callbacks name it as their source. */
         private inner class ActiveLandmarker(val delegate: ProcessingDelegate) {
@@ -200,14 +213,15 @@ class CameraFaceTracker(context: Context) : FaceTracker {
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                 .build()
+            val useCases: Array<UseCase> = if (withPreview) arrayOf(preview, analysis) else arrayOf(analysis)
             val cameraStateObserver = Observer<CameraState> { state -> onCameraState(state) }
             val thermalWatcher = ThermalWatcher(appContext)
             var camera: Camera? = null
             try {
-                preview.setSurfaceProvider { request -> surfaceRequestState.value = request }
+                if (withPreview) preview.setSurfaceProvider { request -> surfaceRequestState.value = request }
                 analysis.setAnalyzer(executor) { image -> analyze(image) }
                 val bound = try {
-                    provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_FRONT_CAMERA, preview, analysis)
+                    provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_FRONT_CAMERA, *useCases)
                 } catch (ignored: IllegalArgumentException) {
                     failAndWait(TrackingProblem.CAMERA_FAILED)
                 } catch (ignored: IllegalStateException) {
@@ -235,7 +249,7 @@ class CameraFaceTracker(context: Context) : FaceTracker {
                     camera?.cameraInfo?.cameraState?.removeObserver(cameraStateObserver)
                     thermalWatcher.stop()
                     analysis.clearAnalyzer()
-                    provider.unbind(preview, analysis)
+                    provider.unbind(*useCases)
                     // Queued behind any frame still being analysed, so the model is not in use.
                     val last = withContext(analysisDispatcher) { landmarker.also { landmarker = null } }
                     synchronized(lock) {

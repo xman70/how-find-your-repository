@@ -85,10 +85,18 @@ class DataStoreSettingsRepositoryTest {
     fun deleteAllDataRestoresDefaultsAndRestartsOnboarding() {
         val after = withRepository(settingsFile()) { repository ->
             repository.update { it.copy(onboardingCompleted = true, highContrast = false, dwellTimeMillis = 2_000) }
-            LocalDataEraser(repository).deleteAllData()
+            LocalDataEraser(repository, NoCalibration).deleteAllData()
             repository.settings.first()
         }
         assertEquals(AppSettings.DEFAULT, after)
         assertFalse(after.onboardingCompleted)
     }
+}
+
+/** Calibration store stand-in for tests that only concern settings. */
+private object NoCalibration : eyeaccess.core.model.CalibrationRepository {
+    override val profiles = kotlinx.coroutines.flow.flowOf(eyeaccess.core.model.StoredProfiles.EMPTY)
+    override suspend fun save(profile: eyeaccess.core.model.CalibrationProfile) = Unit
+    override suspend fun remove(rotation: eyeaccess.core.model.DisplayRotation) = Unit
+    override suspend fun clear() = Unit
 }

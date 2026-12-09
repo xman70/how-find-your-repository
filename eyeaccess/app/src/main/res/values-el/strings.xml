@@ -26,4 +26,8 @@
     <string name="about_status_body">Αυτή η έκδοση είναι η Φάση 2: ρύθμιση κάμερας και εντοπισμός προσώπου, για δοκιμές. Δεν έχει ακόμη δοκιμαστεί με άτομα με κινητικές αναπηρίες και δεν είναι έτοιμη για καθημερινή χρήση.</string>
     <string name="about_licences_title">Λογισμικό ανοιχτού κώδικα</string>
     <string name="about_licences_body">Το EyeAccess είναι φτιαγμένο με λογισμικό ανοιχτού κώδικα, μεταξύ άλλων τα AndroidX με το CameraX, Jetpack Compose, την τυπική βιβλιοθήκη της Kotlin, τα kotlinx.coroutines και kotlinx.serialization και το MediaPipe Tasks της Google με το μοντέλο Face Landmarker, τα οποία διανέμονται με την άδεια Apache License 2.0, καθώς και τα Protocol Buffers, που χρησιμοποιεί το MediaPipe, με την άδεια BSD 3-Clause. Κατά τη δημιουργία της εφαρμογής, το EyeAccess αλλάζει μία κλάση του MediaPipe ώστε να μη συλλέγονται ποτέ στατιστικά χρήσης του MediaPipe.</string>
+    <string name="gaze_pause">Παύση ελέγχου με το βλέμμα</string>
+    <string name="gaze_resume">Συνέχιση ελέγχου με το βλέμμα</string>
+    <string name="home_calibrate">Βαθμονόμηση ελέγχου με το βλέμμα</string>
+    <string name="home_quick_calibrate">Γρήγορη επαναβαθμονόμηση</string>
 </resources>

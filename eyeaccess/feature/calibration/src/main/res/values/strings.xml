@@ -91,4 +91,27 @@
     <string name="tester_reset">Reset measurements</string>
     <string name="tester_use_cpu">Use the CPU</string>
     <string name="tester_use_gpu">Use the GPU</string>
+    <string name="calibration_title">Eye control calibration</string>
+    <string name="calibration_intro">Sit as you usually do, with your face in good light. A dot appears at nine places in turn: look at its centre until it shrinks away. Then twelve more dots measure how well it worked. This takes about a minute. Nothing from the camera is saved: only the fitted settings and the accuracy numbers.</string>
+    <string name="calibration_intro_quick">Quick recalibration: look at five dots in turn. This corrects a small drift without a full calibration. Accuracy is not measured again.</string>
+    <string name="calibration_start">Start</string>
+    <string name="calibration_target_description">Calibration target. Look at the centre of the dot.</string>
+    <string name="calibration_working">Working…</string>
+    <string name="calibration_failed_targets">Too few dots could be measured: the face was not found often enough. Check the light and your position, then try again.</string>
+    <string name="calibration_failed_variation">Your eye movements could not be measured. Check that your eyes are clearly visible to the camera, then try again.</string>
+    <string name="calibration_failed_numerical">The calibration could not be computed. Please try again.</string>
+    <string name="calibration_failed_validation">Accuracy could not be measured: the face was not found during the check. Please try again.</string>
+    <string name="calibration_saved">Saved. Eye control now uses this calibration in this screen orientation.</string>
+    <string name="calibration_retry">Try again</string>
+    <string name="calibration_report_title">Calibration result</string>
+    <string name="calibration_report_quick">Quick recalibration. The numbers below are from the last full calibration.</string>
+    <string name="calibration_report_accuracy">Typical distance from the target</string>
+    <string name="calibration_report_precision">Pointer steadiness (RMS)</string>
+    <string name="calibration_report_loss">Frames without the face or with eyes closed</string>
+    <string name="calibration_report_targets">Check targets measured</string>
+    <string name="calibration_report_pitch">Recommended target size</string>
+    <string name="calibration_report_distance">Viewing distance (estimated)</string>
+    <string name="calibration_report_note">Lower numbers are better. Buttons and keys are made at least as large as the recommended size. Sizes use the screen density the device reports and may be slightly off.</string>
+    <string name="calibration_save">Save and use</string>
+    <string name="calibration_repeat">Calibrate again</string>
 </resources>

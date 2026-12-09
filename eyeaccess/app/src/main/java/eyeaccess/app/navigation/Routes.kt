@@ -23,3 +23,7 @@ data object AboutRoute : NavKey
 
 @Serializable
 data object CameraSetupRoute : NavKey
+
+/** Calibration (ARCHITECTURE §8); [quick] asks for the five-point recalibration. */
+@Serializable
+data class CalibrationRoute(val quick: Boolean = false) : NavKey

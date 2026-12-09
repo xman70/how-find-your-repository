@@ -54,32 +54,11 @@ class FeaturesAndPointerTest {
         assertNull(HeadPose.fromMatrix(FloatArray(15)))
     }
 
-    private fun face(swapCorners: Boolean = false, matrix: FloatArray? = null): FaceObservation {
-        val values = FloatArray(FACE_LANDMARK_COUNT * 3) { 0.5f }
-        fun set(index: Int, x: Double, y: Double) {
-            values[3 * index] = x.toFloat()
-            values[3 * index + 1] = y.toFloat()
-        }
-        fun eye(outer: Int, inner: Int, centre: Int, ring: List<Int>, lids: List<Pair<Int, Int>>, x0: Double) {
-            set(if (swapCorners) inner else outer, x0, 0.5)
-            set(if (swapCorners) outer else inner, x0 + 0.1, 0.5)
-            set(centre, x0 + 0.06, 0.51)
-            ring.forEachIndexed { k, index ->
-                val (dx, dy) = listOf(0.01 to 0.0, 0.0 to 0.01, -0.01 to 0.0, 0.0 to -0.01)[k]
-                set(index, x0 + 0.06 + dx, 0.51 + dy)
-            }
-            lids.forEach { (upper, lower) -> set(upper, x0 + 0.05, 0.49); set(lower, x0 + 0.05, 0.51) }
-        }
-        eye(T.RIGHT_EYE_OUTER_CORNER, T.RIGHT_EYE_INNER_CORNER, T.RIGHT_IRIS_CENTRE, T.RIGHT_IRIS_RING, T.RIGHT_EYE_LID_PAIRS, 0.3)
-        eye(T.LEFT_EYE_INNER_CORNER, T.LEFT_EYE_OUTER_CORNER, T.LEFT_IRIS_CENTRE, T.LEFT_IRIS_RING, T.LEFT_EYE_LID_PAIRS, 0.6)
-        return FaceObservation(values, emptyMap(), matrix)
-    }
-
     @Test
     fun extractsIrisPositionInEyeWidthsAndOpenness() {
         // 640 × 480 image: eye width 64 px; iris 6.4 px right of and 4.8 px below the eye's centre.
         for (swap in listOf(false, true)) {
-            val f = FeatureExtractor.extract(face(swap), 640, 480, 7L)!!
+            val f = FeatureExtractor.extract(GazeFixtures.face(swap), 640, 480, 7L)!!
             assertEquals(0.1, f.centreU, 1e-5)
             assertEquals(0.075, f.centreV, 1e-5)
             assertEquals(f.centreU, f.ringU, 1e-5)
@@ -89,7 +68,7 @@ class FeaturesAndPointerTest {
             assertFalse(f.hasHeadPose)
             assertEquals(7L, f.timestampNanos)
         }
-        val posed = FeatureExtractor.extract(face(matrix = matrix(rotY(0.1))), 640, 480, 0L)!!
+        val posed = FeatureExtractor.extract(GazeFixtures.face(matrix = matrix(rotY(0.1))), 640, 480, 0L)!!
         assertTrue(posed.hasHeadPose)
         assertEquals(0.1, posed.headYaw, 1e-6)
         assertTrue(posed.viewingDistanceCm in 40.0..50.0)

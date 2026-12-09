@@ -1,0 +1,292 @@
+package eyeaccess.feature.calibration
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import eyeaccess.core.engine.gaze.CalibrationSample
+import eyeaccess.core.engine.gaze.CorrectionFitter
+import eyeaccess.core.engine.gaze.CorrectionResult
+import eyeaccess.core.engine.gaze.CorrectionSample
+import eyeaccess.core.engine.gaze.FitFailure
+import eyeaccess.core.engine.gaze.FitResult
+import eyeaccess.core.engine.gaze.GazeModelFitter
+import eyeaccess.core.engine.gaze.GazePointer
+import eyeaccess.core.engine.gaze.SampleTrimming
+import eyeaccess.core.engine.gaze.TargetEvent
+import eyeaccess.core.engine.gaze.TargetLayouts
+import eyeaccess.core.engine.gaze.TargetPoint
+import eyeaccess.core.engine.gaze.TargetRun
+import eyeaccess.core.engine.gaze.ValidationMetrics
+import eyeaccess.core.engine.gaze.ValidationRecording
+import eyeaccess.core.engine.gaze.ValidationSample
+import eyeaccess.core.engine.gaze.then
+import eyeaccess.core.model.CalibrationProfile
+import eyeaccess.core.model.CalibrationRepository
+import eyeaccess.core.model.GazeFeatures
+import eyeaccess.core.model.GazeModel
+import eyeaccess.core.model.GazeTracker
+import eyeaccess.core.model.ScreenGeometry
+import eyeaccess.core.model.ValidationSummary
+import eyeaccess.core.ui.components.DwellButton
+import eyeaccess.core.ui.components.DwellButtonStyle
+import eyeaccess.core.ui.components.EyeAccessScreen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Locale
+
+/** Where the calibration flow is (ARCHITECTURE §8). */
+private sealed interface Stage {
+    data object Intro : Stage
+    data class Targets(val kind: Kind) : Stage
+    data object Working : Stage
+    data class Report(val profile: CalibrationProfile) : Stage
+    data class Failed(val message: Int) : Stage
+    data object Saved : Stage
+
+    enum class Kind { CALIBRATION, VALIDATION, QUICK }
+}
+
+/**
+ * Calibration, validation and quick recalibration on the full window (ARCHITECTURE §8).
+ *
+ * 1. Calibration: nine targets; frames without a face are not used, and a target with too many
+ *    is shown again. The samples are trimmed and the ridge model is fitted by cross-validation.
+ * 2. Validation: twelve other targets, looked at through the new model without a visible
+ *    pointer. Nothing from validation is used for fitting.
+ * 3. Report: accuracy in centimetres and degrees, precision, data loss and the recommended
+ *    target size. The user or a caregiver saves the profile or calibrates again.
+ *
+ * Quick recalibration ([quick] with an [existing] profile) shows five targets and fits an
+ * output correction on top of the existing model; its report keeps the last validation and says
+ * that accuracy was not measured again.
+ *
+ * Calibration samples exist only in memory during the run: only the fitted parameters and the
+ * summary numbers are saved. The camera must be running while this screen is shown; the caller
+ * arranges that. Starting needs a touch or switch until a profile exists.
+ */
+@Composable
+fun CalibrationScreen(
+    gazeTracker: GazeTracker,
+    repository: CalibrationRepository,
+    screen: ScreenGeometry?,
+    existing: CalibrationProfile?,
+    quick: Boolean,
+    appVersion: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var stage by remember { mutableStateOf<Stage>(Stage.Intro) }
+    var targetIndex by remember { mutableIntStateOf(0) }
+    var progress by remember { mutableFloatStateOf(0f) }
+    var model by remember { mutableStateOf<GazeModel?>(null) }
+    var baseline by remember { mutableDoubleStateOf(0.0) }
+    val scope = rememberCoroutineScope()
+    val geometry = screen
+    val canQuick = quick && existing != null && geometry != null && existing.screen.isCompatibleWith(geometry)
+
+    when (val current = stage) {
+        Stage.Intro -> Intro(canQuick, geometry != null, onBack) {
+            targetIndex = 0
+            stage = Stage.Targets(if (canQuick) Stage.Kind.QUICK else Stage.Kind.CALIBRATION)
+        }
+        is Stage.Targets -> {
+            val g = checkNotNull(geometry) { "Targets need a measured window" }
+            val layout = when (current.kind) {
+                Stage.Kind.CALIBRATION -> TargetLayouts.CALIBRATION
+                Stage.Kind.VALIDATION -> TargetLayouts.VALIDATION
+                Stage.Kind.QUICK -> TargetLayouts.QUICK
+            }
+            TargetView(layout[targetIndex.coerceAtMost(layout.lastIndex)], g, progress, modifier)
+            LaunchedEffect(current) {
+                when (current.kind) {
+                    Stage.Kind.CALIBRATION -> {
+                        val run = TargetRun<GazeFeatures?>(layout.size)
+                        gazeTracker.frames.filterNotNull().collectUntilFinished { frame ->
+                            run.onFrame(frame.timestampNanos, frame.features, frame.features != null).also {
+                                targetIndex = run.targetIndex; progress = run.progress
+                            }
+                        }
+                        stage = Stage.Working
+                        val samples = run.results.filter { it.accepted }.flatMap { collected ->
+                            collected.samples.filterNotNull().map { CalibrationSample(collected.targetIndex, layout[collected.targetIndex].on(g), it) }
+                        }
+                        val trimmed = SampleTrimming.trim(samples)
+                        val fit = withContext(Dispatchers.Default) { GazeModelFitter.fit(trimmed) }
+                        val opennessBaseline = SampleTrimming.opennessBaseline(trimmed.map { it.features })
+                        if (fit is FitResult.Success && opennessBaseline != null) {
+                            model = fit.model
+                            baseline = opennessBaseline
+                            targetIndex = 0
+                            stage = Stage.Targets(Stage.Kind.VALIDATION)
+                        } else {
+                            stage = Stage.Failed(failureMessage((fit as? FitResult.Failure)?.reason))
+                        }
+                    }
+                    Stage.Kind.VALIDATION -> {
+                        val fitted = model!!
+                        val pointer = GazePointer(fitted, baseline, g)
+                        val run = TargetRun<ValidationSample>(layout.size, TargetRun.Settings(repeatInvalidTargets = false))
+                        gazeTracker.frames.filterNotNull().collectUntilFinished { frame ->
+                            val step = pointer.onFrame(frame)
+                            val sample = ValidationSample(frame.timestampNanos, step.raw, step.filtered, frame.features?.viewingDistanceCm ?: Double.NaN)
+                            run.onFrame(frame.timestampNanos, sample, step.filtered != null).also {
+                                targetIndex = run.targetIndex; progress = run.progress
+                            }
+                        }
+                        stage = Stage.Working
+                        val recordings = run.results.map { ValidationRecording(it.targetIndex, layout[it.targetIndex].on(g), it.samples) }
+                        val summary = withContext(Dispatchers.Default) { ValidationMetrics.summarise(recordings, g) }
+                        stage = if (summary == null) {
+                            Stage.Failed(R.string.calibration_failed_validation)
+                        } else {
+                            Stage.Report(CalibrationProfile(g, fitted, baseline, summary, System.currentTimeMillis(), appVersion))
+                        }
+                    }
+                    Stage.Kind.QUICK -> {
+                        val profile = existing!!
+                        val pointer = GazePointer(profile)
+                        val run = TargetRun<CorrectionSample?>(layout.size)
+                        gazeTracker.frames.filterNotNull().collectUntilFinished { frame ->
+                            val raw = pointer.onFrame(frame).raw
+                            val index = run.targetIndex
+                            val sample = raw?.let { CorrectionSample(index, layout[index].on(g), it) }
+                            run.onFrame(frame.timestampNanos, sample, sample != null).also {
+                                targetIndex = run.targetIndex; progress = run.progress
+                            }
+                        }
+                        stage = Stage.Working
+                        val samples = run.results.filter { it.accepted }.flatMap { it.samples.filterNotNull() }
+                        stage = when (val result = withContext(Dispatchers.Default) { CorrectionFitter.fit(samples) }) {
+                            is CorrectionResult.Success -> Stage.Report(
+                                profile.copy(
+                                    model = profile.model.copy(correction = profile.model.correction.then(result.correction)),
+                                    createdAtEpochMillis = System.currentTimeMillis(),
+                                    appVersion = appVersion,
+                                    quickRecalibrated = true,
+                                ),
+                            )
+                            is CorrectionResult.Failure -> Stage.Failed(failureMessage(result.reason))
+                        }
+                    }
+                }
+            }
+        }
+        Stage.Working -> Message(R.string.calibration_working, modifier)
+        is Stage.Report -> Report(
+            profile = current.profile,
+            onSave = { scope.launch { repository.save(current.profile); stage = Stage.Saved } },
+            onRepeat = { targetIndex = 0; stage = Stage.Targets(Stage.Kind.CALIBRATION) },
+            onBack = onBack,
+        )
+        is Stage.Failed -> Outcome(stringResource(current.message), onRetry = { stage = Stage.Intro }, onBack = onBack)
+        Stage.Saved -> Outcome(stringResource(R.string.calibration_saved), onRetry = null, onBack = onBack)
+    }
+}
+
+/** Feeds frames to [onFrame] until it reports that the run has finished, then stops collecting. */
+private suspend fun <F> Flow<F>.collectUntilFinished(onFrame: (F) -> TargetEvent) {
+    first { frame -> onFrame(frame) == TargetEvent.RUN_FINISHED }
+}
+
+private fun failureMessage(reason: FitFailure?): Int = when (reason) {
+    FitFailure.TOO_FEW_TARGETS -> R.string.calibration_failed_targets
+    FitFailure.NO_FEATURE_VARIATION -> R.string.calibration_failed_variation
+    FitFailure.NUMERICAL, null -> R.string.calibration_failed_numerical
+}
+
+@Composable
+private fun Intro(canQuick: Boolean, ready: Boolean, onBack: () -> Unit, onStart: () -> Unit) {
+    EyeAccessScreen(title = stringResource(R.string.calibration_title), onBack = onBack) {
+        Text(stringResource(if (canQuick) R.string.calibration_intro_quick else R.string.calibration_intro), style = MaterialTheme.typography.bodyLarge)
+        DwellButton(onClick = onStart, gazeId = "calibration.start", enabled = ready, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.calibration_start))
+        }
+    }
+}
+
+/** A target that shrinks while it is shown; nothing else is on screen. */
+@Composable
+private fun TargetView(target: TargetPoint, screen: ScreenGeometry, progress: Float, modifier: Modifier) {
+    val outer = with(LocalDensity.current) { 18.dp.toPx() }
+    val inner = with(LocalDensity.current) { 4.dp.toPx() }
+    val description = stringResource(R.string.calibration_target_description)
+    Surface(modifier = modifier.fillMaxSize(), color = Color.Black) {
+        Canvas(modifier = Modifier.fillMaxSize().semantics { contentDescription = description }) {
+            val point = target.on(screen)
+            val centre = Offset(point.x, point.y)
+            drawCircle(Color.White, radius = inner + (outer - inner) * (1f - progress), center = centre)
+            drawCircle(Color.Red, radius = inner, center = centre)
+        }
+    }
+}
+
+@Composable
+private fun Message(text: Int, modifier: Modifier) {
+    Box(modifier = modifier.fillMaxSize()) {
+        Text(stringResource(text), style = MaterialTheme.typography.headlineSmall)
+    }
+}
+
+@Composable
+private fun Report(profile: CalibrationProfile, onSave: () -> Unit, onRepeat: () -> Unit, onBack: () -> Unit) {
+    val s: ValidationSummary = profile.validation
+    EyeAccessScreen(title = stringResource(R.string.calibration_report_title), onBack = onBack) {
+        if (profile.quickRecalibrated) Text(stringResource(R.string.calibration_report_quick), style = MaterialTheme.typography.bodyLarge)
+        ReportLine(R.string.calibration_report_accuracy, "%.1f cm".format(Locale.ROOT, s.medianOffsetCm) + (s.medianOffsetDegrees?.let { " (%.1f°)".format(Locale.ROOT, it) } ?: ""))
+        ReportLine(R.string.calibration_report_precision, "%.2f cm".format(Locale.ROOT, s.precisionRmsCm))
+        ReportLine(R.string.calibration_report_loss, "%.0f %%".format(Locale.ROOT, s.dataLoss * 100))
+        ReportLine(R.string.calibration_report_targets, "${s.validTargetCount} / ${s.targetCount}")
+        ReportLine(R.string.calibration_report_pitch, "%.1f cm".format(Locale.ROOT, s.recommendedPitchCm))
+        s.viewingDistanceCm?.let { ReportLine(R.string.calibration_report_distance, "%.0f cm".format(Locale.ROOT, it)) }
+        Text(stringResource(R.string.calibration_report_note), style = MaterialTheme.typography.bodyMedium)
+        DwellButton(onClick = onSave, gazeId = "calibration.save", modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.calibration_save))
+        }
+        DwellButton(onClick = onRepeat, gazeId = "calibration.repeat", style = DwellButtonStyle.Secondary, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.calibration_repeat))
+        }
+    }
+}
+
+@Composable
+private fun ReportLine(label: Int, value: String) {
+    Text("${stringResource(label)}: $value", style = MaterialTheme.typography.bodyLarge)
+}
+
+@Composable
+private fun Outcome(text: String, onRetry: (() -> Unit)?, onBack: () -> Unit) {
+    EyeAccessScreen(title = stringResource(R.string.calibration_title), onBack = onBack) {
+        Text(text, style = MaterialTheme.typography.bodyLarge)
+        if (onRetry != null) {
+            DwellButton(onClick = onRetry, gazeId = "calibration.retry", modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.calibration_retry))
+            }
+        }
+    }
+}

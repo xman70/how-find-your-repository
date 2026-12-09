@@ -22,6 +22,8 @@ fun HomeScreen(
     settingsWereReset: Boolean,
     onAcknowledgeReset: () -> Unit,
     onOpenCameraSetup: () -> Unit,
+    onOpenCalibration: (quick: Boolean) -> Unit,
+    hasCalibration: Boolean,
     onOpenSettings: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onOpenAbout: () -> Unit,
@@ -41,6 +43,14 @@ fun HomeScreen(
         TrackingUnavailableNotice()
         DwellButton(onClick = onOpenCameraSetup, gazeId = "home.cameraSetup", modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.home_camera_setup))
+        }
+        DwellButton(onClick = { onOpenCalibration(false) }, gazeId = "home.calibrate", modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.home_calibrate))
+        }
+        if (hasCalibration) {
+            DwellButton(onClick = { onOpenCalibration(true) }, gazeId = "home.quickCalibrate", modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.home_quick_calibrate))
+            }
         }
         DwellButton(onClick = onOpenSettings, gazeId = "home.settings", modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.home_settings))
