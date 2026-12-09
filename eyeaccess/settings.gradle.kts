@@ -1,7 +1,10 @@
-// EyeAccess Gradle settings (Phase 1).
+// EyeAccess Gradle settings (Phase 2).
 // Modules are added in the phase that first needs them (ADR-014).
 
 pluginManagement {
+    // Build plugins of this project (ADR-020): MediaPipe without its usage logger, and the
+    // checked download of the face model.
+    includeBuild("build-logic")
     repositories {
         google {
             content {
@@ -30,4 +33,6 @@ include(":core:model")
 include(":core:engine")
 include(":core:data")
 include(":core:ui")
+include(":core:tracking")
 include(":feature:settings")
+include(":feature:calibration")

@@ -1,6 +1,7 @@
-# EyeAccess (eyeaccess/): build, unit tests, lint, privacy audits and instrumented tests.
-# This workflow produces the build log required by Gate G1 (eyeaccess/PROJECT_PLAN.md §4;
-# ADR-017). It runs only when files under eyeaccess/ or this workflow change.
+# EyeAccess (eyeaccess/): build, unit tests, lint, privacy audits, release checks and
+# instrumented tests. This workflow produces the build logs required by Gates G1 and G2
+# (eyeaccess/PROJECT_PLAN.md §4; ADR-017). It runs only when files under eyeaccess/ or this
+# workflow change.
 name: EyeAccess Android
 
 on:
@@ -63,7 +64,7 @@ jobs:
 
       # --continue runs every task whose inputs built, so one run reports all failures;
       # the step (and the gate) still fails if any task fails.
-      - name: Gate G1 - assembleDebug, testDebugUnitTest and lintDebug
+      - name: Gates G1 and G2 - assembleDebug, testDebugUnitTest and lintDebug
         run: |
           mkdir -p ci-logs
           ./gradlew --stacktrace --continue assembleDebug testDebugUnitTest lintDebug :core:model:test :core:engine:test 2>&1 | tee ci-logs/gradle-g1.log
@@ -100,10 +101,51 @@ jobs:
         if: always()
         run: python3 -I scripts/audit_sources.py .
 
-      - name: Release build with R8 (informational in Phase 1)
+      # Required from Phase 2: MediaPipe needs keep rules, and R8 must accept the classes
+      # that the excluded libraries would have provided (ADR-020).
+      - name: Release build with R8
         if: always()
-        continue-on-error: true
-        run: ./gradlew --stacktrace --continue assembleRelease 2>&1 | tee ci-logs/gradle-release.log
+        run: |
+          mkdir -p ci-logs
+          ./gradlew --stacktrace --continue assembleRelease 2>&1 | tee ci-logs/gradle-release.log
+
+      - name: Print R8 missing-class rules, if R8 wrote any
+        if: always()
+        run: |
+          rules=app/build/outputs/mapping/release/missing_rules.txt
+          if [ -f "$rules" ]; then
+            echo "::warning title=R8 missing classes::See the rules R8 suggests below"
+            sed 's/^/| /' "$rules"
+          else
+            echo "No missing_rules.txt"
+          fi
+
+      # TEST_PLAN TP-REL-02, APK part: zipalign with 16 KB page alignment, then the ELF and
+      # zip-offset rules of the page-size guide for every native library.
+      - name: TP-REL-02 16 KB page alignment of the APKs
+        if: always()
+        run: |
+          mkdir -p ci-logs
+          mapfile -t apks < <(find app/build/outputs/apk -name '*.apk' | sort)
+          if [ "${#apks[@]}" -eq 0 ]; then
+            echo "::error title=TP-REL-02::No APK under app/build/outputs/apk"
+            exit 1
+          fi
+          tools=$(ls -d "${ANDROID_HOME:?}"/build-tools/*/ | sort -V | tail -1)
+          echo "zipalign from $tools"
+          status=0
+          for apk in "${apks[@]}"; do
+            log="ci-logs/zipalign-$(basename "$apk").txt"
+            if "$tools/zipalign" -c -P 16 -v 4 "$apk" > "$log" 2>&1; then
+              echo "zipalign -c -P 16 -v 4: verification succeeded for $apk ($(stat -c %s "$apk") bytes)"
+            else
+              echo "::error title=TP-REL-02 zipalign::$apk failed; see $log"
+              tail -20 "$log"
+              status=1
+            fi
+          done
+          python3 -I scripts/check_16kb_alignment.py "${apks[@]}" || status=1
+          exit $status
 
       - name: Annotate release build log
         if: always()
@@ -120,6 +162,7 @@ jobs:
             eyeaccess/**/build/test-results/
             eyeaccess/app/build/outputs/apk/
             eyeaccess/app/build/outputs/logs/
+            eyeaccess/app/build/outputs/mapping/
           if-no-files-found: warn
           retention-days: 14
 
@@ -187,11 +230,90 @@ jobs:
         if: always()
         run: python3 -I scripts/annotate_results.py tests --root "$GITHUB_WORKSPACE" .
 
+      # The camera tests write counts and times (never images) to logcat with the tag
+      # EyeAccessTest; the test platform keeps a logcat file per test.
+      - name: Camera and face-model measurements from the emulator tests
+        if: always()
+        run: |
+          find . -path '*androidTest-results*' -name 'logcat-*.txt' -print0 \
+            | xargs -0 -r grep -H "EyeAccessTest" | sed 's#^.*/androidTest-results/#| #' | head -100 || true
+
       - name: Upload instrumented test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: eyeaccess-instrumented-reports
+          path: |
+            eyeaccess/ci-logs/
+            eyeaccess/**/build/reports/
+            eyeaccess/**/build/outputs/androidTest-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # TEST_PLAN TP-REL-02, device part: the same instrumented tests on the 16 KB page-size
+  # system image (ManagedVirtualDevice.PageAlignment.FORCE_16KB_PAGES). Informational until
+  # its first run shows that the image can be installed here: it does not block the gate.
+  instrumented-16k:
+    name: Instrumented tests on the API 36 16 KB page-size emulator
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Use JDK 17
+        run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+
+      - name: Enable KVM for the Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      # As for API 28: install the one image and accept its licence (printed below).
+      - name: Install the API 36 16 KB system image and accept its licence
+        run: |
+          sdkmanager=""
+          for candidate in "${ANDROID_HOME:?}"/cmdline-tools/latest/bin/sdkmanager "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager; do
+            if [ -x "$candidate" ]; then sdkmanager="$candidate"; break; fi
+          done
+          if [ -z "$sdkmanager" ]; then
+            echo "::error title=sdkmanager not found::No sdkmanager under $ANDROID_HOME/cmdline-tools"
+            exit 1
+          fi
+          echo "16 KB images for API 36 offered by sdkmanager:"
+          "$sdkmanager" --list 2>/dev/null | grep -E "system-images;android-36;[^ ]*16k" || echo "(none listed)"
+          (yes || true) | "$sdkmanager" --install "system-images;android-36;google_apis_ps16k;x86_64"
+          ls -l "$ANDROID_HOME/system-images/android-36/google_apis_ps16k/x86_64"
+
+      - name: Instrumented tests on API 36 with 16 KB pages (Gradle managed device)
+        run: |
+          mkdir -p ci-logs
+          ./gradlew --stacktrace --no-parallel --continue api36ps16kDebugAndroidTest \
+            -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect 2>&1 | tee ci-logs/gradle-api36ps16k.log
+
+      - name: Annotate the 16 KB log
+        if: always()
+        run: python3 -I scripts/annotate_results.py log --root "$GITHUB_WORKSPACE" ci-logs/gradle-api36ps16k.log
+
+      - name: Annotate the 16 KB test results
+        if: always()
+        run: python3 -I scripts/annotate_results.py tests --root "$GITHUB_WORKSPACE" .
+
+      - name: Camera and face-model measurements on the 16 KB emulator
+        if: always()
+        run: |
+          find . -path '*androidTest-results*' -name 'logcat-*.txt' -print0 \
+            | xargs -0 -r grep -H "EyeAccessTest" | sed 's#^.*/androidTest-results/#| #' | head -100 || true
+
+      - name: Upload the 16 KB test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eyeaccess-instrumented-16k-reports
           path: |
             eyeaccess/ci-logs/
             eyeaccess/**/build/reports/

@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="camera_setup_title">Ρύθμιση κάμερας</string>
+    <string name="camera_setup_intro">Αυτή η οθόνη ελέγχει πώς βρίσκεται το πρόσωπό σας μπροστά στην μπροστινή κάμερα. Ο έλεγχος με τα μάτια δεν λειτουργεί ακόμη: τίποτα στην οθόνη δεν ακολουθεί τα μάτια σας.</string>
+    <string name="camera_setup_privacy">Η εικόνα της κάμερας εμφανίζεται μόνο σε αυτή την οθόνη. Αναλύεται σε αυτή τη συσκευή και ποτέ δεν αποθηκεύεται, δεν καταγράφεται και δεν αποστέλλεται πουθενά.</string>
+    <string name="camera_setup_preview_description">Ζωντανή εικόνα από την μπροστινή κάμερα, σαν καθρέφτης</string>
+
+    <!-- Άδεια κάμερας -->
+    <string name="permission_title">Το EyeAccess χρειάζεται την κάμερα</string>
+    <string name="permission_why">Για να ακολουθεί τα μάτια σας, το EyeAccess βλέπει το πρόσωπό σας μέσω της μπροστινής κάμερας. Αυτό γίνεται μόνο σε αυτή τη συσκευή και μόνο όσο είναι ανοιχτή μια οθόνη που χρησιμοποιεί την κάμερα.</string>
+    <string name="permission_allow">Να επιτραπεί η πρόσβαση στην κάμερα</string>
+    <string name="permission_ask_again">Νέα ερώτηση</string>
+    <string name="permission_denied_title">Η πρόσβαση στην κάμερα δεν επιτράπηκε</string>
+    <string name="permission_denied_body">Χωρίς την κάμερα, το EyeAccess δεν μπορεί να δει το πρόσωπό σας. Μπορείτε να ξαναρωτηθείτε όποτε θέλετε.</string>
+    <string name="permission_blocked_title">Η πρόσβαση στην κάμερα είναι ακόμη απενεργοποιημένη</string>
+    <string name="permission_blocked_body">Το Android δεν επέτρεψε την κάμερα. Αν το παράθυρο αδειών δεν εμφανιστεί όταν ζητήσετε ξανά, ενεργοποιήστε την πρόσβαση από τις ρυθμίσεις της εφαρμογής: ανοίξτε τις Ρυθμίσεις εφαρμογής, μετά τις Άδειες, μετά την Κάμερα, και επιλέξτε Να επιτρέπεται μόνο όταν χρησιμοποιείται η εφαρμογή. Σε παλαιότερες εκδόσεις του Android, ενεργοποιήστε την Κάμερα.</string>
+    <string name="permission_open_settings">Άνοιγμα ρυθμίσεων εφαρμογής</string>
+    <string name="permission_caregiver_title">Για όσους βοηθούν</string>
+    <string name="permission_caregiver_body">Το παράθυρο αδειών του Android δεν μπορεί να χρησιμοποιηθεί με τα μάτια. Αν το άτομο που χρησιμοποιεί το EyeAccess δεν μπορεί να αγγίξει την οθόνη, πατήστε εσείς την επιλογή που επιτρέπει την κάμερα, για παράδειγμα Κατά τη χρήση της εφαρμογής. Δεν χρειάζεται να αλλάξει τίποτε άλλο.</string>
+
+    <!-- Κατάσταση παρακολούθησης -->
+    <string name="status_stopped">Η κάμερα είναι κλειστή</string>
+    <string name="status_starting">Ξεκινούν η κάμερα και το μοντέλο προσώπου…</string>
+    <string name="status_tracking">Βρέθηκε πρόσωπο</string>
+    <string name="status_ready">Βρέθηκε πρόσωπο. Η θέση σας είναι καλή.</string>
+    <string name="status_face_lost">Δεν βρέθηκε πρόσωπο</string>
+    <string name="status_paused">Σε παύση</string>
+
+    <!-- Οδηγίες θέσης -->
+    <string name="advice_title">Πώς να βελτιώσετε τη θέση σας</string>
+    <string name="advice_no_face">Αναζήτηση του προσώπου σας. Κρατήστε όλο το πρόσωπό σας μέσα στην εικόνα, περίπου 30 έως 40 εκατοστά από την οθόνη.</string>
+    <string name="advice_distance_good">Η απόσταση είναι καλή.</string>
+    <string name="advice_move_closer">Πλησιάστε λίγο την οθόνη.</string>
+    <string name="advice_move_back">Απομακρυνθείτε λίγο από την οθόνη.</string>
+    <string name="advice_centred">Το πρόσωπό σας είναι στη μέση της εικόνας.</string>
+    <string name="advice_near_left_edge">Το πρόσωπό σας είναι κοντά στην αριστερή άκρη της εικόνας. Μετακινηθείτε προς τη μέση.</string>
+    <string name="advice_near_right_edge">Το πρόσωπό σας είναι κοντά στη δεξιά άκρη της εικόνας. Μετακινηθείτε προς τη μέση.</string>
+    <string name="advice_near_top">Το πρόσωπό σας είναι κοντά στο πάνω μέρος της εικόνας. Μετακινηθείτε προς τη μέση ή γείρετε την οθόνη προς τα πάνω.</string>
+    <string name="advice_near_bottom">Το πρόσωπό σας είναι κοντά στο κάτω μέρος της εικόνας. Μετακινηθείτε προς τη μέση ή γείρετε την οθόνη προς τα κάτω.</string>
+    <string name="advice_level">Το κεφάλι σας είναι ίσιο.</string>
+    <string name="advice_tilted">Το κεφάλι σας γέρνει. Κρατήστε το ίσιο ή ζητήστε από κάποιον να γυρίσει τη συσκευή ώστε να ταιριάζει με το κεφάλι σας.</string>
+    <string name="advice_light_good">Ο φωτισμός είναι καλός.</string>
+    <string name="advice_too_dark">Είναι πολύ σκοτεινά. Προσθέστε φως μπροστά σας.</string>
+    <string name="advice_too_dark_privacy_toggle">Αν η εικόνα μένει μαύρη, ελέγξτε ότι η πρόσβαση στην κάμερα είναι ενεργή στις Γρήγορες ρυθμίσεις.</string>
+    <string name="advice_too_bright">Το πρόσωπό σας είναι πολύ φωτεινό. Μειώστε το δυνατό φως πάνω στο πρόσωπό σας.</string>
+    <string name="advice_backlit">Υπάρχει δυνατό φως πίσω σας. Γυρίστε ώστε το φως να είναι μπροστά σας ή καλύψτε το παράθυρο πίσω σας.</string>
+    <string name="advice_ok_marker">Εντάξει</string>
+    <string name="advice_fix_marker">Διόρθωση</string>
+
+    <!-- Προβλήματα -->
+    <string name="problem_permission_title">Η άδεια κάμερας είναι απενεργοποιημένη</string>
+    <string name="problem_permission_body">Επιστρέψτε και ανοίξτε ξανά τη Ρύθμιση κάμερας για να επιτρέψετε την πρόσβαση στην κάμερα.</string>
+    <string name="problem_no_front_camera_title">Δεν υπάρχει μπροστινή κάμερα</string>
+    <string name="problem_no_front_camera_body">Αυτή η συσκευή δεν έχει μπροστινή κάμερα, οπότε το EyeAccess δεν μπορεί να ακολουθήσει τα μάτια σας σε αυτήν. Μπορείτε να συνεχίσετε με την αφή, το TalkBack, το Switch Access ή το Voice Access.</string>
+    <string name="problem_camera_in_use_title">Η κάμερα χρησιμοποιείται</string>
+    <string name="problem_camera_in_use_body">Μια άλλη εφαρμογή χρησιμοποιεί την κάμερα. Κλείστε την ή τερματίστε την κλήση της. Το EyeAccess θα ξαναδοκιμάσει μόνο του.</string>
+    <string name="problem_camera_disabled_title">Η κάμερα είναι αποκλεισμένη</string>
+    <string name="problem_camera_disabled_body">Μια ρύθμιση ή πολιτική της συσκευής αποκλείει την κάμερα, για παράδειγμα μια πολιτική εργασίας ή, σε ορισμένα τηλέφωνα, η λειτουργία Μην ενοχλείτε. Ρωτήστε το άτομο που διαχειρίζεται αυτή τη συσκευή.</string>
+    <string name="problem_camera_failed_title">Η κάμερα σταμάτησε να λειτουργεί</string>
+    <string name="problem_camera_failed_body">Επιστρέψτε και ανοίξτε ξανά τη Ρύθμιση κάμερας. Αν αυτό επαναλαμβάνεται, κάντε επανεκκίνηση της συσκευής.</string>
+    <string name="problem_landmarker_failed_title">Η ανίχνευση προσώπου δεν μπόρεσε να ξεκινήσει</string>
+    <string name="problem_landmarker_failed_body">Το EyeAccess δεν μπόρεσε να εκτελέσει το μοντέλο προσώπου σε αυτή τη συσκευή. Επιστρέψτε και δοκιμάστε ξανά. Όποιος κάνει δοκιμές μπορεί να εναλλάξει τον επεξεργαστή γραφικών και τον κύριο επεξεργαστή στις Μετρήσεις δοκιμών.</string>
+
+    <!-- Μετρήσεις δοκιμών -->
+    <string name="tester_toggle">Μετρήσεις δοκιμών</string>
+    <string name="tester_title">Μετρήσεις δοκιμών</string>
+    <string name="tester_intro">Για δοκιμές σε συσκευές. Οι τιμές κρατούνται μόνο στη μνήμη και διαγράφονται όταν φύγετε από αυτή την οθόνη. Τίποτα δεν αποθηκεύεται ούτε αποστέλλεται.</string>
+    <string name="tester_waiting">Οι μετρήσεις ξεκινούν όταν είναι έτοιμο το μοντέλο προσώπου.</string>
+    <string name="tester_session">Διάρκεια μέτρησης: %1$s</string>
+    <string name="tester_processor">Επεξεργαστής: %1$s</string>
+    <string name="tester_processor_gpu">επεξεργαστής γραφικών (GPU)</string>
+    <string name="tester_processor_cpu">κύριος επεξεργαστής (CPU)</string>
+    <string name="tester_processor_none">κανένας</string>
+    <string name="tester_gpu_fallback">Ο GPU απέτυχε (%1$s), οπότε ανέλαβε ο CPU.</string>
+    <string name="tester_analysis_size">Εικόνα ανάλυσης: %1$d × %2$d εικονοστοιχεία</string>
+    <string name="tester_frame_rates">Καρέ ανά δευτερόλεπτο (διάμεσος): κάμερα %1$s, επεξεργασμένα %2$s</string>
+    <string name="tester_latency">Καθυστέρηση σε ms: διάμεσος %1$s, 95ο εκατοστημόριο %2$s, μέγιστη %3$s</string>
+    <string name="tester_frames">Καρέ: ελήφθησαν %1$d, παραλείφθηκαν %2$d, υποβλήθηκαν %3$d, επεξεργάστηκαν %4$d, απορρίφθηκαν %5$d</string>
+    <string name="tester_rates">Απορρίφθηκαν: %1$s. Βρέθηκε πρόσωπο στο %2$s των επεξεργασμένων καρέ.</string>
+    <string name="tester_thermal">Θερμική κατάσταση συσκευής: τώρα %1$s, μέγιστη %2$s. Όριο ρυθμού καρέ: %3$s</string>
+    <string name="tester_thermal_unavailable">Θερμική κατάσταση συσκευής: δεν αναφέρεται σε αυτή την έκδοση Android.</string>
+    <string name="tester_limit_none">κανένα</string>
+    <string name="tester_limit_millis">ένα καρέ ανά %1$d ms</string>
+    <string name="tester_battery">Μπαταρία: %1$s στην αρχή, %2$s τώρα</string>
+    <string name="tester_not_available">μη διαθέσιμο</string>
+    <string name="tester_landmark_legend">Στην εικόνα, το μπλε δείχνει τα σημεία που το MediaPipe ονομάζει αριστερά (ίριδα 473 έως 477, γωνίες ματιού 263 και 362) και το πορτοκαλί όσα ονομάζει δεξιά (ίριδα 468 έως 472, γωνίες ματιού 33 και 133). Το μπλε πρέπει να βρίσκεται στο δικό σας αριστερό μάτι, που φαίνεται στη δεξιά πλευρά της εικόνας-καθρέφτη.</string>
+    <string name="tester_left_right_check">Έλεγχος αριστερού και δεξιού: %1$s</string>
+    <string name="tester_left_right_consistent">το σημείο 263 είναι δεξιά από το 33 στην εικόνα της κάμερας, όπως αναμένεται αν «αριστερά» σημαίνει το δικό σας αριστερά</string>
+    <string name="tester_left_right_inconsistent">το σημείο 263 δεν είναι δεξιά από το 33· ελέγξτε τα χρώματα στην εικόνα</string>
+    <string name="tester_iris_centre_check">Έλεγχος κέντρου ίριδας, απόσταση από τον μέσο όρο κάθε δακτυλίου: αριστερά (σημείο 473) %1$s px, δεξιά (σημείο 468) %2$s px</string>
+    <string name="tester_reset">Μηδενισμός μετρήσεων</string>
+    <string name="tester_use_cpu">Χρήση του CPU</string>
+    <string name="tester_use_gpu">Χρήση του GPU</string>
+</resources>

@@ -1,8 +1,13 @@
+import com.android.build.api.dsl.ManagedVirtualDevice
+
 // :app: single activity, navigation, manual DI container, onboarding and home.
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    // MediaPipe Tasks uses its own no-op usage logger in this app (ADR-020). Applied here
+    // because only the application's build rewrites library classes.
+    id("eyeaccess.mediapipe-no-telemetry")
 }
 
 android {
@@ -20,8 +25,8 @@ android {
         applicationId = "com.example.eyeaccess"
         minSdk = 28
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0-phase1"
+        versionCode = 2
+        versionName = "0.2.0-phase2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -44,6 +49,12 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    androidResources {
+        // The face model (a .task bundle, itself a zip archive) is stored uncompressed, so
+        // that MediaPipe can read it from the APK without first inflating a copy in memory.
+        noCompress += "task"
     }
 
     lint {
@@ -71,6 +82,15 @@ android {
                     systemImageSource = "google"
                     testedAbi = "x86_64"
                 }
+                // The same tests on the 16 KB page-size image (TEST_PLAN TP-REL-02). The
+                // setup fails if no such image exists (ManagedVirtualDevice.PageAlignment).
+                create("api36ps16k") {
+                    device = "Pixel 2"
+                    sdkVersion = 36
+                    systemImageSource = "google"
+                    testedAbi = "x86_64"
+                    pageAlignment = ManagedVirtualDevice.PageAlignment.FORCE_16KB_PAGES
+                }
             }
         }
     }
@@ -81,7 +101,9 @@ dependencies {
     implementation(project(":core:engine"))
     implementation(project(":core:data"))
     implementation(project(":core:ui"))
+    implementation(project(":core:tracking"))
     implementation(project(":feature:settings"))
+    implementation(project(":feature:calibration"))
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -102,4 +124,12 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.espresso.core)
+    // The face-model smoke test and the usage-logger test call MediaPipe directly. The app's
+    // instrumented build supplies the classes at run time; this only compiles the tests.
+    // The exclusions match :core:tracking, so the test APK cannot bring the removed
+    // libraries back (ADR-020).
+    androidTestImplementation(libs.mediapipe.tasks.vision) {
+        exclude(group = "com.google.android.datatransport")
+        exclude(group = "com.google.ai.edge.litertlm")
+    }
 }

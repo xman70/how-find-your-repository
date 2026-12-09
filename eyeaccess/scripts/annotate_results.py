@@ -106,6 +106,7 @@ def annotate_tests(project, root):
     totals = {}
     failures = []
     full_failures = []
+    skips = []
     for report in reports:
         try:
             suite = ET.parse(report).getroot()
@@ -121,6 +122,10 @@ def annotate_tests(project, root):
             counts[2] += int(s.get("errors", 0))
             counts[3] += int(s.get("skipped", 0))
             for case in s.findall("testcase"):
+                skipped = case.find("skipped")
+                if skipped is not None:
+                    reason = (skipped.get("message") or skipped.text or "no reason recorded").strip().splitlines()[:3]
+                    skips.append([f"{case.get('classname')}.{case.get('name')} ({key})"] + ["    " + r for r in reason])
                 problem = case.find("failure")
                 if problem is None:
                     problem = case.find("error")
@@ -135,6 +140,9 @@ def annotate_tests(project, root):
     grand = [sum(v[i] for v in totals.values()) for i in range(4)]
     lines.append(f"TOTAL: {grand[0]} tests, {grand[1]} failures, {grand[2]} errors, {grand[3]} skipped")
     emit("notice" if not failures else "error", "Test results", lines)
+    if skips:
+        # A skipped test is not a pass: list each one with the reason its assumption gave.
+        emit("warning", "Skipped tests", [line for skip in skips[:20] for line in skip])
     for failure in failures[:8]:
         emit("error", "Test failure", failure)
     # Annotations keep only the first lines. The full text of each failure goes to the job

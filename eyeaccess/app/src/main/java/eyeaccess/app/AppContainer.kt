@@ -7,6 +7,7 @@ import eyeaccess.core.model.AppSettings
 import eyeaccess.core.model.DataEraser
 import eyeaccess.core.model.GazeSample
 import eyeaccess.core.model.SettingsRepository
+import eyeaccess.core.tracking.CameraFaceTracker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,10 +23,12 @@ import kotlinx.coroutines.flow.stateIn
  */
 class AppContainer(context: Context) {
 
+    private val applicationContext: Context = context.applicationContext
+
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val settingsRepository: SettingsRepository =
-        DataStoreSettingsRepository.create(context.applicationContext, applicationScope)
+        DataStoreSettingsRepository.create(applicationContext, applicationScope)
 
     val dataEraser: DataEraser = LocalDataEraser(settingsRepository)
 
@@ -42,4 +45,11 @@ class AppContainer(context: Context) {
      * (Phases 2 and 3) replaces it. EyeAccess never produces simulated samples.
      */
     val gazeSamples: StateFlow<GazeSample?> = MutableStateFlow<GazeSample?>(null).asStateFlow()
+
+    /**
+     * The camera face tracker (Phase 2). Creating it opens nothing: the camera runs only while
+     * its camera view is on screen and the app is visible (ARCHITECTURE §7). It does not feed
+     * [gazeSamples]: mapping the face to a screen point needs calibration (Phase 3).
+     */
+    val faceTracker: CameraFaceTracker by lazy { CameraFaceTracker(applicationContext) }
 }

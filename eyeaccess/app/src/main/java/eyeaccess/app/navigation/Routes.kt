@@ -20,3 +20,6 @@ data object PrivacyRoute : NavKey
 
 @Serializable
 data object AboutRoute : NavKey
+
+@Serializable
+data object CameraSetupRoute : NavKey

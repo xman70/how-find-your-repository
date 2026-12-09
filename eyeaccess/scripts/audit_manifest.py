@@ -4,6 +4,8 @@
 Checks, for every merged manifest of the chosen variant found under the build directory:
   * every requested permission is listed in the audit configuration with a reason, and every
     app-defined permission that is requested is declared with protectionLevel "signature";
+  * every permission the configuration lists under "requiredPermissions" is requested, so
+    that together the two lists make the requested set exact;
   * every exported component is listed, and a component listed with a permission is
     protected by exactly that permission;
   * backup is off and both backup-rule files are referenced;
@@ -94,6 +96,11 @@ def audit(manifest_path, config, variant, blame_file):
                 problems.append(f"App-defined permission {name} is not declared with protectionLevel signature")
             detail = f" [declared protectionLevel: {level}]"
         notes.append(f"Permission {name}{detail}: {allowed_permissions[name]}")
+    for name in config.get("requiredPermissions", []):
+        if name not in allowed_permissions:
+            problems.append(f"Configuration error: required permission {name} has no reason under \"permissions\"")
+        elif name not in requested:
+            problems.append(f"Required permission not requested in phase {config.get('phase')}: {name}")
 
     application = manifest.find("application")
     if application is None:

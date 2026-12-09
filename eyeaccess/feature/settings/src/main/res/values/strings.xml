@@ -30,7 +30,7 @@
     <string name="privacy_stored_title">What is stored</string>
     <string name="privacy_stored_body">Only your settings: dwell time, target size, contrast and motion. They are kept in the app\'s private storage on this device. Nothing you do or type is recorded, and there is no analytics, advertising or crash reporting.</string>
     <string name="privacy_camera_title">Camera</string>
-    <string name="privacy_camera_body">This version does not use the camera. When eye tracking is added, this page will explain exactly how camera images are handled.</string>
+    <string name="privacy_camera_body">EyeAccess uses the front camera only while the Camera setup screen is open and the app is on screen. Each picture is examined on this device to find where your face and eyes are, and is then discarded. No picture or video is saved or recorded, and the positions found are not stored either. The camera stops as soon as you leave that screen or switch to another app. You can turn camera access off at any time in Android\'s settings.</string>
     <string name="privacy_network_title">Internet</string>
     <string name="privacy_network_body">This version has no internet access, so it cannot send anything off your device.</string>
     <string name="privacy_backup_title">Backup</string>

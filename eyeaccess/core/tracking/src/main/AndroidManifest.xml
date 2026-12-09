@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  :core:tracking needs the camera, and only the front one. Neither camera is required, so the
+  app can still be installed on devices without one: it then explains that eye tracking is
+  unavailable (TrackingProblem.NO_FRONT_CAMERA). TEST_PLAN TP-PRIV-01 allows exactly this
+  permission from Phase 2 on.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature
+        android:name="android.hardware.camera.front"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
+    <uses-permission android:name="android.permission.CAMERA" />
+
+</manifest>

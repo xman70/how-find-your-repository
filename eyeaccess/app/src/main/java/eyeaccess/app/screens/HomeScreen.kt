@@ -13,14 +13,15 @@ import eyeaccess.core.ui.components.NoticeCard
 import eyeaccess.core.ui.components.TrackingUnavailableNotice
 
 /**
- * Start screen. In Phase 1 it states that eye tracking is not available yet and leads to
- * Settings, Privacy and About. The keyboard (Phase 4) and the browser (Phase 5) are added
- * here when they exist; no placeholder buttons are shown for them.
+ * Start screen. It states that eye control is not available yet and leads to Camera setup
+ * (Phase 2), Settings, Privacy and About. The keyboard (Phase 4) and the browser (Phase 5)
+ * are added here when they exist; no placeholder buttons are shown for them.
  */
 @Composable
 fun HomeScreen(
     settingsWereReset: Boolean,
     onAcknowledgeReset: () -> Unit,
+    onOpenCameraSetup: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onOpenAbout: () -> Unit,
@@ -38,6 +39,9 @@ fun HomeScreen(
             }
         }
         TrackingUnavailableNotice()
+        DwellButton(onClick = onOpenCameraSetup, gazeId = "home.cameraSetup", modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.home_camera_setup))
+        }
         DwellButton(onClick = onOpenSettings, gazeId = "home.settings", modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.home_settings))
         }

@@ -21,7 +21,10 @@ import eyeaccess.app.screens.AboutScreen
 import eyeaccess.app.screens.HomeScreen
 import eyeaccess.app.screens.OnboardingScreen
 import eyeaccess.core.model.AppSettings
+import eyeaccess.core.tracking.CameraFaceTracker
+import eyeaccess.core.tracking.TrackingCameraView
 import eyeaccess.core.ui.theme.LocalReducedMotion
+import eyeaccess.feature.calibration.CameraSetupScreen
 import eyeaccess.feature.settings.PrivacyScreen
 import eyeaccess.feature.settings.SettingsScreen
 import kotlinx.coroutines.launch
@@ -84,9 +87,21 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                     HomeScreen(
                         settingsWereReset = currentSettings.settingsWereReset,
                         onAcknowledgeReset = { updateSettings { it.copy(settingsWereReset = false) } },
+                        onOpenCameraSetup = { backStack.add(CameraSetupRoute) },
                         onOpenSettings = { backStack.add(SettingsRoute) },
                         onOpenPrivacy = { backStack.add(PrivacyRoute) },
                         onOpenAbout = { backStack.add(AboutRoute) },
+                    )
+                }
+
+                // The camera view comes from :core:tracking and is passed in, so that
+                // :feature:calibration needs no camera library (rule R-1).
+                CameraSetupRoute -> NavEntry(key) {
+                    CameraSetupScreen(
+                        tracker = container.faceTracker,
+                        cameraView = { modifier, overlay -> TrackingCameraView(container.faceTracker, modifier, overlay) },
+                        previewMirrored = CameraFaceTracker.PREVIEW_IS_MIRRORED,
+                        onBack = { backStack.pop() },
                     )
                 }
 

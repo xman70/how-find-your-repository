@@ -60,3 +60,10 @@ com.mopub
 com.launchdarkly
 com.optimizely
 com.statsig
+
+# Removed from MediaPipe's dependencies (ADR-020). The data-transport libraries carry
+# MediaPipe's usage statistics to Google (Clearcut); EyeAccess replaces the logger with
+# MediaPipe's own no-op logger and excludes the transport. LiteRT-LM runs language models,
+# which face landmarking does not use; its native library adds about 22 MB per ABI.
+com.google.android.datatransport
+com.google.ai.edge.litertlm

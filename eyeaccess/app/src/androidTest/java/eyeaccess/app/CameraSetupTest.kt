@@ -1,0 +1,243 @@
+package eyeaccess.app
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.util.Log
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import eyeaccess.core.model.AppSettings
+import eyeaccess.core.model.TrackingDiagnostics
+import eyeaccess.core.model.TrackingState
+import eyeaccess.core.model.TrackingStatus
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.FixMethodOrder
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+import java.io.File
+import eyeaccess.feature.calibration.R as CalibrationR
+
+/**
+ * The camera setup screen on an emulator (Phase 2):
+ * - TEST_PLAN TP-INST-04 (the part an instrumented test can reach): without the permission the
+ *   screen explains why and offers the request, and the camera does not start;
+ * - TP-INST-05: the camera runs only while the screen is shown and the app is visible;
+ * - TP-PRIV-03 (short version): after a session, the app's storage holds no image and no
+ *   frame-sized file;
+ * - the pipeline itself: camera frames reach the face model and come back as results.
+ *
+ * Granting the permission cannot be undone inside the test (revoking it ends the app's
+ * process, and with it the test), so the steps run in name order and the step without the
+ * permission comes first. Measurements are written to logcat with the tag [TAG]; CI prints
+ * those lines. They are counts and times only.
+ */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class CameraSetupTest {
+
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    private lateinit var scenario: ActivityScenario<MainActivity>
+
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
+    private val container: AppContainer get() = (context as EyeAccessApplication).container
+    private val screens: ScreenDriver by lazy { ScreenDriver(compose, context) }
+
+    @Before
+    fun startFromAFreshInstall() {
+        runBlocking {
+            container.dataEraser.deleteAllData()
+            withTimeout(ScreenDriver.TIMEOUT_MILLIS) { container.settings.first { it == AppSettings.DEFAULT } }
+        }
+    }
+
+    @After
+    fun closeActivity() {
+        if (::scenario.isInitialized) scenario.close()
+    }
+
+    private fun cameraGranted(): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+    private fun grantCamera() {
+        InstrumentationRegistry.getInstrumentation().uiAutomation
+            .grantRuntimePermission(context.packageName, Manifest.permission.CAMERA)
+        screens.awaitCondition("the camera permission to be granted") { cameraGranted() }
+    }
+
+    private fun openCameraSetup() {
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        compose.waitForIdle()
+        screens.assertHeading(R.string.onboarding_title)
+        screens.click(screens.text(R.string.onboarding_continue))
+        screens.click(screens.text(R.string.home_camera_setup))
+        screens.assertHeading(CalibrationR.string.camera_setup_title)
+    }
+
+    private val status: TrackingStatus get() = container.faceTracker.status.value
+    private val diagnostics: TrackingDiagnostics? get() = container.faceTracker.diagnostics.value
+
+    private fun describe(diagnostics: TrackingDiagnostics?): String {
+        if (diagnostics == null) return "no diagnostics"
+        val s = diagnostics.statistics
+        return "delegate=${diagnostics.delegate} gpuFallback=${diagnostics.gpuFallbackReason} " +
+            "analysis=${diagnostics.analysisWidth}x${diagnostics.analysisHeight} " +
+            "frames camera=${s.cameraFrames} skipped=${s.skippedFrames} submitted=${s.submittedFrames} " +
+            "processed=${s.processedFrames} dropped=${s.droppedFrames} facePresent=${s.facePresentFrames} " +
+            "fps camera=${s.cameraFpsMedian} processed=${s.processedFpsMedian} " +
+            "latencyMs median=${s.latencyMedianMillis} p95=${s.latencyP95Millis} max=${s.latencyMaxMillis} " +
+            "thermal=${diagnostics.thermal}"
+    }
+
+    @Test
+    fun step1_withoutThePermissionTheScreenExplainsAndTheCameraStaysOff() {
+        assumeTrue(
+            "CAMERA was already granted when the test started (an install can grant runtime permissions), " +
+                "and it cannot be revoked without ending the test process",
+            !cameraGranted(),
+        )
+        openCameraSetup()
+        val allow = screens.text(CalibrationR.string.permission_allow)
+        screens.assertShown(hasText(allow) and hasClickAction(), "Control \"$allow\"")
+        val helpers = screens.text(CalibrationR.string.permission_caregiver_title)
+        screens.assertShown(hasText(helpers), "Card \"$helpers\"")
+        assertEquals(TrackingStatus.STOPPED, status)
+    }
+
+    @Test
+    fun step2_theCameraRunsOnlyWhileTheScreenIsShownAndNothingIsStored() {
+        grantCamera()
+        openCameraSetup()
+        screens.awaitCondition("the tracker to start") { status.state != TrackingState.STOPPED }
+
+        // A session of a set length (TP-PRIV-03 asks for 10 minutes on a device; CI uses 20 s).
+        val seconds = InstrumentationRegistry.getArguments().getString(SESSION_SECONDS_ARGUMENT)?.toLongOrNull() ?: 20L
+        Thread.sleep(seconds * 1_000L)
+        val measured = diagnostics
+        Log.i(TAG, "session of $seconds s: status=$status ${describe(measured)}")
+
+        // In the background the camera stops and no frames are analysed (TP-INST-05).
+        scenario.moveToState(Lifecycle.State.CREATED)
+        screens.awaitCondition("the tracker to stop in the background") { status == TrackingStatus.STOPPED }
+        Thread.sleep(BACKGROUND_CHECK_MILLIS)
+        assertEquals("The tracker restarted while the app was in the background", TrackingStatus.STOPPED, status)
+        assertNull("Diagnostics were published while the app was in the background", diagnostics)
+
+        // Back in the foreground it starts again, and leaving the screen stops it.
+        scenario.moveToState(Lifecycle.State.RESUMED)
+        screens.awaitCondition("the tracker to restart in the foreground") { status.state != TrackingState.STOPPED }
+        Espresso.pressBack()
+        compose.waitForIdle()
+        screens.awaitCondition("the tracker to stop after leaving the screen") { status == TrackingStatus.STOPPED }
+
+        assertNoImagesStored(measured)
+    }
+
+    @Test
+    fun step3_cameraFramesReachTheFaceModel() {
+        grantCamera()
+        openCameraSetup()
+        screens.awaitCondition("camera frames or a camera error", FRAME_TIMEOUT_MILLIS) {
+            (diagnostics?.statistics?.cameraFrames ?: 0L) > 0L || status.state == TrackingState.ERROR
+        }
+        val firstLook = diagnostics
+        Log.i(TAG, "first frames: status=$status ${describe(firstLook)}")
+        assumeTrue(
+            "This emulator's front camera delivered no frames (status $status), so the face model could not be exercised",
+            (firstLook?.statistics?.cameraFrames ?: 0L) > 0L,
+        )
+
+        screens.awaitCondition("the face model to return results", FRAME_TIMEOUT_MILLIS) {
+            (diagnostics?.statistics?.processedFrames ?: 0L) > 0L
+        }
+        val result = diagnostics
+        Log.i(TAG, "results: status=$status ${describe(result)}")
+        assertNotNull(result)
+        val statistics = result!!.statistics
+        assertNotNull("No face model is loaded", result.delegate)
+        assertTrue("More results than submitted frames", statistics.processedFrames + statistics.droppedFrames <= statistics.submittedFrames)
+        assertTrue("More submitted and skipped frames than camera frames", statistics.submittedFrames + statistics.skippedFrames <= statistics.cameraFrames)
+        val width = result.analysisWidth
+        val height = result.analysisHeight
+        assertTrue("No analysis size was recorded", width != null && height != null && width > 0 && height > 0)
+        assertTrue("The status is not a tracking state: $status", status.state in setOf(TrackingState.TRACKING, TrackingState.FACE_LOST, TrackingState.STARTING))
+    }
+
+    /**
+     * TEST_PLAN TP-PRIV-03: no file in the app's storage starts like an image or video, and no
+     * file has the size of a raw camera frame.
+     */
+    private fun assertNoImagesStored(measured: TrackingDiagnostics?) {
+        val sizes = frameSizes(measured?.analysisWidth ?: 640, measured?.analysisHeight ?: 480)
+        val roots = listOfNotNull(context.dataDir, context.externalCacheDir, context.getExternalFilesDir(null)).distinct()
+        val findings = mutableListOf<String>()
+        var scanned = 0
+        for (root in roots) {
+            root.walkTopDown().filter(File::isFile).forEach { file ->
+                scanned++
+                val kind = imageKind(file)
+                when {
+                    kind != null -> findings += "${file.path}: $kind"
+                    file.length() in sizes -> findings += "${file.path}: ${file.length()} bytes, the size of a camera frame"
+                }
+            }
+        }
+        Log.i(TAG, "storage audit: $scanned files scanned in ${roots.size} directories, ${findings.size} findings")
+        assertTrue("Image data found in the app's storage (TP-PRIV-03):\n${findings.joinToString("\n")}", findings.isEmpty())
+    }
+
+    private fun frameSizes(width: Int, height: Int): Set<Long> {
+        val pixels = width.toLong() * height
+        return setOf(pixels * 4, pixels * 3, pixels * 3 / 2, pixels)
+    }
+
+    /** The image or video format [file] starts with, or null. */
+    private fun imageKind(file: File): String? {
+        val header = ByteArray(16)
+        val read = runCatching { file.inputStream().use { it.read(header) } }.getOrDefault(-1)
+        if (read < 4) return null
+        fun bytes(vararg values: Int) = values.withIndex().all { (i, v) -> header[i] == v.toByte() }
+        fun ascii(offset: Int, text: String) = read >= offset + text.length &&
+            text.withIndex().all { (i, c) -> header[offset + i] == c.code.toByte() }
+        return when {
+            bytes(0xFF, 0xD8, 0xFF) -> "JPEG"
+            bytes(0x89, 0x50, 0x4E, 0x47) -> "PNG"
+            ascii(0, "GIF8") -> "GIF"
+            ascii(0, "RIFF") && ascii(8, "WEBP") -> "WebP"
+            ascii(4, "ftyp") -> "ISO media (HEIF, AVIF or MP4)"
+            bytes(0x49, 0x49, 0x2A, 0x00) || bytes(0x4D, 0x4D, 0x00, 0x2A) -> "TIFF"
+            ascii(0, "BM") && read >= 6 && littleEndianInt(header, 2) == file.length() -> "BMP"
+            else -> null
+        }
+    }
+
+    private fun littleEndianInt(bytes: ByteArray, offset: Int): Long =
+        (0 until 4).fold(0L) { value, i -> value or ((bytes[offset + i].toLong() and 0xFF) shl (8 * i)) }
+
+    private companion object {
+        const val TAG = "EyeAccessTest"
+        const val SESSION_SECONDS_ARGUMENT = "eyeaccessSessionSeconds"
+        const val BACKGROUND_CHECK_MILLIS = 2_000L
+        const val FRAME_TIMEOUT_MILLIS = 30_000L
+    }
+}
