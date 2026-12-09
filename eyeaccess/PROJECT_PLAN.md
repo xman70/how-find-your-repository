@@ -423,7 +423,7 @@ Newest first. The section numbers do not change when a checkpoint is added, so r
 
 **What was built** (details in TEST_PLAN §3.3 and ADR-021 to ADR-025):
 
-- `:core:engine`: iris features and head pose from Face Landmarker output; the ridge gaze model chosen by leave-one-target-out cross-validation; output correction for quick recalibration; I-DT; validation metrics in cm and degrees; the sizing rule; blink gate; the filtered, clamped pointer; target sequencing; `AdaptiveGrid`; MAD trimming; `FaceGazeTracker` (the gaze port).
+- `:core:engine`: iris features and head pose from Face Landmarker output; the ridge gaze model chosen by leave-one-target-out cross-validation; output correction for quick recalibration; I-DT; validation metrics in cm and degrees; the sizing rule; blink gate; the filtered, clamped pointer; target sequencing; `AdaptiveGrid`; MAD trimming; `FaceGazeTracker` (the gaze port, placed here rather than in `:core:tracking` so that it is tested on the JVM; ARCHITECTURE §7).
 - `:core:data`: versioned calibration profiles, parameters only, one per display rotation, cleared by delete-all.
 - `:core:tracking`: the analysis-only background session (`GazeCameraSession`).
 - `:feature:calibration`: the positioning check (with the camera permission request when needed), 9-point calibration, 12-point validation, the accuracy report, 5-point quick recalibration, an accuracy check that re-validates the saved profile without changing it (for TP-ACC-04 and -05); the TP-UX-01 selection test.

@@ -409,7 +409,7 @@ fun interface TextEntryRequester {
 ---
 
 
-**Background gaze session (Phase 3, ADR-022).** While a calibration profile fits the window (or the calibration screen is shown), the camera permission is granted and the app is at least started, `GazeCameraSession` runs the same tracker with **image analysis only**. `FaceGazeTracker` turns each tracked frame into iris features on `Dispatchers.Default` and, with an active profile, into a pointer sample; the pointer is confined to that one coroutine. While a camera preview is on screen, the background session stops and the preview screen runs the camera instead.
+**Background gaze session (Phase 3, ADR-022).** While a calibration profile fits the window (or the calibration screen is shown), the camera permission is granted and the app is at least started, `GazeCameraSession` runs the same tracker with **image analysis only**. `FaceGazeTracker` turns each tracked frame into iris features on `Dispatchers.Default` and, with an active profile, into a pointer sample; the pointer is confined to that one coroutine. `FaceGazeTracker` implements the `GazeTracker` port of `:core:model` in `:core:engine`, not in `:core:tracking` as the Phase 3 instruction said: it needs no Android code, so it is tested on the JVM (`FaceGazeTrackerTest`), and `:core:tracking` supplies its frames through the `FaceTracker` port (`CameraFaceTracker`). While a camera preview is on screen, the background session stops and the preview screen runs the camera instead.
 
 ## 8. Calibration design (Phase 3)
 
