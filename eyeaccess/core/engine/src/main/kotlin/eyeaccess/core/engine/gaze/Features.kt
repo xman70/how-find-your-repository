@@ -12,7 +12,8 @@ import kotlin.math.sqrt
  *
  * The matrix maps the canonical face model to the face in a right-handed metric space in
  * centimetres: the camera is at the origin and looks along −z, x grows towards the image's right
- * and y towards its top (MediaPipe v1.3.0, `geometry_pipeline.cc` and `face_mesh.md`). It holds
+ * and y towards its top (MediaPipe v1.3.0 `geometry_pipeline.cc`, and "Metric 3D Space" in the
+ * legacy `face_mesh.md`, last published at v0.10.14). It holds
  * a uniform scale, a rotation and a translation; its 16 values are column-major
  * (`FaceLandmarkerResult.facialTransformationMatrixes`).
  *

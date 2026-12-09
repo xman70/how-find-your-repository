@@ -66,8 +66,9 @@ class BlinkGate(
  * every display density (Casiez, Roussel and Vogel, 2012). Initial values, to be tuned with the
  * pilot data.
  *
- * MediaPipe already smooths the landmarks with its own 1€ filter in live-stream mode
- * (`face_landmarker_graph.cc`, v1.3.0), so this filter adds to that smoothing and its lag.
+ * MediaPipe already smooths the landmarks of a single face with its own 1€ filter in live-stream
+ * mode (switched on in `face_landmarker_graph.cc` and configured in
+ * `face_landmarks_detector_graph.cc`, v1.3.0), so this filter adds to that smoothing and its lag.
  *
  * @property beta per cm/s.
  */
