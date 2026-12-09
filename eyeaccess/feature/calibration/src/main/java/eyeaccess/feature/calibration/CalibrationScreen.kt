@@ -119,6 +119,7 @@ enum class CalibrationMode {
  *
  * Calibration samples exist only in memory during the run: only the fitted parameters and the
  * summary numbers are saved. Starting needs a touch or switch until a profile exists.
+ * [onSaved] is called once a new profile has been saved (the app then turns eye control on).
  */
 @Composable
 fun CalibrationScreen(
@@ -133,6 +134,7 @@ fun CalibrationScreen(
     appVersion: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onSaved: () -> Unit = {},
 ) {
     var stage by remember { mutableStateOf<Stage>(Stage.Intro) }
     var targetIndex by remember { mutableIntStateOf(0) }
@@ -261,7 +263,13 @@ fun CalibrationScreen(
         is Stage.Report -> Report(
             profile = current.profile,
             checkOnly = current.checkOnly,
-            onSave = { scope.launch { repository.save(current.profile); stage = Stage.Saved } },
+            onSave = {
+                scope.launch {
+                    repository.save(current.profile)
+                    stage = Stage.Saved
+                    onSaved()
+                }
+            },
             onRepeat = { targetIndex = 0; checking = false; stage = Stage.Targets(Stage.Kind.CALIBRATION) },
             onBack = onBack,
         )

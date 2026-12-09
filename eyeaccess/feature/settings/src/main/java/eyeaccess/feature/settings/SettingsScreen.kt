@@ -31,8 +31,8 @@ import eyeaccess.core.ui.components.EyeAccessScreen
 import eyeaccess.core.ui.components.NoticeCard
 
 /**
- * Settings: dwell time, target size, high contrast, reduced motion, the privacy
- * explanation and delete-all-data. Stateless: [settings] comes from the repository and every
+ * Settings: eye control on or off, dwell time, target size, high contrast, reduced motion, the
+ * privacy explanation and delete-all-data. Stateless: [settings] comes from the repository and every
  * change goes through [onUpdate].
  */
 @Composable
@@ -49,6 +49,11 @@ fun SettingsScreen(
         modifier = modifier,
         onBack = onBack,
     ) {
+        EyeControlSection(
+            enabled = settings.eyeControlEnabled,
+            onChange = { value -> onUpdate { it.copy(eyeControlEnabled = value) } },
+        )
+
         DwellTimeSection(
             dwellTimeMillis = settings.dwellTimeMillis,
             onChange = { millis -> onUpdate { it.copy(dwellTimeMillis = millis) } },
@@ -137,6 +142,54 @@ private fun DwellTimeSection(dwellTimeMillis: Int, onChange: (Int) -> Unit) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onBackground,
     )
+}
+
+/**
+ * Eye control on or off. Off stops the background camera and hides the gaze cursor and pause
+ * button, and keeps the calibration. Gaze cannot turn it back on, so turning it off asks first,
+ * with the harmless choice first, as for deletion; turning it on needs no question.
+ */
+@Composable
+private fun EyeControlSection(enabled: Boolean, onChange: (Boolean) -> Unit) {
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    SectionHeading(stringResource(R.string.settings_eye_control_title))
+    if (!confirming) {
+        DwellToggle(
+            checked = enabled,
+            onCheckedChange = { value -> if (value) onChange(true) else confirming = true },
+            label = stringResource(R.string.settings_eye_control),
+            gazeId = "settings.eyeControl",
+        )
+        Text(
+            text = stringResource(if (enabled) R.string.settings_eye_control_on_help else R.string.settings_eye_control_off_help),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+    } else {
+        NoticeCard(
+            title = stringResource(R.string.settings_eye_control_off_title),
+            body = stringResource(R.string.settings_eye_control_off_body),
+        ) {
+            DwellButton(
+                onClick = { confirming = false },
+                gazeId = "settings.eyeControl.keep",
+                modifier = Modifier.fillMaxWidth(),
+                style = DwellButtonStyle.Secondary,
+            ) {
+                Text(stringResource(R.string.settings_eye_control_keep))
+            }
+            DwellButton(
+                onClick = {
+                    confirming = false
+                    onChange(false)
+                },
+                gazeId = "settings.eyeControl.off",
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.settings_eye_control_turn_off))
+            }
+        }
+    }
 }
 
 /**

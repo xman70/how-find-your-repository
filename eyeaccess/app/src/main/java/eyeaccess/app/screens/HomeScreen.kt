@@ -14,9 +14,10 @@ import eyeaccess.core.ui.components.NoticeCard
 import eyeaccess.core.ui.components.TrackingUnavailableNotice
 
 /**
- * Start screen. It states that eye control is not available yet and leads to Camera setup
- * (Phase 2), Settings, Privacy and About. The keyboard (Phase 4) and the browser (Phase 5)
- * are added here when they exist; no placeholder buttons are shown for them.
+ * Start screen. It states that eye control is experimental and leads to Camera setup,
+ * calibration (and, once a calibration exists, quick calibration, the accuracy check and the
+ * selection test), keyboard practice and the typing test (Phase 4), Settings, Privacy and
+ * About. The browser (Phase 5) is added here when it exists; no placeholder button is shown.
  */
 @Composable
 fun HomeScreen(

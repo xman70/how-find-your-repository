@@ -20,6 +20,7 @@ import eyeaccess.app.gaze.rememberScreenGeometry
 import eyeaccess.core.model.GazeSample
 import eyeaccess.core.model.StoredProfiles
 import eyeaccess.core.tracking.GazeCameraSession
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -56,7 +57,7 @@ fun EyeAccessApp(container: AppContainer) {
         targetScale = current.targetScale,
         reducedMotion = current.reducedMotion,
     ) {
-        GazeRoot(container) { samples, overlay ->
+        GazeRoot(container, eyeControlEnabled = current.eyeControlEnabled) { samples, overlay ->
             // The overlay (pause button and cursor) is inside the host, so the pause button
             // is a gaze target like any other.
             InteractionHost(samples = samples, dwellTimeMillis = current.dwellTimeMillis) {
@@ -81,13 +82,18 @@ private fun Loading() {
 /**
  * Gaze control around the whole app (ARCHITECTURE §9): measures the window, activates the
  * calibration profile that fits it, runs the background camera session while a profile is
- * active and the camera is allowed, draws the gaze cursor, and offers pause and resume.
+ * active, eye control is on and the camera is allowed, draws the gaze cursor, and offers pause
+ * and resume.
  *
  * While paused, only the resume button reacts to gaze; every other sample loses its point.
+ * With eye control off (Settings, ADR-022) the camera runs only for calibration, and the
+ * interaction host gets no samples, the cursor and pause button are hidden, and the calibration
+ * is kept.
  */
 @Composable
 private fun GazeRoot(
     container: AppContainer,
+    eyeControlEnabled: Boolean,
     content: @Composable (samples: StateFlow<GazeSample?>, overlay: @Composable BoxScope.() -> Unit) -> Unit,
 ) {
     var windowSize by remember { mutableStateOf(IntSize.Zero) }
@@ -99,13 +105,15 @@ private fun GazeRoot(
     val cameraGranted = rememberCameraGranted()
     val demand by container.gazeCameraDemand.collectAsStateWithLifecycle()
     val calibrating = demand > 0
-    GazeCameraSession(container.faceTracker, active = (profile != null || calibrating) && cameraGranted)
+    GazeCameraSession(container.faceTracker, active = ((eyeControlEnabled && profile != null) || calibrating) && cameraGranted)
 
     var paused by rememberSaveable { mutableStateOf(false) }
     val resumeBounds = remember { mutableStateOf<Rect?>(null) }
     val scope = rememberCoroutineScope()
-    val samples = remember(paused) {
-        if (!paused) {
+    val samples = remember(paused, eyeControlEnabled) {
+        if (!eyeControlEnabled) {
+            MutableStateFlow<GazeSample?>(null)
+        } else if (!paused) {
             container.gazeSamples
         } else {
             container.gazeSamples.map { sample ->
@@ -117,7 +125,7 @@ private fun GazeRoot(
     }
     Box(modifier = Modifier.fillMaxSize().onSizeChanged { windowSize = it }) {
         content(samples) {
-            if (profile != null && !calibrating) {
+            if (eyeControlEnabled && profile != null && !calibrating) {
                 GazePauseButton(
                     paused = paused,
                     onToggle = { paused = !paused },

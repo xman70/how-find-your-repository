@@ -25,6 +25,7 @@ class SettingsCodecTest {
             highContrast = false,
             reducedMotion = true,
             settingsWereReset = true,
+            eyeControlEnabled = false,
         )
         val decoded = SettingsCodec.decode(SettingsCodec.encode(SettingsDocument.fromModel(settings)))
         assertEquals(settings, decoded.toModel())
@@ -42,6 +43,15 @@ class SettingsCodecTest {
         val document = SettingsCodec.decode("""{"schemaVersion":7,"futureFeature":true,"dwellTimeMillis":1500}""")
         assertEquals(7, document.schemaVersion)
         assertEquals(1_500, document.toModel().dwellTimeMillis)
+    }
+
+    @Test
+    fun aPhaseThreeDocumentKeepsEyeControlOn() {
+        val document = SettingsCodec.decode(
+            """{"schemaVersion":1,"onboardingCompleted":true,"dwellTimeMillis":1000,"targetScale":"LARGE",""" +
+                """"highContrast":true,"reducedMotion":false,"settingsWereReset":false}""",
+        )
+        assertTrue(document.toModel().eyeControlEnabled)
     }
 
     @Test
@@ -69,6 +79,7 @@ class SettingsCodecTest {
                 "highContrast",
                 "reducedMotion",
                 "settingsWereReset",
+                "eyeControlEnabled",
             ),
             keys,
         )

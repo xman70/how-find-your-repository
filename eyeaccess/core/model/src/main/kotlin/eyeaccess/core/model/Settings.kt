@@ -20,6 +20,7 @@ data class AppSettings(
     val highContrast: Boolean = true,
     val reducedMotion: Boolean = false,
     val settingsWereReset: Boolean = false,
+    val eyeControlEnabled: Boolean = true,
 ) {
     /** Returns a copy with every value inside its allowed range. */
     fun normalized(): AppSettings = copy(dwellTimeMillis = DwellTimeLimits.clamp(dwellTimeMillis))

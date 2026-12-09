@@ -18,6 +18,13 @@ import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import eyeaccess.core.model.AppSettings
+import eyeaccess.core.model.AxisModel
+import eyeaccess.core.model.CalibrationProfile
+import eyeaccess.core.model.GazeModel
+import eyeaccess.core.model.IrisPoint
+import eyeaccess.core.model.ModelTerms
+import eyeaccess.core.model.ScreenGeometry
+import eyeaccess.core.model.ValidationSummary
 import eyeaccess.core.model.TrackingDiagnostics
 import eyeaccess.core.model.TrackingState
 import eyeaccess.core.model.TrackingStatus
@@ -42,6 +49,7 @@ import java.lang.ref.WeakReference
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import eyeaccess.feature.calibration.R as CalibrationR
+import eyeaccess.feature.settings.R as SettingsR
 
 /**
  * The camera setup screen on an emulator (Phase 2):
@@ -53,6 +61,9 @@ import eyeaccess.feature.calibration.R as CalibrationR
  * - the pipeline itself: camera frames reach the face model and come back as results;
  * - Phase 3: calibration starts with the positioning check of camera setup (ARCHITECTURE §8
  *   step 1), and leaving it stops the camera.
+ * - Phase 4 (ADR-022): with a calibration, the background session runs the camera on every
+ *   screen; turning eye control off in Settings stops it, after a warning, and keeps the
+ *   calibration.
  *
  * Granting the permission cannot be undone inside the test (revoking it ends the app's
  * process, and with it the test), so the steps run in name order and the step without the
@@ -223,6 +234,67 @@ class CameraSetupTest {
         val home = screens.text(R.string.home_settings)
         screens.assertShown(hasText(home) and hasClickAction(), "Home control \"$home\"")
         awaitStop("after leaving calibration")
+    }
+
+    /**
+     * With a calibration for this window and the camera allowed, the background session runs the
+     * camera on every screen. Turning eye control off asks first, then stops the camera, hides
+     * the pause button and keeps the calibration; turning it on starts the camera again.
+     *
+     * The calibration is a test fixture saved directly to the repository: the emulators have no
+     * front camera and show no face, so its numbers are never used to point anywhere.
+     */
+    @Test
+    fun step5_turningEyeControlOffStopsTheBackgroundCamera() {
+        grantCamera()
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        scenario.onActivity { activity = WeakReference(it) }
+        compose.waitForIdle()
+        screens.assertHeading(R.string.onboarding_title)
+        screens.click(screens.text(R.string.onboarding_continue))
+        screens.awaitCondition("the window to be measured") { container.screenGeometry.value != null }
+        val window = container.screenGeometry.value!!
+        runBlocking { container.calibrationRepository.save(fixtureProfile(window)) }
+        screens.awaitCondition("the background session to start the tracker") { status.state != TrackingState.STOPPED }
+        val pause = screens.text(R.string.gaze_pause)
+        screens.assertShown(hasText(pause) and hasClickAction(), "The pause button")
+
+        screens.click(screens.text(R.string.home_settings))
+        screens.assertHeading(SettingsR.string.settings_title)
+        val toggle = screens.text(SettingsR.string.settings_eye_control)
+        screens.click(toggle)
+        val warning = screens.text(SettingsR.string.settings_eye_control_off_title)
+        screens.assertShown(hasText(warning), "The warning \"$warning\"")
+        assertTrue("Eye control went off before the warning was answered", container.settings.value?.eyeControlEnabled == true)
+        screens.click(screens.text(SettingsR.string.settings_eye_control_turn_off))
+        awaitStop("after eye control was turned off")
+        screens.awaitCondition("the setting to be stored") { container.settings.value?.eyeControlEnabled == false }
+        compose.waitForIdle()
+        assertTrue(
+            "The pause button is still shown. Screen:\n${screens.screen()}",
+            compose.onAllNodes(hasText(pause)).fetchSemanticsNodes().isEmpty(),
+        )
+        val kept = runBlocking { container.calibrationRepository.profiles.first() }.forScreen(window)
+        assertNotNull("The calibration was not kept", kept)
+
+        // Turning it on needs no question.
+        screens.click(toggle)
+        screens.awaitCondition("the setting to be stored") { container.settings.value?.eyeControlEnabled == true }
+        screens.awaitCondition("the background session to start the tracker again") { status.state != TrackingState.STOPPED }
+        screens.assertShown(hasText(pause) and hasClickAction(), "The pause button again")
+    }
+
+    /** A calibration for [window] with plausible numbers; see step 5. */
+    private fun fixtureProfile(window: ScreenGeometry): CalibrationProfile {
+        fun axis(intercept: Double) = AxisModel(ModelTerms.LINEAR, 1.0, listOf(0.0, 0.0), listOf(1.0, 1.0), listOf(intercept, 0.0, 0.0), 10.0)
+        return CalibrationProfile(
+            screen = window,
+            model = GazeModel(IrisPoint.RING_MEAN, axis(window.widthPx / 2.0), axis(window.heightPx / 2.0)),
+            opennessBaseline = 0.3,
+            validation = ValidationSummary(12, 12, 0.5, 0.6, null, null, 0.2, 0.3, null, 0.0, null, List(9) { 0.5 }, 1.8),
+            createdAtEpochMillis = System.currentTimeMillis(),
+            appVersion = BuildConfig.VERSION_NAME,
+        )
     }
 
     /**
