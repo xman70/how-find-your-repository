@@ -30,6 +30,21 @@ env:
   GRADLE_OPTS: -Dorg.gradle.daemon=false
 
 jobs:
+  # Phase 2 evidence (ADR-006): what the published MediaPipe and CameraX artifacts contain,
+  # for the versions in gradle/libs.versions.toml. It changes nothing in the build.
+  facts:
+    name: Dependency facts (MediaPipe and CameraX)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Print ABIs, 16 KB alignment, R8 rules, manifests and API signatures
+        run: >
+          python3 -I scripts/probe_dependency_facts.py --catalog gradle/libs.versions.toml
+          --javap "$JAVA_HOME_17_X64/bin/javap" --out "$RUNNER_TEMP/dependency-facts"
+
   build:
     name: Build, unit tests, lint and privacy audits
     runs-on: ubuntu-latest
