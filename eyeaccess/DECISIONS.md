@@ -393,7 +393,11 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - **Before Phase 4**, a licence review decides which word lists may be bundled. If none is cleared, build a frequency list from compatibly licensed text, or ship without prediction.
 - **Alternatives.** Bundling the Hunspell or FrequencyWords lists now: legal uncertainty.
 - **Consequences.** Prediction quality depends on the licence outcome (risk R8).
-- **Review trigger.** The licence review completes.
+- **Outcome of the licence review (Phase 4, 9 December 2026; [docs/LEXICON_LICENCES.md](docs/LEXICON_LICENCES.md)).**
+  - **Used:** FrequencyWords 2018 `en_50k.txt` and `el_50k.txt` (OpenSubtitles-derived; content CC BY-SA 4.0 by its README), pinned to commit `525f9b5` and SHA-256, downloaded at build time and shipped **unmodified** with attribution. Filtering (letters only, tokeniser fragments, a profanity blocklist) happens on the device, in memory, so no adapted list is distributed.
+  - **Not used:** the Hunspell dictionaries (no frequencies; el_GR is MPL 1.1/GPL 2.0/LGPL 2.1) and wordfreq (its author asks that its data not be converted).
+  - **Not verified here:** the CC BY-SA 4.0 legal code and the OPUS terms; both hosts are blocked in this environment. Decision D3 (legal confirmation) stays open until before public release.
+- **Review trigger.** D3's legal confirmation; a change of the lists' licence; a proposal to learn typed words.
 
 ## ADR-017: Build verification in GitHub Actions
 
