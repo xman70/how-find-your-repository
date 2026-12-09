@@ -95,6 +95,7 @@
     <string name="calibration_intro">Sit as you usually do, with your face in good light. A dot appears at nine places in turn: look at its centre until it shrinks away. Then twelve more dots measure how well it worked. This takes about a minute. Nothing from the camera is saved: only the fitted settings and the accuracy numbers.</string>
     <string name="calibration_intro_quick">Quick recalibration: look at five dots in turn. This corrects a small drift without a full calibration. Accuracy is not measured again.</string>
     <string name="calibration_intro_check">Accuracy check: look at the centre of each of twelve dots in turn until it shrinks away. This measures how well your saved calibration works now. Your calibration is not changed.</string>
+    <string name="calibration_position_hint">Before you start, check your position in the camera picture below. Calibration works best when it says that your position is good.</string>
     <string name="calibration_start">Start</string>
     <string name="calibration_target_description">Calibration target. Look at the centre of the dot.</string>
     <string name="calibration_working">Working…</string>
@@ -102,6 +103,7 @@
     <string name="calibration_failed_variation">Your eye movements could not be measured. Check that your eyes are clearly visible to the camera, then try again.</string>
     <string name="calibration_failed_numerical">The calibration could not be computed. Please try again.</string>
     <string name="calibration_failed_validation">Accuracy could not be measured: the face was not found during the check. Please try again.</string>
+    <string name="calibration_failed_camera">No picture came from the camera for 10 seconds, so the calibration stopped. Check that no other app is using the camera, then try again.</string>
     <string name="calibration_saved">Saved. Eye control now uses this calibration in this screen orientation.</string>
     <string name="calibration_retry">Try again</string>
     <string name="calibration_report_title">Calibration result</string>

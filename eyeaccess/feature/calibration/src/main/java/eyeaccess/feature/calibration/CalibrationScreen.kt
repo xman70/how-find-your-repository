@@ -1,5 +1,13 @@
 package eyeaccess.feature.calibration
 
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.channels.Channel
+import eyeaccess.core.model.TrackingState
+import eyeaccess.core.model.GazeFrame
+import eyeaccess.core.model.FaceTracker
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,7 +63,6 @@ import eyeaccess.core.ui.components.EyeAccessScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -106,13 +113,19 @@ enum class CalibrationMode {
  * [QUICK][CalibrationMode.QUICK] and [CHECK][CalibrationMode.CHECK] need a saved profile that
  * fits the current window; without one the screen runs a full calibration.
  *
+ * The intro is step 1 of ARCHITECTURE §8: the camera permission if it is missing, then the live
+ * preview with the positioning advice of Camera setup. While the preview is shown its view runs
+ * the camera; once the targets start, the caller's background session runs it without a preview.
+ *
  * Calibration samples exist only in memory during the run: only the fitted parameters and the
- * summary numbers are saved. The camera must be running while this screen is shown; the caller
- * arranges that. Starting needs a touch or switch until a profile exists.
+ * summary numbers are saved. Starting needs a touch or switch until a profile exists.
  */
 @Composable
 fun CalibrationScreen(
     gazeTracker: GazeTracker,
+    faceTracker: FaceTracker,
+    cameraView: CameraView,
+    previewMirrored: Boolean,
     repository: CalibrationRepository,
     screen: ScreenGeometry?,
     existing: CalibrationProfile?,
@@ -133,7 +146,7 @@ fun CalibrationScreen(
     var checking by remember { mutableStateOf(false) }
 
     when (val current = stage) {
-        Stage.Intro -> Intro(effectiveMode, geometry != null, onBack) {
+        Stage.Intro -> Intro(effectiveMode, geometry != null, faceTracker, cameraView, previewMirrored, onBack) {
             targetIndex = 0
             when (effectiveMode) {
                 CalibrationMode.FULL -> {
@@ -162,10 +175,14 @@ fun CalibrationScreen(
                 when (current.kind) {
                     Stage.Kind.CALIBRATION -> {
                         val run = TargetRun<GazeFeatures?>(layout.size)
-                        gazeTracker.frames.filterNotNull().collectUntilFinished { frame ->
+                        val complete = gazeTracker.analysedFrames().collectUntilFinished { frame ->
                             run.onFrame(frame.timestampNanos, frame.features, frame.features != null).also {
                                 targetIndex = run.targetIndex; progress = run.progress
                             }
+                        }
+                        if (!complete) {
+                            stage = Stage.Failed(R.string.calibration_failed_camera)
+                            return@LaunchedEffect
                         }
                         stage = Stage.Working
                         val samples = run.results.filter { it.accepted }.flatMap { collected ->
@@ -187,12 +204,16 @@ fun CalibrationScreen(
                         val fitted = model!!
                         val pointer = GazePointer(fitted, baseline, g)
                         val run = TargetRun<ValidationSample>(layout.size, TargetRun.Settings(repeatInvalidTargets = false))
-                        gazeTracker.frames.filterNotNull().collectUntilFinished { frame ->
+                        val complete = gazeTracker.analysedFrames().collectUntilFinished { frame ->
                             val step = pointer.onFrame(frame)
                             val sample = ValidationSample(frame.timestampNanos, step.raw, step.filtered, frame.features?.viewingDistanceCm ?: Double.NaN)
                             run.onFrame(frame.timestampNanos, sample, step.filtered != null).also {
                                 targetIndex = run.targetIndex; progress = run.progress
                             }
+                        }
+                        if (!complete) {
+                            stage = Stage.Failed(R.string.calibration_failed_camera)
+                            return@LaunchedEffect
                         }
                         stage = Stage.Working
                         val recordings = run.results.map { ValidationRecording(it.targetIndex, layout[it.targetIndex].on(g), it.samples) }
@@ -207,13 +228,17 @@ fun CalibrationScreen(
                         val profile = existing!!
                         val pointer = GazePointer(profile)
                         val run = TargetRun<CorrectionSample?>(layout.size)
-                        gazeTracker.frames.filterNotNull().collectUntilFinished { frame ->
+                        val complete = gazeTracker.analysedFrames().collectUntilFinished { frame ->
                             val raw = pointer.onFrame(frame).raw
                             val index = run.targetIndex
                             val sample = raw?.let { CorrectionSample(index, layout[index].on(g), it) }
                             run.onFrame(frame.timestampNanos, sample, sample != null).also {
                                 targetIndex = run.targetIndex; progress = run.progress
                             }
+                        }
+                        if (!complete) {
+                            stage = Stage.Failed(R.string.calibration_failed_camera)
+                            return@LaunchedEffect
                         }
                         stage = Stage.Working
                         val samples = run.results.filter { it.accepted }.flatMap { it.samples.filterNotNull() }
@@ -245,9 +270,36 @@ fun CalibrationScreen(
     }
 }
 
-/** Feeds frames to [onFrame] until it reports that the run has finished, then stops collecting. */
-private suspend fun <F> Flow<F>.collectUntilFinished(onFrame: (F) -> TargetEvent) {
-    first { frame -> onFrame(frame) == TargetEvent.RUN_FINISHED }
+/** How long the targets wait for a camera frame before the run stops with a message. */
+private const val STALL_MILLIS = 10_000L
+
+/**
+ * Frames analysed after collection starts. The flow's current value is dropped, because it may
+ * come from before the targets were shown (for example from the intro's preview, whose camera
+ * session stops when the targets appear). Status frames (camera starting or stopped) are skipped:
+ * they carry no new analysis and repeat an earlier timestamp.
+ */
+private fun GazeTracker.analysedFrames(): Flow<GazeFrame> =
+    frames.drop(1).filterNotNull().filter { it.state == TrackingState.TRACKING || it.state == TrackingState.FACE_LOST }
+
+/**
+ * Feeds frames to [onFrame] until it reports that the run has finished, then stops collecting.
+ * Returns false if no frame arrives for [STALL_MILLIS]: the camera stopped or failed, and the
+ * person must not be left in front of a target that never moves.
+ */
+private suspend fun <F : Any> Flow<F>.collectUntilFinished(onFrame: (F) -> TargetEvent): Boolean = coroutineScope {
+    val queue = Channel<F>(Channel.UNLIMITED)
+    val pump = launch { this@collectUntilFinished.collect { queue.send(it) } }
+    try {
+        var finished = false
+        while (!finished) {
+            val frame = withTimeoutOrNull(STALL_MILLIS) { queue.receive() } ?: return@coroutineScope false
+            finished = onFrame(frame) == TargetEvent.RUN_FINISHED
+        }
+        true
+    } finally {
+        pump.cancel()
+    }
 }
 
 private fun failureMessage(reason: FitFailure?): Int = when (reason) {
@@ -257,16 +309,34 @@ private fun failureMessage(reason: FitFailure?): Int = when (reason) {
 }
 
 @Composable
-private fun Intro(mode: CalibrationMode, ready: Boolean, onBack: () -> Unit, onStart: () -> Unit) {
+private fun Intro(
+    mode: CalibrationMode,
+    ready: Boolean,
+    faceTracker: FaceTracker,
+    cameraView: CameraView,
+    previewMirrored: Boolean,
+    onBack: () -> Unit,
+    onStart: () -> Unit,
+) {
     val text = when (mode) {
         CalibrationMode.FULL -> R.string.calibration_intro
         CalibrationMode.QUICK -> R.string.calibration_intro_quick
         CalibrationMode.CHECK -> R.string.calibration_intro_check
     }
+    val permission = rememberCameraPermission()
+    val granted = permission.state == CameraPermissionState.GRANTED
     EyeAccessScreen(title = stringResource(R.string.calibration_title), onBack = onBack) {
         Text(stringResource(text), style = MaterialTheme.typography.bodyLarge)
-        DwellButton(onClick = onStart, gazeId = "calibration.start", enabled = ready, modifier = Modifier.fillMaxWidth()) {
+        if (granted) {
+            Text(stringResource(R.string.calibration_position_hint), style = MaterialTheme.typography.bodyLarge)
+        }
+        DwellButton(onClick = onStart, gazeId = "calibration.start", enabled = ready && granted, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.calibration_start))
+        }
+        if (granted) {
+            PositioningPanel(faceTracker, cameraView, previewMirrored, testerTools = false)
+        } else {
+            PermissionRequest(permission)
         }
     }
 }

@@ -64,7 +64,7 @@ typealias CameraView = @Composable (modifier: Modifier, overlay: @Composable Box
 
 /**
  * Camera setup (Phase 2): the camera permission, the positioning guide and the tester
- * measurements. It does not move a pointer: gaze is not mapped to the screen until Phase 3.
+ * measurements. The calibration intro shows the same positioning guide ([PositioningPanel]).
  *
  * @param previewMirrored whether [cameraView] shows a mirrored preview; overlays flip x if so.
  */
@@ -80,7 +80,7 @@ fun CameraSetupScreen(
     EyeAccessScreen(title = stringResource(R.string.camera_setup_title), modifier = modifier, onBack = onBack) {
         BodyText(stringResource(R.string.camera_setup_intro))
         if (permission.state == CameraPermissionState.GRANTED) {
-            Positioning(tracker, cameraView, previewMirrored)
+            PositioningPanel(tracker, cameraView, previewMirrored)
         } else {
             PermissionRequest(permission)
         }
@@ -88,7 +88,7 @@ fun CameraSetupScreen(
 }
 
 @Composable
-private fun PermissionRequest(permission: CameraPermissionController) {
+internal fun PermissionRequest(permission: CameraPermissionController) {
     when (permission.state) {
         CameraPermissionState.NOT_ASKED -> NoticeCard(
             title = stringResource(R.string.permission_title),
@@ -133,8 +133,12 @@ private fun PermissionRequest(permission: CameraPermissionController) {
     )
 }
 
+/**
+ * The live preview with the face box, the tracking status and the positioning advice
+ * (ARCHITECTURE §8 step 1). [testerTools] adds the tester measurements (Camera setup only).
+ */
 @Composable
-private fun ColumnScope.Positioning(tracker: FaceTracker, cameraView: CameraView, mirrored: Boolean) {
+internal fun ColumnScope.PositioningPanel(tracker: FaceTracker, cameraView: CameraView, mirrored: Boolean, testerTools: Boolean = true) {
     KeepScreenOn()
     val status by tracker.status.collectAsStateWithLifecycle()
     val frame by tracker.frames.collectAsStateWithLifecycle()
@@ -173,20 +177,22 @@ private fun ColumnScope.Positioning(tracker: FaceTracker, cameraView: CameraView
     }
     BodyText(stringResource(R.string.camera_setup_privacy))
 
-    DwellToggle(
-        checked = showTester,
-        onCheckedChange = { showTester = it },
-        label = stringResource(R.string.tester_toggle),
-        gazeId = "camera.tester",
-    )
-    if (showTester) {
-        TesterPanel(
-            diagnostics = diagnostics,
-            frame = current,
-            preferred = preferred,
-            onReset = tracker::resetDiagnostics,
-            onUseDelegate = tracker::setPreferredDelegate,
+    if (testerTools) {
+        DwellToggle(
+            checked = showTester,
+            onCheckedChange = { showTester = it },
+            label = stringResource(R.string.tester_toggle),
+            gazeId = "camera.tester",
         )
+        if (showTester) {
+            TesterPanel(
+                diagnostics = diagnostics,
+                frame = current,
+                preferred = preferred,
+                onReset = tracker::resetDiagnostics,
+                onUseDelegate = tracker::setPreferredDelegate,
+            )
+        }
     }
 }
 

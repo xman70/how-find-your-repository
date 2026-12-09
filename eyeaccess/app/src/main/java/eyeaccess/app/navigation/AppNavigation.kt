@@ -118,8 +118,9 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                     )
                 }
 
-                // The camera runs without a preview while targets are shown; the gaze root
-                // starts it for as long as this entry is on screen (gazeCameraDemand).
+                // The intro's preview runs the camera; while targets are shown the gaze root
+                // runs it without a preview, for as long as this entry is on screen
+                // (gazeCameraDemand).
                 is CalibrationRoute -> NavEntry(key) {
                     DisposableEffect(Unit) {
                         container.gazeCameraDemand.update { it + 1 }
@@ -127,6 +128,9 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                     }
                     CalibrationScreen(
                         gazeTracker = container.gazeTracker,
+                        faceTracker = container.faceTracker,
+                        cameraView = { modifier, overlay -> TrackingCameraView(container.faceTracker, modifier, overlay) },
+                        previewMirrored = CameraFaceTracker.PREVIEW_IS_MIRRORED,
                         repository = container.calibrationRepository,
                         screen = screen,
                         existing = activeProfile,
