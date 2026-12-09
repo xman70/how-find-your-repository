@@ -1,6 +1,6 @@
 # EyeAccess: Architecture
 
-**Status:** Phases 1 and 2 implemented. Gate G1 passed on 9 December 2026 (the foundation modules; §3.3 and PROJECT_PLAN §8.2). Phase 2 (camera and face landmarks, §3.4) passes every CI check (run 48288739609), but Gate G2 still needs results from physical devices (PROJECT_PLAN §8.1). The sections on later phases remain the plan.
+**Status:** Phases 1 to 3 implemented. Gate G1 passed on 9 December 2026 (the foundation modules; §3.3 and PROJECT_PLAN §8.2). Phase 2 (camera and face landmarks, §3.4) passes every CI check (run 48288739609), but Gate G2 still needs results from physical devices (PROJECT_PLAN §8.1). Phase 3 (calibration, gaze cursor and gaze scrolling; §7 to §9 and §12) {{ARCHRESULT}}, but Gate G3 needs the pilot (PROJECT_PLAN §8.4). The sections on later phases remain the plan.
 **Date:** 8 December 2026; Phase 1 and Phase 2 updates 9 December 2026
 **Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Decisions](DECISIONS.md) · [Project plan](PROJECT_PLAN.md) · [Test plan](TEST_PLAN.md)
 **Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).
@@ -408,6 +408,9 @@ fun interface TextEntryRequester {
 
 ---
 
+
+**Background gaze session (Phase 3, ADR-022).** While a calibration profile fits the window (or the calibration screen is shown), the camera permission is granted and the app is at least started, `GazeCameraSession` runs the same tracker with **image analysis only**. `FaceGazeTracker` turns each tracked frame into iris features on `Dispatchers.Default` and, with an active profile, into a pointer sample; the pointer is confined to that one coroutine. While a camera preview is on screen, the background session stops and the preview screen runs the camera instead.
+
 ## 8. Calibration design (Phase 3)
 
 **Flow:**
@@ -469,10 +472,15 @@ fun interface TextEntryRequester {
 - **Head:** yaw, pitch and roll from the transformation matrix (axis and matrix conventions **to verify**).
 - **Face position and scale in the image:** face centre (x, y) and interocular distance, as a proxy for viewing distance.
 
+**Phase 3 implementation (see ADR-021 to ADR-025):** calibration targets are shown centre first, then around the edge, 1.5 s each with the first 400 ms discarded; a target is shown again (up to three times) when more than 20 % of its frames lacked a face or fewer than 5 were usable. Validation uses a 4 × 3 grid at 15 %, 38 %, 62 % and 85 % across and 15 %, 50 % and 85 % down, which shares no point with calibration and covers every third-by-third region. The stable part of each validation target is the longest I-DT fixation (2 cm, 200 ms) of the filtered pointer. Samples exist only in memory; only parameters are stored (ADR-025). Step 1 is the intro: it asks for the camera permission if it is missing, and otherwise shows the positioning panel of Camera setup (preview, status and advice). The preview's view runs the camera; when the targets appear, the background session takes over without a preview, so targets use only frames analysed after they appear (status-only frames are skipped). A run stops with a message when no frame arrives for 10 s.
+
 **Quick recalibration:**
 
 - 5 points (the corners and the centre).
 - Refits with the stored profile as the prior.
+- **Phase 3:** an output correction on top of the stored model rather than a refit: a shift, or an affine map of the stored output whose slopes are ridge-penalised towards the stored mapping, chosen by leave-one-target-out cross-validation (`CorrectionFitter`). Accuracy is not measured again; the report keeps the last validation numbers and says so.
+
+**Accuracy check (Phase 3):** the 12 validation targets through the saved profile; the report is shown and nothing is saved or changed. It serves TP-ACC-04 and TP-ACC-05 and lets the user or a helper decide whether to recalibrate.
 
 **Profiles:**
 
@@ -778,7 +786,7 @@ The action is a script-side `click()` or `focus()` on the token, or a synthetic 
 | Low tracking quality | Data loss or jitter above thresholds | Suggest repositioning, recalibration or larger targets |
 | Thermal status high | Thermal listener (API 29+) | Lower the frame rate; warn; suggest a break |
 | GPU delegate fails | Landmarker creation error | Fall back to the CPU delegate |
-| Device rotated | Configuration change | Switch to that orientation's profile, or ask for calibration |
+| Device rotated | Configuration change | Switch to that orientation's profile, or ask for calibration. **Phase 3:** the switch is built; with no profile for the new orientation, gaze control turns off (no cursor, camera off) and nothing asks for calibration yet. For mounted use, lock the screen rotation |
 | WebView renderer gone | `onRenderProcessGone` | Recreate the tab; show a message |
 | WebView provider unavailable | WebView creation fails | Explain; the browser is disabled; the other features keep working |
 | DataStore corrupted | Corruption handler | Reset to defaults; tell the user |
@@ -907,9 +915,9 @@ Lint's `NewerVersionAvailable` warnings are recorded in the notes column. A newe
 | `ImageAnalysis` keep-only-latest back-pressure constant | Back-pressure | 2 | **Done in Phase 2**: `ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST` (CameraX API reference), used in `CameraFaceTracker` |
 | `ImageInfo.getRotationDegrees()` and `ImageProcessingOptions` rotation setter | Orientation | 2 | **Done in Phase 2**: `getRotationDegrees()` is used; `ImageProcessingOptions.Builder.setRotationDegrees(int)` exists in 1.3.0 (class signatures printed by the dependency-facts job), but Phase 2 rotates the bitmap instead (§3.4) |
 | `FaceLandmarker.close()` (through `BaseVisionTaskApi`) | Release native resources | 2 | **Done in Phase 2**: `BaseVisionTaskApi` implements `AutoCloseable` with `close()` (class signatures, dependency-facts job). The tracker closes the model when a session ends or the delegate changes. |
-| Iris centre indices 468 and 473; eye-corner and lid indices; left/right convention | Features | 2 | **Partly done in Phase 2.** An instrumented test (`FaceModelTest`) checks the iris rings and the four eye-corner indices against MediaPipe's own landmark sets. Whether 468 and 473 sit at the ring centres, and whether "left" means the person's left, need a face in front of a real camera: the tester panel shows both checks (TEST_PLAN §3.2, device procedure D-3). **Pending a device.** Lid indices move to Phase 3. |
+| Iris centre indices 468 and 473; eye-corner and lid indices; left/right convention | Features | 2 | **Done in Phase 3 from source (MediaPipe v1.3.0):** in the Tasks API, LEFT and RIGHT are the person's own sides (derived from the canonical face model, whose right-eye contour lies at negative x, and the pose, which is a proper rotation); 468 and 473 are the iris centres and 469–472 and 474–477 the edge points; lid pairs (160, 144), (159, 145), (158, 153) and (387, 373), (386, 374), (385, 380) share x in the canonical model. Device check D-3 now only confirms. |
 | Blendshape category names (e.g. eye blink) | Blink gate, scanning switch | 2 | **Done in Phase 2**: the metadata of `face_blendshapes.tflite` in the pinned model lists 52 categories, including `_neutral`, `eyeBlinkLeft`, `eyeBlinkRight`, the `eyeLook…`, `eyeSquint…` and `eyeWide…` categories, and brow, cheek, jaw, mouth and nose categories (52 coefficients, as the Blendshape V2 model card states; Grishchenko et al., 2022). Which are reliable enough for a blink gate is a Phase 3 and Phase 6 question. |
-| Facial transformation matrix layout and units | Head pose, distance | 3 | Moved to Phase 3: Phase 2 passes the 16 values through without reading them. MediaPipe documentation; empirical check. |
+| Facial transformation matrix layout and units | Head pose, distance | 3 | **Done in Phase 3 from source (MediaPipe v1.3.0):** a flat **column-major** 4 × 4 array (`FaceLandmarkerResult` Javadoc; Eigen storage copied in order) mapping the canonical face model to camera space **in centimetres**; uniform scale, a rotation without reflection and a translation; the virtual camera sits at the origin looking along −z with a 63° vertical field of view. EyeAccess reads element (row r, column c) at index 4c + r. Distance is estimated from the canonical mid-eye point; it assumes that field of view and an average face size (TP-ACC-04 checks it). |
 | Face Landmarker model asset location, licence notice, checksum | Packaging | 2 | **Done in Phase 2** (§17) |
 | MediaPipe native-library ABIs and 16 KB alignment for 1.3.0 | Release gate | 2 | **Done in Phase 2**: the AAR's libraries were checked in CI run 48243383591 (dependency-facts job), and the APK's in every run since 48276495565 with `zipalign -c -P 16 -v 4` and `scripts/check_16kb_alignment.py` (TP-REL-02) |
 | MediaPipe consumer R8 rules | Release build | 2 | **Build part done in Phase 2**: MediaPipe 1.3.0 ships no consumer rules. `core/tracking/consumer-rules.pro` keeps MediaPipe's classes and the Flogger backend, and silences two proto classes that no MediaPipe artifact contains (CI run 48276495565). Running the release APK on a device is **pending**. |

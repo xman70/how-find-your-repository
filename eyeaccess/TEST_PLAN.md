@@ -118,6 +118,8 @@
 
 ### 3.3 Phase 3 implementation and results
 
+**Where the results come from.** CI run {{RUN}} (commit `{{COMMIT}}`, 9 December 2026): {{T3RESULT}} **No gaze has been measured on a real face**: the CI emulators have no front camera, and the app never simulates gaze (ADR-015).
+
 **Local JVM tests** (pure Kotlin, no Android) in `:core:engine`, with synthetic inputs only:
 
 | Test class | Covers |
@@ -126,13 +128,13 @@
 | `FixationDetectorTest` | **TP-UNIT-03:** I-DT onsets and offsets exact, or within one sample when a saccade starts slowly; data loss ends a fixation; minimum duration; dispersion limit; time order |
 | `ValidationMetricsTest` | **TP-UNIT-11:** hand-computed accuracy (cm, degrees at 50 cm), precision (RMS sample-to-sample), data loss, region means and the sizing rule on a 100 px/cm screen |
 | `FeaturesAndPointerTest` | Head pose from synthetic rotation matrices (conventions of ARCHITECTURE §18); iris features in eye widths; blink gate hysteresis; pointer mapping, gating, reset and clamping |
-| `CorrectionAndTargetRunTest` | Quick-recalibration shift and affine corrections; correction composition; target sequencing (settling, repeats, give-up, validation keeps gaps); layouts; adaptive grid |
-| `FaceGazeTrackerTest` | The gaze port over a scripted face tracker: no pointer without a profile; samples with one; face lost; camera stopped |
+| `CorrectionAndTargetRunTest` | Quick-recalibration shift and affine corrections; correction composition; target sequencing (settling, repeats, give-up, validation keeps gaps, a target restarts when frame time goes backwards); layouts; adaptive grid |
+| `FaceGazeTrackerTest` | The gaze port over a scripted face tracker: no pointer without a profile; samples with one; face lost; camera stopped; a new camera session may start its clock again |
 | `ReplayTest` | TP-REPLAY-01 harness and trace format (skipped: no traces yet) |
 
 **Android unit tests** in `:core:data` (`CalibrationStoreTest`): exact round trip; one profile per rotation; damaged, unknown-version and invalid files replaced and flagged; the stored keys are exactly the parameter fields; delete-all removes profiles and settings.
 
-**Instrumented tests:** the navigation tests now scroll only nodes inside scrolling content, because Back and the heading are in a fixed header. The calibration flow has **no instrumented test with gaze**: the emulator camera shows no face, and the app never simulates gaze (ADR-015). It is covered by the engine tests above and, on devices, by the pilot.
+**Instrumented tests:** the navigation tests now scroll only nodes inside scrolling content, because Back and the heading are in a fixed header. The calibration flow has **no instrumented test with gaze**: the emulator camera shows no face, and the app never simulates gaze (ADR-015). It is covered by the engine tests above and, on devices, by the pilot. `CameraSetupTest` step 4 opens the calibration intro from Home with the camera permission granted: the positioning hint and an enabled Start button are shown, the tester tools are not, the intro's preview starts the tracker, and Back returns Home and stops the camera. The targets, the report and the selection test are not exercised on an emulator.
 
 **Pilot (Decision D4):** procedure, consent, templates and the G3 analysis are in `docs/PILOT_PROTOCOL.md`. Not yet run.
 
@@ -159,10 +161,10 @@ Following Holmqvist et al. (2012):
 | ID | Test | Conditions | Records |
 |---|---|---|---|
 | TP-ACC-01 | Calibration (9 points) and validation (12 separate points) | Phone on a mount at 30–40 cm, portrait, good indoor light, no glasses | Accuracy per target and per region; overall median and mean |
-| TP-ACC-02 | Precision and data loss during 3-second fixations | As TP-ACC-01 | RMS-S2S; data loss |
+| TP-ACC-02 | Precision and data loss during the validation fixations | As TP-ACC-01. Phase 3 shows each validation target for 1.5 s and discards the first 400 ms; the 3-second fixations first planned would double the length of validation | RMS-S2S; data loss |
 | TP-ACC-03 | Conditions | Lighting (bright, dim, backlit; measured with a lux meter where available); glasses on or off; portrait or landscape; mounted or hand-held | The TP-ACC-01 and TP-ACC-02 metrics for each condition |
-| **TP-ACC-04** | **Head roll and distance limits** | Distance 25, 35 and 45 cm; head roll 0°, about ±5° and about ±10° (the model card states an 8° limit); small yaw | How accuracy and data loss degrade; whether the positioning check warns correctly |
-| TP-ACC-05 | Stability over time | 10 minutes of use after calibration; then a quick 5-point recalibration | Accuracy at 0, 5 and 10 minutes; recovery after recalibration |
+| **TP-ACC-04** | **Head roll and distance limits** | Distance 25, 35 and 45 cm; head roll 0°, about ±5° and about ±10° (the model card states an 8° limit); small yaw. One calibration at 35 cm, then the accuracy check (which changes nothing) at each position | How accuracy and data loss degrade; whether the positioning check warns correctly |
+| TP-ACC-05 | Stability over time | 10 minutes of use after calibration, measured with the accuracy check; then a quick 5-point recalibration and a final check | Accuracy at 0, 5 and 10 minutes; recovery after recalibration |
 | TP-ACC-06 | Fairness (stratified analysis) | Optional, consented self-description, e.g. wearing glasses and age band. Skin tone only with explicit consent, using a published scale chosen by the study lead. | Metrics reported by group; no individual published |
 
 **Gate G3** uses TP-ACC-01 to TP-ACC-03 and TP-UX-01 (PROJECT_PLAN §4). The session procedure and result templates are in `docs/PILOT_PROTOCOL.md`.

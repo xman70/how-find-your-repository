@@ -25,7 +25,7 @@
 | Mount | Desk mount or stand holding the phone still; portrait unless the test says otherwise |
 | Distance | Tape measure: eyes to screen 30–40 cm for TP-ACC-01, -02, -05 and TP-UX-01 |
 | Light | Ordinary indoor light, no window behind the participant; a lux meter if available (TP-ACC-03) |
-| App state | Fresh install or *Delete all data*; camera permission granted; *Camera setup* shows a good position before calibrating |
+| App state | Fresh install or *Delete all data*; camera permission granted; *Camera setup* shows a good position before calibrating; screen rotation locked in the device settings (unlocked only for the landscape condition), because gaze control turns off in an orientation without a calibration |
 
 Phones report their physical pixel density, which the app uses to convert pixels to centimetres. Before the first session on a device, the experimenter measures one on-screen distance with a ruler (for example the width of the calibration report's screen) and records the ratio to the app's value, so that results can be corrected if the device reports its density wrongly.
 
@@ -36,11 +36,11 @@ Each step lists what the participant does, what the experimenter records and the
 1. **Briefing and consent** (5 min).
 2. **Positioning** (2 min): *Camera setup*; adjust the mount until the positioning check is good.
 3. **TP-ACC-01 and TP-ACC-02** (5 min): *Calibrate eye control*. Nine calibration targets, then twelve validation targets. Record from the report: typical distance from the target (cm and degrees), pointer steadiness (RMS precision, cm), frames without the face or with eyes closed (data loss), check targets measured, recommended target size and viewing distance. Save the calibration.
-4. **TP-UX-01** (10 min): *Selection test* on the 3 × 6 grid, then 2 × 4, then the adaptive grid; 30 prompted targets each; then the 2-minute reading passage. Record correct selections, wrong selections, timeouts, median time per selection and false activations per minute while reading. *(The in-app selection test screen is outstanding; see the Phase 3 checkpoint. Until it exists, TP-UX-01 cannot be run and G3 criterion (i) cannot be assessed.)*
+4. **TP-UX-01** (10 min): *Selection test (pilot)* on the Home screen (shown once a calibration is saved): the 3 × 6 grid, then 2 × 4, then the grid sized from the calibration; 30 prompted targets each, and a target is skipped after 10 s; then the 2-minute reading passage. Record correct selections, wrong selections, timeouts, the median time to a correct selection, and the selections per minute while reading (every one of them is unintended).
 5. **Break** (3 min).
 6. **TP-ACC-03** (10 min): repeat calibration and validation under each condition the session covers: dim light, backlit, glasses on or off (if the participant wears them), landscape (calibrated separately). Record the step 3 numbers per condition.
-7. **TP-ACC-04** (5 min, team members only or consenting participants): validation at 25 and 45 cm, and with head roll of about 5° and 10°, after one calibration at 35 cm. Record the numbers and whether the positioning check warned.
-8. **TP-ACC-05** (12 min): after a fresh calibration, ordinary use of the app for 10 minutes; validation again at 5 and 10 minutes (*Calibrate eye control*, but discard the new model and keep the old one: press *Back* at the report); then *Quick recalibration* and a final validation.
+7. **TP-ACC-04** (5 min, team members only or consenting participants): calibrate at 35 cm and save; then run *Check eye-control accuracy* at 25 and 45 cm, and at 35 cm with a head roll of about 5° and 10°. The check measures the saved calibration and changes nothing. Before each check, open *Camera setup* at that position and record whether it warns.
+8. **TP-ACC-05** (12 min): a fresh calibration (saved; its report is the 0-minute point), then ordinary use of the app for 10 minutes, with *Check eye-control accuracy* at 5 and 10 minutes; then *Quick recalibration* (saved) and a final *Check eye-control accuracy*. Because the check changes nothing, every point before the quick recalibration measures the same calibration.
 9. **Debrief** (3 min): comfort, eye strain, anything confusing. Free text without identifying details.
 
 **Stopping rules:** stop the session at once if the participant reports discomfort, eye strain or headache, or asks to stop. Offer a break every 10 minutes.

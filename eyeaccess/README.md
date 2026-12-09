@@ -2,7 +2,7 @@
 
 **EyeAccess** is a planned Android app for people with severe motor disabilities. It aims to let a person **browse the web and type in English and Greek using only their eyes**, through the device's ordinary front camera, without touching the screen once the app is set up.
 
-> **Project status: Phase 2 (camera and face landmarks) built on 9 December 2026; its CI checks pass, and its device measurements are pending.** The app has an onboarding flow, home, settings, privacy and about screens, the dwell-selection engine and a **Camera setup** screen. That screen runs the front camera and MediaPipe Face Landmarker on the device, shows the picture with a face box, and advises on distance, position, head tilt and light. **The app still cannot be controlled by eye**: nothing on screen follows the eyes until the Phase 3 calibration. Every control is a standard control, operable by touch and designed for Android's accessibility services. Testing with TalkBack, Switch Access and Voice Access has not been done yet. Camera tracking has run only on CI emulators, which have no real camera or face; the device procedures are in [docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md).
+> **Project status: Phase 3 (calibration and gaze cursor) built on 9 December 2026; its accuracy has not been measured on any real face yet.** The app has onboarding, home, settings, privacy and about screens, the dwell-selection engine, a **Camera setup** screen, and now **eye-control calibration**: nine calibration dots, twelve check dots and an accuracy report in centimetres and degrees (which can be measured again later without recalibrating), then a gaze cursor with pause and resume, gaze scroll buttons on every screen and a selection test for the pilot study. **Eye control is experimental**: it has run only against synthetic test data and CI emulators, which have no real face, so whether it is accurate enough to use is unknown until the pilot in [docs/PILOT_PROTOCOL.md](docs/PILOT_PROTOCOL.md). Every control remains a standard control, operable by touch and designed for Android's accessibility services; testing with TalkBack, Switch Access and Voice Access has not been done yet. The device procedures are in [docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md).
 >
 > EyeAccess has **not** been tested with people with disabilities. It is **not** a medical device. It must **not** be used as a sole or emergency communication channel. Its suitability will be established only through the studies planned in Phase 6.
 
@@ -10,9 +10,9 @@
 
 | Capability | Status |
 |---|---|
-| Front-camera eye tracking (on-device MediaPipe Face Landmarker landmarks plus per-user calibration) | Face and iris landmarks built (Phase 2; device measurements pending). Calibration and the gaze cursor: Phase 3. |
-| Calibration with an honest accuracy report | Planned: Phase 3 |
-| Dwell selection with a progress ring, pause/resume and adjustable dwell time; blinking is never the default click | Engine and controls built and unit-tested (Phase 1). They only respond to gaze once Phase 3 provides a gaze source. |
+| Front-camera eye tracking (on-device MediaPipe Face Landmarker landmarks plus per-user calibration) | Face and iris landmarks (Phase 2) and calibration with the gaze cursor (Phase 3) built; **experimental**: device and pilot measurements pending. |
+| Calibration with an honest accuracy report | Built (Phase 3): accuracy, precision, data loss and recommended target size from twelve check points; not yet measured with participants. |
+| Dwell selection with a progress ring, pause/resume and adjustable dwell time; blinking is never the default click | Built (Phases 1 and 3): respond to the gaze cursor after calibration; pause keeps only Resume active. |
 | Grouped gaze keyboard for English and Greek (accents, final sigma, prediction subject to licences) | Planned: Phase 4 |
 | Hardened in-app browser: address entry, scrolling, links list, zoom-to-select, tabs, bookmarks | Planned: Phase 5 |
 | Scanning mode, head-pointer mode (labelled as head control), drift correction | Planned: Phase 6 |
@@ -39,6 +39,7 @@ These are part of the architecture and are tested (see [TEST_PLAN.md](TEST_PLAN.
 | [PROJECT_PLAN.md](PROJECT_PLAN.md) | Roadmap for Phases 0–8, gates G1–G8, risk register, owner decisions, next instruction |
 | [TEST_PLAN.md](TEST_PLAN.md) | Unit, instrumented, accuracy, usability, security and privacy tests; device matrix; release checklist |
 | [docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md) | Step-by-step procedures and a results template for tests on physical devices (Phase 2: permission flow, benchmark, 30-minute soak, storage check) |
+| [docs/PILOT_PROTOCOL.md](docs/PILOT_PROTOCOL.md) | The Phase 3 pilot (Decision D4): consent, session procedure for TP-ACC-01 to -05 and TP-UX-01, result templates and the Gate G3 analysis |
 
 ## Repository layout
 

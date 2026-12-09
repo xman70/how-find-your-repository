@@ -479,6 +479,15 @@ PROJECT_PLAN §6 holds the full register, with owners and triggers.
 
 ## References
 
+**Software and data sources cited in the text (primary unless marked):**
+
+- MediaPipe (`google-ai-edge/mediapipe`): `FaceLandmarker.java`, the tasks-vision manifest and `version.bzl`. Licence Apache 2.0.
+- MediaPipe samples (`google-ai-edge/mediapipe-samples`): the Face Landmarker Android `libs.versions.toml`.
+- Project Gameface (`google/project-gameface`): Android `build.gradle`, `AndroidManifest.xml` and README. Licence Apache 2.0.
+- Dataset and lexicon licence statements in §4.3. Secondary, from search summaries of the GazeCapture README, the MPIIFaceGaze dataset page, the ETH-XGaze repository, Fedora/Arch/Gentoo `hunspell-el` metadata and the FrequencyWords repository.
+
+---
+
 Ablavatski, A., Vakunov, A., Grishchenko, I., Raveendran, K. and Zhdanovich, M. (2020) 'Real-time pupil tracking from monocular video for digital puppetry', *arXiv preprint* (Computer Vision and Pattern Recognition), 19 June.
 
 Android Developers (2026a) *Behavior changes: apps targeting Android 16 or higher*. Available at: https://developer.android.com/about/versions/16/behavior-changes-16 (Accessed: 8 December 2026).
@@ -533,7 +542,11 @@ Google Play Console Help (n.d.b) *Provide information for Google Play's Data saf
 
 Grishchenko, I., Yan, G., Zanfir, A. and Bazavan, E.G. (2022) *Model card: Blendshape V2*. Google. Available at: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Blendshape%20V2.pdf (Accessed: 9 December 2026).
 
+Hastie, T., Tibshirani, R. and Friedman, J. (2009) *The elements of statistical learning: data mining, inference, and prediction*. 2nd edn. New York: Springer. *(Cited in Phase 3 for the one-standard-error rule, §7.10. Bibliographic details not checked against a catalogue in Phase 3: Crossref and doi.org were unreachable.)*
+
 He, J., Pham, K., Valliappan, N. et al. (2019) 'On-device few-shot personalization for real-time gaze estimation', in *Proceedings of the IEEE/CVF International Conference on Computer Vision Workshops (ICCVW)*. IEEE. doi: 10.1109/ICCVW.2019.00146.
+
+Hoerl, A.E. and Kennard, R.W. (1970) 'Ridge regression: biased estimation for nonorthogonal problems', *Technometrics*, 12(1), pp. 55–67. *(Cited in Phase 3. Volume and pages not checked against a database: Crossref and doi.org were unreachable. The authors' companion paper of the same year and journal, 'Ridge regression: applications to nonorthogonal problems', was confirmed in the SciSpace index.)*
 
 Holmqvist, K., Nyström, M. and Mulvey, F. (2012) 'Eye tracker data quality: what it is and how to measure it', in *Proceedings of the Symposium on Eye Tracking Research and Applications (ETRA '12)*. New York: ACM. doi: 10.1145/2168556.2168563.
 
@@ -562,6 +575,8 @@ Krafka, K., Khosla, A., Kellnhofer, P., Kannan, H., Bhandarkar, S., Matusik, W. 
 Kristensson, P.O. and Vertanen, K. (2012) 'The potential of dwell-free eye-typing for fast assistive gaze communication', in *Proceedings of the Symposium on Eye Tracking Research and Applications (ETRA '12)*. New York: ACM. doi: 10.1145/2168556.2168605.
 
 Lei, Y., He, S., Khamis, M. and Ye, J. (2023) 'An end-to-end review of gaze estimation and its interactive applications on handheld mobile devices', *ACM Computing Surveys*. doi: 10.1145/3606947.
+
+Leys, C., Ley, C., Klein, O., Bernard, P. and Licata, L. (2013) 'Detecting outliers: do not use standard deviation around the mean, use absolute deviation around the median', *Journal of Experimental Social Psychology*, 49(4), pp. 764–766. *(Cited in Phase 3 for the 2.5 MAD threshold. Not verified in Phase 3: Crossref and doi.org were unreachable and the SciSpace index did not return it.)*
 
 MacKenzie, I.S. (2002) 'KSPC (keystrokes per character) as a characteristic of text entry techniques', in *Human Computer Interaction with Mobile Devices (Mobile HCI 2002)*, Lecture Notes in Computer Science. Berlin: Springer. doi: 10.1007/3-540-45756-9_16.
 
@@ -594,15 +609,6 @@ Ward, D.J. and MacKay, D.J.C. (2002) 'Fast hands-free writing by gaze direction'
 Yan, G. and Grishchenko, I. (2022) *Model card: MediaPipe Face Mesh V2*. Google. Available at: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf (Accessed: 8 December 2026).
 
 Zhang, X., Kulkarni, H. and Morris, M.R. (2017) 'Smartphone-based gaze gesture communication for people with motor disabilities', in *Proceedings of the 2017 CHI Conference on Human Factors in Computing Systems*. New York: ACM. doi: 10.1145/3025453.3025790.
-
-**Software and data sources cited in the text (primary unless marked):**
-
-- MediaPipe (`google-ai-edge/mediapipe`): `FaceLandmarker.java`, the tasks-vision manifest and `version.bzl`. Licence Apache 2.0.
-- MediaPipe samples (`google-ai-edge/mediapipe-samples`): the Face Landmarker Android `libs.versions.toml`.
-- Project Gameface (`google/project-gameface`): Android `build.gradle`, `AndroidManifest.xml` and README. Licence Apache 2.0.
-- Dataset and lexicon licence statements in §4.3. Secondary, from search summaries of the GazeCapture README, the MPIIFaceGaze dataset page, the ETH-XGaze repository, Fedora/Arch/Gentoo `hunspell-el` metadata and the FrequencyWords repository.
-
----
 
 ## Appendix A: Source register (verification status)
 

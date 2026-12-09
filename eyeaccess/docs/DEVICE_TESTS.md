@@ -12,7 +12,7 @@
 - **Devices.** Android 9 (API 28) or later, with a front camera. Gate G2 asks for three devices from the matrix in TEST_PLAN §9: a low-end device, a mid-range **reference device** and a flagship. The G2 thresholds apply to the reference device; the others are recorded.
 - **A stand or mount** that holds the device upright with the front camera at about eye level, and a tape measure.
 - **For D-6 (memory readings) and D-7 only:** a computer with the Android platform tools (`adb`) and USB debugging turned on in the device's developer options.
-- **The debug build**, version `0.2.0-phase2`, from a CI run that passed (§2).
+- **The debug build**, version `0.3.0-phase3` or later, from a CI run that passed (§2).
 
 ## 2. Privacy rules for testers
 

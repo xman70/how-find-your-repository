@@ -1,6 +1,6 @@
 # EyeAccess: Project Plan
 
-**Status:** Phase 2 built, and CI run 48288739609 passed in all four jobs (§8.1). Gate G2 has not passed: four of its six criteria need physical devices, and none has been supplied (D6). Phase 1 is complete; Gate G1 passed in CI on 9 December 2026 (§8.2).
+**Status:** Phase 3 built; CI run {{RUN}} on commit `{{COMMIT}}` {{RESULT}} (§8.4). Gate G3 is **not assessed**: it needs the pilot (D4), which has not been run, and Gate G2's device criteria are still open (D6). Phase 2 is built with Gate G2 partly assessed (§8.1). Phase 1 is complete; Gate G1 passed (§8.2).
 **Date:** 8 December 2026; Phase 1 and Phase 2 updates 9 December 2026
 **Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Test plan](TEST_PLAN.md)
 **Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).
@@ -143,7 +143,7 @@ No dates are given, because staffing and access to participants are unknown.
 
 **Exit: Gate G2.**
 
-### Phase 3: Calibration and cursor (effort L)
+### Phase 3: Calibration and cursor (effort L) ⏳ Built; Gate G3 needs pilot data (§8.4)
 
 **Objective.** A calibrated gaze cursor that drives dwell selection, with honestly measured accuracy.
 
@@ -415,6 +415,66 @@ PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md are updated in t
 
 ## 8. Project checkpoints
 
+Newest first. The section numbers do not change when a checkpoint is added, so references from the other documents stay valid.
+
+### 8.4 End of Phase 3
+
+**Status, 9 December 2026: Phase 3 is built; CI run {{RUN}} on commit `{{COMMIT}}` {{RESULT}}. Gate G3 is not assessed: both of its criteria need pilot data, and the pilot (D4) has not been run. Gate G2's device criteria are also still open (D6), so the camera pipeline's speed on real phones is unmeasured.**
+
+**What was built** (details in TEST_PLAN §3.3 and ADR-021 to ADR-025):
+
+- `:core:engine`: iris features and head pose from Face Landmarker output; the ridge gaze model chosen by leave-one-target-out cross-validation; output correction for quick recalibration; I-DT; validation metrics in cm and degrees; the sizing rule; blink gate; the filtered, clamped pointer; target sequencing; `AdaptiveGrid`; MAD trimming; `FaceGazeTracker` (the gaze port).
+- `:core:data`: versioned calibration profiles, parameters only, one per display rotation, cleared by delete-all.
+- `:core:tracking`: the analysis-only background session (`GazeCameraSession`).
+- `:feature:calibration`: the positioning check (with the camera permission request when needed), 9-point calibration, 12-point validation, the accuracy report, 5-point quick recalibration, an accuracy check that re-validates the saved profile without changing it (for TP-ACC-04 and -05); the TP-UX-01 selection test.
+- `:app` and `:core:ui`: the gaze root (window geometry, profile activation, gaze cursor, pause and resume) and screens with a fixed Back header and gaze scroll buttons.
+- `docs/PILOT_PROTOCOL.md`: the D4 pilot protocol with procedures and result templates.
+
+**Gate G3** (§4):
+
+| Criterion | Evidence | Status |
+|---|---|---|
+| Pilot: n ≥ 10, mounted phone, 30–40 cm, good light | Protocol ready (docs/PILOT_PROTOCOL.md); participants not recruited | **Not assessed** |
+| (i) ≥ 90 % correct on 3 × 6 with the cursor visible, for ≥ 70 % of participants (TP-UX-01) | Selection test built; no participant data | **Not assessed: needs pilot data** |
+| (ii) Median validation error ≤ 1.5 cm and RMS precision ≤ 0.5 cm, for ≥ 70 % of participants (TP-ACC-01 to -03) | Calibration, validation and report built; metric code tested on hand-computed fixtures (TP-UNIT-11); no participant data | **Not assessed: needs pilot data** |
+| Supporting: TP-UNIT-02, -03, -11 | {{UNIT}} | {{UNITSTATUS}} |
+| Supporting: TP-REPLAY-01 | Harness and trace format built; no traces from team members yet | **Skipped (no traces)** |
+
+**Found and fixed in Phase 3:**
+
+1. **Compile error** (run 48380569293): a duplicate `BuildConfig` import in `AppNavigation.kt` ("conflicting import"). Removed (`7019b75`).
+2. **Navigation tests and the fixed header** (found in review against the AndroidX `ui-test` source): `performScrollTo()` fails on a node with no scrolling parent, and Back and the heading now sit in a fixed header outside the scrolling content. The tests scroll only nodes inside scrolling content (`7019b75`).
+3. **Found in self-review after the build passed** (`8b92439`):
+   - The pause button was drawn outside the interaction host, so it could be touched but not selected by gaze, contrary to ADR-023. It now sits inside the host, like every other target.
+   - A calibration target threw an exception if frame time went backwards (for example with a new clock after a camera restart). It now starts that target again.
+   - The gaze tracker now accepts the first frame of a new camera session whatever its time.
+4. **Pilot protocol gap** (`00a41e2`): TP-ACC-04 and TP-ACC-05 measure a saved calibration at other distances and later times, but the only way to validate was to calibrate again, which replaces the model being measured. The accuracy check now re-validates the saved profile and changes nothing. A stale note in the protocol, which said the selection test was not built, was removed.
+5. **Calibration flow gaps** (found in review against ARCHITECTURE §8; `65b90cd`): the calibration screen had no positioning check before the targets, and no camera-permission check, so without the permission its first target waited for ever. The intro now shows the permission request or the positioning panel of Camera setup. Because the preview's camera session hands over to the background session when the targets appear, targets now use only frames analysed after they appear; otherwise the restart would have cost the first target (in the accuracy check, one of the twelve). A run also stops with a message after 10 s without a frame.
+6. **CI infrastructure** (run 48384114860): Maven Central answered HTTP 429 (Too Many Requests) to the runner while Gradle resolved the build-logic plugins, so nothing was compiled. Gradle 9.6.0 treats 429 as transient but by default makes only 3 attempts from 1 s (`NetworkingIssueVerifier` and `NetworkOperationBackOffAndRetry` in its source). `gradle.properties` now allows 6 attempts from 2 s, doubling (`00a41e2`).
+
+**CI runs in Phase 3** (workflow `.github/workflows/eyeaccess-android.yml`):
+
+| Run | Commit | Result | What it showed |
+|---|---|---|---|
+| 48378704895 | `6f5e83f` | Build job passed; emulator jobs cancelled by the next push | The calibration engine: build, unit tests, lint, privacy audits and release build passed. |
+| 48380569293 | `a7e6e95` | Failed | Compile error (item 1). |
+| 48381832499 | `7019b75` | Build job passed; emulator jobs cancelled by the next push | 186 unit tests, no failures, 1 skipped (TP-REPLAY-01: no traces); lint, privacy audits (TP-PRIV-01 unchanged) and release build passed. |
+| 48383273547 | `f8a0f84` | Cancelled by the next push | Nothing. |
+| 48384114860 | `8b92439` | Failed before compiling | HTTP 429 from Maven Central (item 6). |
+| 48385319955 | `00a41e2` | Cancelled by the next push | The build job had passed the build, unit tests, lint and privacy audits; the retry settings were in place. |
+| 48386492761 | `65b90cd` | Cancelled by the next push | Nothing: cancelled during the build. |
+| {{RUN}} | `{{COMMIT}}` | {{FINALRESULT}} | {{FINALDETAIL}} |
+
+**Limitations and risks carried forward:**
+
+- **No gaze has been measured on a real face.** Every gaze test uses synthetic inputs; the emulator camera shows no face, and the app never simulates gaze. Whether front-camera gaze reaches G3 is unknown until the pilot.
+- The pixel-to-centimetre conversion trusts the density the device reports (with a sanity check); the protocol asks for a ruler check per device.
+- Head-pose terms are only weakly determined by a still calibration (ADR-021); TP-ACC-04 measures the effect of head movement.
+- Gaze scrolling uses fixed buttons in every orientation; a landscape side rail is not built.
+- If the device turns to an orientation that has no profile, gaze control switches off until someone calibrates in that orientation; nothing prompts for it yet (ARCHITECTURE §15 failure table). Mounted use should lock the screen rotation.
+- The calibration and selection screens have no instrumented tests with gaze. On the emulators, `CameraSetupTest` step 4 covers only the calibration intro (positioning check, Start, the camera stopping after Back); the targets, the report and the selection test are not exercised there.
+- Manual accessibility checks (TP-A11Y-01, -02) and all device checks remain open (R15).
+
 ### 8.1 End of Phase 2
 
 **Status, 9 December 2026: Phase 2 is built and every CI check passes (run 48288739609, commit `278ba9b`). Gate G2 has not passed: four of its six criteria need measurements on physical devices, and no device has been used (D6).** Each criterion and its evidence is in the Gate G2 table below. The device procedures are in [docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md).
@@ -593,9 +653,19 @@ PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md are updated in t
 
 **Next step (at the time):** Phase 1 (Foundation). Phase 1 is now complete (§8.2).
 
----
+## 9. Exact instruction to start Phase 4
 
-## 9. Exact instruction to start Phase 3
+Phase 4 builds on a passed Gate G3, which needs the pilot. Before sending the message below:
+
+1. Run the Phase 2 device procedures (docs/DEVICE_TESTS.md) on at least the reference device (D6).
+2. Run the Phase 3 pilot (docs/PILOT_PROTOCOL.md) with at least 10 consenting adults (D4) and fill in its result templates.
+
+Then replace the square brackets and send:
+
+> Here are my Phase 2 device results [paste one results block per device] and my Phase 3 pilot results from `eyeaccess/docs/PILOT_PROTOCOL.md` [paste the filled-in TP-ACC and TP-UX-01 tables, pseudonymous IDs only]. First assess Gate G2's remaining criteria and then Gate G3 in `eyeaccess/PROJECT_PLAN.md` §4, and record both in PROJECT_PLAN §8, TEST_PLAN §3 and DECISIONS.md (including whether the sizing rule of feasibility report §2.3 holds). If G3 fails, apply fallback (a) or (b) exactly as written under G3 and stop there with a report. If G3 passes, proceed with **PHASE 4 — Keyboard** for EyeAccess, exactly as defined in PROJECT_PLAN §3 (Phase 4) and Gate G4 in §4, on the working branch. Start with the lexicon licence review (ADR-016) and record its outcome before using any word list. Build `:feature:keyboard` with Level A and Level B layouts sized by `AdaptiveGrid` from the user's validated pitch, `TextBuffer`, `GreekRules` (tonos and dialytika dead keys, final sigma), `Predictor`, and password masking with `FLAG_SECURE`; add the `TextEntryRequester` port and wire it in `:app`. Typed text is never logged, stored beyond the current field or sent anywhere (ADR-015); dwell stays the default and blinking is never the default (ADR-007). Keep CI green and TP-PRIV-01 unchanged. Give me the TP-UX-02 typing-pilot procedure and templates (WPM, KSPC, MSD error rate). At the end, report the objective, architecture, files, implementation, build commands and output, test results, limitations and Gate G4 status; update PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md; commit and push; and give me the exact instruction for Phase 5.
+
+## 9a. Instruction used to start Phase 3 (kept for the record)
+
 
 Phase 3 builds on a passed Gate G2, and G2's performance criteria need device measurements. Before sending the message below:
 
