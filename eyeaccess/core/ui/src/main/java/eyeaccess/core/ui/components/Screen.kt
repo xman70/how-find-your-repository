@@ -1,5 +1,17 @@
 package eyeaccess.core.ui.components
 
+import androidx.compose.foundation.ScrollState
+import kotlinx.coroutines.launch
+import eyeaccess.core.ui.theme.LocalReducedMotion
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,11 +34,14 @@ import androidx.compose.ui.unit.dp
 import eyeaccess.core.ui.R
 
 /**
- * Standard screen layout: an optional on-screen Back target, a heading and scrolling
- * content, kept clear of the system bars and display cutouts.
+ * Standard screen layout, kept clear of the system bars and display cutouts:
  *
- * The on-screen Back target is the second back route next to the system back gesture
- * (PROJECT_PLAN.md Phase 1); a gaze user cannot perform the gesture.
+ * - a fixed header with the on-screen Back target and the heading, which never scrolls out of
+ *   reach (the Back target is the second back route next to the system gesture, which a gaze
+ *   user cannot perform; PROJECT_PLAN.md Phase 1);
+ * - the content, which scrolls;
+ * - when the content is taller than the space, fixed "Scroll up" and "Scroll down" targets that
+ *   move it by most of a screen, so that it can be read and reached by gaze alone.
  */
 @Composable
 fun EyeAccessScreen(
@@ -35,30 +50,74 @@ fun EyeAccessScreen(
     onBack: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val scrollState = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    val reducedMotion = LocalReducedMotion.current
+    var viewportPx by remember { mutableIntStateOf(0) }
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            if (onBack != null) {
-                DwellButton(onClick = onBack, gazeId = "screen.back", style = DwellButtonStyle.Secondary) {
-                    Text(stringResource(R.string.core_ui_back))
+        Column(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
+            Column(
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                if (onBack != null) {
+                    DwellButton(onClick = onBack, gazeId = "screen.back", style = DwellButtonStyle.Secondary) {
+                        Text(stringResource(R.string.core_ui_back))
+                    }
+                }
+                Text(
+                    text = title,
+                    modifier = Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .onSizeChanged { viewportPx = it.height }
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                content = content,
+            )
+            if (scrollState.maxValue > 0) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    DwellButton(
+                        onClick = { scope.launch { scrollState.page(-viewportPx * PageFraction, reducedMotion) } },
+                        gazeId = "screen.scrollUp",
+                        enabled = scrollState.canScrollBackward,
+                        style = DwellButtonStyle.Secondary,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.core_ui_scroll_up))
+                    }
+                    DwellButton(
+                        onClick = { scope.launch { scrollState.page(viewportPx * PageFraction, reducedMotion) } },
+                        gazeId = "screen.scrollDown",
+                        enabled = scrollState.canScrollForward,
+                        style = DwellButtonStyle.Secondary,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.core_ui_scroll_down))
+                    }
                 }
             }
-            Text(
-                text = title,
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            content()
         }
     }
 }
+
+/** Scrolls by [distance] pixels, without animation when the user asked for reduced motion. */
+private suspend fun ScrollState.page(distance: Float, reducedMotion: Boolean) {
+    if (reducedMotion) scrollBy(distance) else animateScrollBy(distance)
+}
+
+/** How far one gaze scroll moves the content: most of the visible height, so some lines stay for context. */
+private const val PageFraction = 0.8f
 
 /** A framed block of text for notices and explanations. */
 @Composable

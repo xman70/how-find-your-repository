@@ -114,4 +114,17 @@
     <string name="calibration_report_note">Μικρότεροι αριθμοί είναι καλύτεροι. Τα κουμπιά και τα πλήκτρα γίνονται τουλάχιστον όσο το προτεινόμενο μέγεθος. Τα μεγέθη βασίζονται στην πυκνότητα οθόνης που αναφέρει η συσκευή και μπορεί να αποκλίνουν λίγο.</string>
     <string name="calibration_save">Αποθήκευση και χρήση</string>
     <string name="calibration_repeat">Νέα βαθμονόμηση</string>
+    <string name="selection_title">Δοκιμή επιλογής</string>
+    <string name="selection_needs_calibration">Η δοκιμή επιλογής χρειάζεται έλεγχο με το βλέμμα: κάντε πρώτα βαθμονόμηση.</string>
+    <string name="selection_intro">Για την πιλοτική μελέτη (TP-UX-01). Κάθε φορά ένα κελί γράφει «Κοιτάξτε εδώ»: επιλέξτε το με τα μάτια. Κάθε πλέγμα έχει 30 στόχους· ένας στόχος παραλείπεται μετά από 10 δευτερόλεπτα. Τα αποτελέσματα εμφανίζονται στο τέλος και δεν αποθηκεύονται.</string>
+    <string name="selection_grid_3x6">Πλέγμα 3 × 6</string>
+    <string name="selection_grid_2x4">Πλέγμα 2 × 4</string>
+    <string name="selection_grid_adaptive">Πλέγμα με μέγεθος από τη βαθμονόμησή σας</string>
+    <string name="selection_reading">Κείμενο ανάγνωσης (2 λεπτά)</string>
+    <string name="selection_progress">Στόχος %1$d από %2$d</string>
+    <string name="selection_look_here">Κοιτάξτε εδώ</string>
+    <string name="selection_result">%1$d από %2$d σωστές (%3$.0f %%), %4$d λάθος, %5$d έληξαν.</string>
+    <string name="selection_result_time">Διάμεσος χρόνος για σωστή επιλογή: %1$s δευτ.</string>
+    <string name="selection_reading_result">%1$d επιλογές κατά την ανάγνωση (%2$.1f ανά λεπτό). Καμία δεν ήταν ηθελημένη.</string>
+    <string name="selection_reading_text">Διαβάστε αυτό το κείμενο με τον δικό σας ρυθμό μέχρι να τελειώσει η δοκιμή. Μην προσπαθήσετε να επιλέξετε τίποτα. Τα κελιά πίσω από το κείμενο μπορούν ακόμη να επιλεγούν αν τα κοιτάξετε αρκετή ώρα, και αυτό ακριβώς μετρά η δοκιμή: πόσο συχνά η ανάγνωση μόνη της επιλέγει κάτι κατά λάθος. Αφήστε τα μάτια να κινούνται στις γραμμές όπως συνήθως και ξεκινήστε πάλι από την αρχή όταν φτάσετε στο τέλος.</string>
 </resources>

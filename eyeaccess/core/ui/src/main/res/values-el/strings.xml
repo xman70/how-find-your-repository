@@ -3,6 +3,8 @@
     <string name="core_ui_back">Πίσω</string>
     <string name="core_ui_state_on">Ενεργό</string>
     <string name="core_ui_state_off">Ανενεργό</string>
-    <string name="core_ui_tracking_unavailable_title">Ο έλεγχος με τα μάτια δεν είναι ακόμη διαθέσιμος</string>
-    <string name="core_ui_tracking_unavailable_body">Αυτή η έκδοση μπορεί να ελέγξει, στην οθόνη Ρύθμιση κάμερας, αν η μπροστινή κάμερα βλέπει το πρόσωπο και τα μάτια σας. Δεν μπορεί ακόμη να μετακινεί δείκτη ούτε να επιλέγει κάτι με τα μάτια: αυτό θα έρθει με τη βαθμονόμηση σε επόμενη έκδοση. Προς το παρόν, χρησιμοποιήστε την αφή, το TalkBack, το Switch Access ή το Voice Access.</string>
+    <string name="core_ui_tracking_unavailable_title">Ο έλεγχος με τα μάτια είναι πειραματικός</string>
+    <string name="core_ui_tracking_unavailable_body">Ο έλεγχος με τα μάτια λειτουργεί μετά τη βαθμονόμηση και μόνο στον προσανατολισμό οθόνης που βαθμονομήθηκε. Δεν έχει δοκιμαστεί ακόμη με τους ανθρώπους για τους οποίους προορίζεται, οπότε η ακρίβειά του είναι άγνωστη. Κρατήστε διαθέσιμα την αφή, το TalkBack, το Switch Access ή το Voice Access.</string>
+    <string name="core_ui_scroll_up">Κύλιση πάνω</string>
+    <string name="core_ui_scroll_down">Κύλιση κάτω</string>
 </resources>

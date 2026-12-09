@@ -60,7 +60,7 @@
 | TP-INST-06 | 5 | WebView configuration: assert every hardening value in ARCHITECTURE §11 on the created instance | All values as specified |
 | TP-INST-07 | 1 (DataStore); 5 (WebView data) | Delete all data | DataStore files reset; cookies, cache and web storage empty; onboarding shown |
 | TP-INST-08 | 2 | Face model on the device: the bundled model loads; a model is created on the GPU or through the CPU fallback; the landmark indices match MediaPipe's own sets; MediaPipe's usage logger is its no-op logger, and the excluded libraries are absent (ADR-020) | All pass on every emulator; the delegate used and any GPU error are recorded |
-| TP-REPLAY-01 | 3 | Landmark traces → engine → cursor and selection events | Output matches the stored expected events. Traces contain **landmarks only**, come from consenting team members, and are stored in the repository as test fixtures. |
+| TP-REPLAY-01 | 3 | Landmark traces → features → fitting → pointer → validation metrics (`ReplayTest`) | The replay completes and prints the validation summary; once traces exist, each also gets a stored expected summary to compare with. Traces contain **landmarks and timestamps only**, come from consenting team members, and are kept **outside the repository**, passed with `-Deyeaccess.replayDir` (ADR-025), so that a person's data can be deleted on request. Without traces the test is skipped. |
 
 ### 3.1 Phase 1 implementation and results
 
@@ -116,6 +116,26 @@
 
 ---
 
+### 3.3 Phase 3 implementation and results
+
+**Local JVM tests** (pure Kotlin, no Android) in `:core:engine`, with synthetic inputs only:
+
+| Test class | Covers |
+|---|---|
+| `GazeModelFitterTest` | **TP-UNIT-02:** recovers known linear and quadratic mappings (with feature noise); refuses with too few targets and without feature variation; stays finite with collinear features; equal weight per target; the one-standard-error rule; Cholesky refusal of a non-positive-definite matrix; MAD trimming |
+| `FixationDetectorTest` | **TP-UNIT-03:** I-DT onsets and offsets exact, or within one sample when a saccade starts slowly; data loss ends a fixation; minimum duration; dispersion limit; time order |
+| `ValidationMetricsTest` | **TP-UNIT-11:** hand-computed accuracy (cm, degrees at 50 cm), precision (RMS sample-to-sample), data loss, region means and the sizing rule on a 100 px/cm screen |
+| `FeaturesAndPointerTest` | Head pose from synthetic rotation matrices (conventions of ARCHITECTURE §18); iris features in eye widths; blink gate hysteresis; pointer mapping, gating, reset and clamping |
+| `CorrectionAndTargetRunTest` | Quick-recalibration shift and affine corrections; correction composition; target sequencing (settling, repeats, give-up, validation keeps gaps); layouts; adaptive grid |
+| `FaceGazeTrackerTest` | The gaze port over a scripted face tracker: no pointer without a profile; samples with one; face lost; camera stopped |
+| `ReplayTest` | TP-REPLAY-01 harness and trace format (skipped: no traces yet) |
+
+**Android unit tests** in `:core:data` (`CalibrationStoreTest`): exact round trip; one profile per rotation; damaged, unknown-version and invalid files replaced and flagged; the stored keys are exactly the parameter fields; delete-all removes profiles and settings.
+
+**Instrumented tests:** the navigation tests now scroll only nodes inside scrolling content, because Back and the heading are in a fixed header. The calibration flow has **no instrumented test with gaze**: the emulator camera shows no face, and the app never simulates gaze (ADR-015). It is covered by the engine tests above and, on devices, by the pilot.
+
+**Pilot (Decision D4):** procedure, consent, templates and the G3 analysis are in `docs/PILOT_PROTOCOL.md`. Not yet run.
+
 ## 4. Accuracy and performance
 
 ### 4.1 Metric definitions
@@ -145,7 +165,7 @@ Following Holmqvist et al. (2012):
 | TP-ACC-05 | Stability over time | 10 minutes of use after calibration; then a quick 5-point recalibration | Accuracy at 0, 5 and 10 minutes; recovery after recalibration |
 | TP-ACC-06 | Fairness (stratified analysis) | Optional, consented self-description, e.g. wearing glasses and age band. Skin tone only with explicit consent, using a published scale chosen by the study lead. | Metrics reported by group; no individual published |
 
-**Gate G3** uses TP-ACC-01 to TP-ACC-03 and TP-UX-01 (PROJECT_PLAN §4).
+**Gate G3** uses TP-ACC-01 to TP-ACC-03 and TP-UX-01 (PROJECT_PLAN §4). The session procedure and result templates are in `docs/PILOT_PROTOCOL.md`.
 
 ### 4.3 Performance
 

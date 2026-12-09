@@ -15,7 +15,6 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -98,7 +97,7 @@ class AppNavigationTest {
     private fun assertShown(matcher: SemanticsMatcher, what: String) {
         awaitNode(matcher, what)
         try {
-            compose.onNode(matcher).performScrollTo().assertIsDisplayed()
+            compose.onNode(matcher).scrollToIfScrollable().assertIsDisplayed()
         } catch (failure: Throwable) {
             throw AssertionError("$what is not displayed. Screen:\n${screen()}", failure)
         }
@@ -120,7 +119,7 @@ class AppNavigationTest {
     private fun click(label: String) {
         val matcher = hasText(label) and hasClickAction()
         awaitNode(matcher, "Control \"$label\"")
-        compose.onNode(matcher).performScrollTo().performClick()
+        compose.onNode(matcher).scrollToIfScrollable().performClick()
         compose.waitForIdle()
     }
 

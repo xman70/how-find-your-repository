@@ -1,5 +1,7 @@
 package eyeaccess.app
 
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.semantics.SemanticsActions
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.SemanticsMatcher
@@ -39,7 +41,7 @@ internal class ScreenDriver(private val compose: ComposeTestRule, private val co
     fun assertShown(matcher: SemanticsMatcher, what: String) {
         awaitNode(matcher, what)
         try {
-            compose.onNode(matcher).performScrollTo().assertIsDisplayed()
+            compose.onNode(matcher).scrollToIfScrollable().assertIsDisplayed()
         } catch (failure: Throwable) {
             throw AssertionError("$what is not displayed. Screen:\n${screen()}", failure)
         }
@@ -53,7 +55,7 @@ internal class ScreenDriver(private val compose: ComposeTestRule, private val co
     fun click(label: String) {
         val matcher = hasText(label) and hasClickAction()
         awaitNode(matcher, "Control \"$label\"")
-        compose.onNode(matcher).performScrollTo().performClick()
+        compose.onNode(matcher).scrollToIfScrollable().performClick()
         compose.waitForIdle()
     }
 
@@ -72,4 +74,17 @@ internal class ScreenDriver(private val compose: ComposeTestRule, private val co
         const val TIMEOUT_MILLIS = 10_000L
         private const val POLL_MILLIS = 100L
     }
+}
+
+/**
+ * Scrolls the node into view when it is inside scrolling content. Controls in a screen's fixed
+ * header (Back, the heading) or its scroll bar have no scrolling parent and are already shown.
+ */
+internal fun SemanticsNodeInteraction.scrollToIfScrollable(): SemanticsNodeInteraction {
+    var parent = fetchSemanticsNode().parent
+    while (parent != null) {
+        if (parent.config.contains(SemanticsActions.ScrollBy)) return performScrollTo()
+        parent = parent.parent
+    }
+    return this
 }

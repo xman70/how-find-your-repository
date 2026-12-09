@@ -32,6 +32,11 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 | 018 | Code licence and application identity | Proposed (owner's decision) |
 | 019 | Navigation: Navigation 3 with an app-owned back stack | Accepted (artifacts and APIs confirmed in Phase 1) |
 | 020 | MediaPipe without usage logging: its own no-op logger, set at build time; data transport and LiteRT-LM excluded | Accepted (Phase 2) |
+| 021 | Gaze model: ridge regression chosen by leave-one-target-out cross-validation and the one-standard-error rule | Accepted (Phase 3; awaits pilot data) |
+| 022 | Background gaze session: image analysis only, no preview, only while a profile is active and the app is visible | Accepted (Phase 3) |
+| 023 | Pause keeps the camera on; only Resume reacts to gaze | Accepted (Phase 3) |
+| 024 | Live cursor without fixation gating; I-DT only for validation | Accepted (Phase 3; review with TP-UX-01) |
+| 025 | Calibration storage: parameters only; replay traces kept outside the repository | Accepted (Phase 3) |
 
 ---
 
@@ -524,3 +529,52 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - Any MediaPipe upgrade.
   - A MediaPipe option to turn usage logging off: use it and remove the rewrite.
   - A failure of `FaceModelTest`, TP-PRIV-01 or TP-PRIV-02.
+
+## ADR-021: Gaze model: ridge regression chosen by leave-one-target-out cross-validation and the one-standard-error rule
+
+- **Status.** Accepted in Phase 3. It rests on synthetic tests only until the pilot (docs/PILOT_PROTOCOL.md) gives real data.
+- **Context.** Nine calibration targets give few independent points. A model with too many terms fits the calibration and fails elsewhere; ARCHITECTURE §8 left the model order and the penalty open.
+- **Decision.**
+  1. Features per frame: the iris position relative to the eye corners, in eye widths, averaged over both eyes; the iris centre landmark and the mean of the four iris-edge landmarks are tried separately.
+  2. Candidate terms per axis: linear or quadratic in the iris position, each optionally with head yaw, head pitch and face position. A candidate is eligible only if the number of targets minus one is at least its number of coefficients, so with nine targets the quadratic model with head terms (10 coefficients) is never fitted.
+  3. Weighted ridge regression (Hoerl and Kennard, 1970) on standardised terms with an unpenalised constant; each target weighs the same in total, however many frames it gave.
+  4. The penalty λ (13 values from 10⁻⁴ to 100) and the terms are chosen by leave-one-target-out cross-validation. Among candidates whose cross-validated error is within one standard error of the best, the simplest, then the most penalised, is taken (Hastie, Tibshirani and Friedman, 2009, §7.10).
+  5. Before fitting, frames more than 2.5 scaled median absolute deviations from their target's median are dropped (Leys et al., 2013).
+  6. Quick recalibration fits only a shift or an affine correction of the output, chosen the same way.
+- **Alternatives.** A fixed quadratic model (overfits with nine targets); a CNN appearance model (ADR-003: research track only); more calibration targets (longer and more tiring for the intended users; revisit with pilot data).
+- **Consequences.** The fit is deterministic and cheap (milliseconds). Whether head terms help without a head-movement calibration step stays open until TP-ACC-04.
+- **Evidence.** TP-UNIT-02 (TEST_PLAN §3.3): recovery of known linear and quadratic mappings, refusals, the penalty on collinear features and the selection rule.
+- **Review trigger.** Pilot results: if validation errors are much larger than cross-validated errors, revisit the features and the target layout.
+
+## ADR-022: Background gaze session: image analysis only, no preview, only while a profile is active and the app is visible
+
+- **Status.** Accepted in Phase 3.
+- **Context.** In Phase 2 the camera ran only while the camera setup screen was shown, with a preview. Gaze control needs frames on every screen. A preview use case whose surface is never provided may keep CameraX from starting the capture session.
+- **Decision.** `GazeCameraSession` runs the tracker with image analysis only while a calibration profile fits the window (or the calibration screen is shown), the camera permission is granted and the app is at least started. While a camera preview is on screen, the background session stops and the preview screen runs the camera with a preview; the camera restarts briefly at each switch. The app's own pause control and Android's camera indicator show that the camera is in use.
+- **Alternatives.** Binding and unbinding the preview inside one session (fewer restarts, but more paths through CameraX state that CI cannot exercise with a face); a foreground service (gaze outside the app is out of scope, and it would keep the camera on in the background).
+- **Consequences.** No camera image is ever shown, kept or sent outside the camera setup screen. Battery use while gaze is active is the Phase 2 analysis cost (TP-PERF-03 on devices still open).
+- **Review trigger.** Device tests showing restart delays that disturb users, or a CameraX change to preview-less sessions.
+
+## ADR-023: Pause keeps the camera on; only Resume reacts to gaze
+
+- **Status.** Accepted in Phase 3.
+- **Context.** A user who cannot touch the screen must be able to stop gaze selection (reading, resting, talking) and to start it again alone.
+- **Decision.** Pause keeps tracking but removes the point from every sample outside the Resume button, so nothing else can be selected; the cursor stays visible. Resume is a dwell target in the same place.
+- **Alternatives.** Turning the camera off (the user could not resume without help); a blink or gesture to resume (blinking is never the default selection method).
+- **Consequences.** Paused gaze still uses the camera and battery. Midas-touch risk while paused is limited to one button in a corner.
+- **Review trigger.** TP-UX-01 and Phase 6 feedback on accidental resumes.
+
+## ADR-024: Live cursor without fixation gating; I-DT only for validation
+
+- **Status.** Accepted in Phase 3; to be reviewed with TP-UX-01 results.
+- **Context.** A fixation filter (I-DT; Salvucci and Goldberg, 2000) would hold the cursor still during fixations but adds at least its minimum duration of delay to every movement, and the dwell engine already has a magnetism radius and hysteresis.
+- **Decision.** The live pointer is the 1€-filtered estimate (Casiez, Roussel and Vogel, 2012) with a blink gate, clamped to the window. I-DT is used only to find the stable part of each validation target for the accuracy report.
+- **Consequences.** The cursor follows saccades at once; jitter is handled by the filter and dwell hysteresis. If TP-UX-01 shows many timeouts from jitter, gating can be added behind a setting.
+
+## ADR-025: Calibration storage: parameters only; replay traces kept outside the repository
+
+- **Status.** Accepted in Phase 3.
+- **Context.** ADR-015 forbids storing images; calibration samples (per-frame features) describe how a person's eyes moved and are not needed after fitting. TEST_PLAN TP-REPLAY-01 planned landmark traces as repository fixtures, but git history makes deleting a person's data on request impractical.
+- **Decision.** The calibration file holds, per display rotation, only: window size, density and rotation; the model's terms, penalty, standardisation and coefficients; the output correction; the openness baseline; the validation summary numbers; the creation time and app version. It is versioned; unknown versions and invalid models are replaced and the user is told. Delete-all removes it. Replay traces stay outside the repository and are passed to the test by path; the harness is skipped without them.
+- **Consequences.** A recalibration cannot reuse earlier samples. TP-REPLAY-01 gains expected-output comparisons only when consenting team members' traces exist; the format is defined in `ReplayTest`.
+

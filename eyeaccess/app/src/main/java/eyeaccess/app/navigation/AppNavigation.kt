@@ -1,5 +1,6 @@
 package eyeaccess.app.navigation
 
+import eyeaccess.feature.calibration.SelectionTestScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -29,7 +30,6 @@ import eyeaccess.feature.calibration.CalibrationScreen
 import eyeaccess.feature.calibration.CameraSetupScreen
 import androidx.compose.runtime.DisposableEffect
 import kotlinx.coroutines.flow.update
-import eyeaccess.app.BuildConfig
 import eyeaccess.feature.settings.PrivacyScreen
 import eyeaccess.feature.settings.SettingsScreen
 import kotlinx.coroutines.launch
@@ -97,6 +97,7 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                         onOpenCameraSetup = { backStack.add(CameraSetupRoute) },
                         onOpenCalibration = { quick -> backStack.add(CalibrationRoute(quick)) },
                         hasCalibration = activeProfile != null,
+                        onOpenSelectionTest = { backStack.add(SelectionTestRoute) },
                         onOpenSettings = { backStack.add(SettingsRoute) },
                         onOpenPrivacy = { backStack.add(PrivacyRoute) },
                         onOpenAbout = { backStack.add(AboutRoute) },
@@ -128,6 +129,14 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                         existing = activeProfile,
                         quick = key.quick,
                         appVersion = BuildConfig.VERSION_NAME,
+                        onBack = { backStack.pop() },
+                    )
+                }
+
+                SelectionTestRoute -> NavEntry(key) {
+                    SelectionTestScreen(
+                        screen = screen,
+                        pitchCm = activeProfile?.validation?.recommendedPitchCm,
                         onBack = { backStack.pop() },
                     )
                 }

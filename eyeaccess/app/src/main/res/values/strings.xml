@@ -31,4 +31,5 @@
     <string name="gaze_resume">Resume eye control</string>
     <string name="home_calibrate">Calibrate eye control</string>
     <string name="home_quick_calibrate">Quick recalibration</string>
+    <string name="home_selection_test">Selection test (pilot)</string>
 </resources>

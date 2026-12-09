@@ -24,6 +24,7 @@ fun HomeScreen(
     onOpenCameraSetup: () -> Unit,
     onOpenCalibration: (quick: Boolean) -> Unit,
     hasCalibration: Boolean,
+    onOpenSelectionTest: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onOpenAbout: () -> Unit,
@@ -50,6 +51,9 @@ fun HomeScreen(
         if (hasCalibration) {
             DwellButton(onClick = { onOpenCalibration(true) }, gazeId = "home.quickCalibrate", modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.home_quick_calibrate))
+            }
+            DwellButton(onClick = onOpenSelectionTest, gazeId = "home.selectionTest", modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.home_selection_test))
             }
         }
         DwellButton(onClick = onOpenSettings, gazeId = "home.settings", modifier = Modifier.fillMaxWidth()) {
