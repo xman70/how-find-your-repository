@@ -3,6 +3,8 @@ package eyeaccess.app
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -26,6 +28,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.FixMethodOrder
@@ -34,6 +37,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 import java.io.File
+import java.lang.ref.WeakReference
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import eyeaccess.feature.calibration.R as CalibrationR
 
 /**
@@ -58,6 +64,9 @@ class CameraSetupTest {
     val compose = createEmptyComposeRule()
 
     private lateinit var scenario: ActivityScenario<MainActivity>
+
+    /** For failure reports only: the activity's lifecycle state when the tracker does not stop. */
+    private var activity: WeakReference<MainActivity> = WeakReference(null)
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val container: AppContainer get() = (context as EyeAccessApplication).container
@@ -87,6 +96,7 @@ class CameraSetupTest {
 
     private fun openCameraSetup() {
         scenario = ActivityScenario.launch(MainActivity::class.java)
+        scenario.onActivity { activity = WeakReference(it) }
         compose.waitForIdle()
         screens.assertHeading(R.string.onboarding_title)
         screens.click(screens.text(R.string.onboarding_continue))
@@ -138,7 +148,7 @@ class CameraSetupTest {
 
         // In the background the camera stops and no frames are analysed (TP-INST-05).
         scenario.moveToState(Lifecycle.State.CREATED)
-        screens.awaitCondition("the tracker to stop in the background") { status == TrackingStatus.STOPPED }
+        awaitStop("in the background")
         Thread.sleep(BACKGROUND_CHECK_MILLIS)
         assertEquals("The tracker restarted while the app was in the background", TrackingStatus.STOPPED, status)
         assertNull("Diagnostics were published while the app was in the background", diagnostics)
@@ -148,7 +158,7 @@ class CameraSetupTest {
         screens.awaitCondition("the tracker to restart in the foreground") { status.state != TrackingState.STOPPED }
         Espresso.pressBack()
         compose.waitForIdle()
-        screens.awaitCondition("the tracker to stop after leaving the screen") { status == TrackingStatus.STOPPED }
+        awaitStop("after leaving the screen")
 
         assertNoImagesStored(measured)
     }
@@ -182,6 +192,62 @@ class CameraSetupTest {
         assertTrue("No analysis size was recorded", width != null && height != null && width > 0 && height > 0)
         assertTrue("The status is not a tracking state: $status", status.state in setOf(TrackingState.TRACKING, TrackingState.FACE_LOST, TrackingState.STARTING))
     }
+
+    /**
+     * Waits for the tracker to stop and logs how long that took. If it has not stopped within
+     * [ScreenDriver.TIMEOUT_MILLIS], logs what the app was doing (the activity's lifecycle state,
+     * whether the main thread responds, the stacks of the main, camera and analysis threads),
+     * keeps waiting up to [LATE_STOP_MILLIS] to tell a late stop from a missing one, and fails.
+     */
+    private fun awaitStop(where: String) {
+        val start = System.nanoTime()
+        fun elapsedMillis() = (System.nanoTime() - start) / 1_000_000L
+        while (status != TrackingStatus.STOPPED && elapsedMillis() < ScreenDriver.TIMEOUT_MILLIS) Thread.sleep(POLL_MILLIS)
+        if (status == TrackingStatus.STOPPED) {
+            Log.i(TAG, "stopped $where after ${elapsedMillis()} ms")
+            return
+        }
+        val report = buildString {
+            appendLine("not stopped $where after ${elapsedMillis()} ms: status=$status; ${mainThreadReport()}")
+            append(threadStacks())
+        }
+        report.lineSequence().forEach { Log.i(TAG, it) }
+        while (status != TrackingStatus.STOPPED && elapsedMillis() < LATE_STOP_MILLIS) Thread.sleep(POLL_MILLIS)
+        val outcome = if (status == TrackingStatus.STOPPED) {
+            "it stopped late, after ${elapsedMillis()} ms"
+        } else {
+            "it had not stopped after ${elapsedMillis()} ms (status $status)"
+        }
+        Log.i(TAG, "$where: $outcome")
+        fail("The tracker did not stop $where within ${ScreenDriver.TIMEOUT_MILLIS} ms; $outcome.\n$report")
+    }
+
+    /** Whether the main thread runs a posted task within 2 s, and the activity's lifecycle state it sees. */
+    private fun mainThreadReport(): String {
+        val done = CountDownLatch(1)
+        var state: Lifecycle.State? = null
+        val posted = System.nanoTime()
+        Handler(Looper.getMainLooper()).post {
+            state = activity.get()?.lifecycle?.currentState
+            done.countDown()
+        }
+        return if (done.await(2, TimeUnit.SECONDS)) {
+            "main thread responded in ${(System.nanoTime() - posted) / 1_000_000L} ms; activity lifecycle $state"
+        } else {
+            "main thread did not respond within 2000 ms"
+        }
+    }
+
+    /** Stack traces of the main thread and of the camera, analysis and coroutine threads. */
+    private fun threadStacks(): String = Thread.getAllStackTraces().entries
+        .filter { (thread, _) ->
+            thread.name == "main" || thread.name.startsWith("EyeAccess") ||
+                thread.name.contains("camera", ignoreCase = true) || thread.name.startsWith("DefaultDispatcher")
+        }
+        .sortedBy { it.key.name }
+        .joinToString("\n") { (thread, frames) ->
+            "thread ${thread.name} (${thread.state}):\n" + frames.take(STACK_DEPTH).joinToString("\n") { "    at $it" }
+        }
 
     /**
      * TEST_PLAN TP-PRIV-03: no file in the app's storage starts like an image or video, and no
@@ -239,5 +305,8 @@ class CameraSetupTest {
         const val SESSION_SECONDS_ARGUMENT = "eyeaccessSessionSeconds"
         const val BACKGROUND_CHECK_MILLIS = 2_000L
         const val FRAME_TIMEOUT_MILLIS = 30_000L
+        const val LATE_STOP_MILLIS = 60_000L
+        const val POLL_MILLIS = 50L
+        const val STACK_DEPTH = 40
     }
 }

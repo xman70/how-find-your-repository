@@ -11,14 +11,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.ContentScale
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 
 /**
  * Runs [tracker] while this composable is on screen and the app is at least started, and
  * shows the live front-camera preview. Leaving the screen or putting the app in the
- * background stops the camera and releases the face model (TEST_PLAN TP-INST-05).
+ * background stops the camera and releases the face model (TEST_PLAN TP-INST-05): the
+ * session follows [rememberCameraLifecycleOwner], which is bounded by both the screen's
+ * lifecycle and the activity's.
  *
  * The preview is drawn on screen only. It is never recorded, saved or sent (ADR-006).
  * It is scaled to fit, mirrored ([CameraFaceTracker.PREVIEW_IS_MIRRORED]) and has the analysed
@@ -31,7 +32,7 @@ fun TrackingCameraView(
     modifier: Modifier = Modifier,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
-    val lifecycleOwner = LocalLifecycleOwner.current
+    val lifecycleOwner = rememberCameraLifecycleOwner()
     LaunchedEffect(tracker, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             tracker.run(lifecycleOwner)
