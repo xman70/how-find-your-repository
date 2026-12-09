@@ -152,7 +152,7 @@ internal fun KeyGrid(
         val height = area.height.toFloat()
         val measured = AdaptiveGrid.layout(width, height, pixelsPerCm, pitchCm, MAX_COLUMNS, MAX_ROWS)
         val tooSmall = measured == null || measured.cellCount < KeyboardLayouts.MIN_CELLS
-        val grid = if (tooSmall) GridLayout(1, KeyboardLayouts.MIN_CELLS, width, height / KeyboardLayouts.MIN_CELLS, pitchCm) else measured!!
+        val grid = if (tooSmall) GridLayout(1, KeyboardLayouts.MIN_CELLS, width, height / KeyboardLayouts.MIN_CELLS, pitchCm) else measured
         // Keyed on the state too: a new text entry or typing-test phrase brings a new state.
         LaunchedEffect(state, grid.cellCount, tooSmall) {
             state.setCells(grid.cellCount)

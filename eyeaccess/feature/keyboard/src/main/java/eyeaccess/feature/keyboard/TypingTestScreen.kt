@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import eyeaccess.core.engine.keyboard.Key
 import eyeaccess.core.engine.keyboard.KeyboardOutcome
@@ -173,9 +174,9 @@ private fun TypingMenu(
             DwellButton(onClick = { onStart(block) }, gazeId = "typing.block.${block.name}", modifier = Modifier.fillMaxWidth()) {
                 Text(
                     if (block == TypingPhrases.Block.PRACTICE) {
-                        stringResource(R.string.typing_practice, count)
+                        pluralStringResource(R.plurals.typing_practice, count, count)
                     } else {
-                        stringResource(R.string.typing_block, block.number, count)
+                        pluralStringResource(R.plurals.typing_block, count, block.number, count)
                     },
                 )
             }

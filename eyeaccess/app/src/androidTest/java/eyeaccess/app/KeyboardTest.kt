@@ -158,7 +158,7 @@ class KeyboardTest {
         screens.assertHeading(KeyboardR.string.typing_title)
         screens.click(screens.text(KeyboardR.string.typing_language_english))
         val phrases = TypingPhrases.phrases(KeyboardLanguage.ENGLISH, TypingPhrases.Block.PRACTICE)
-        screens.click(screens.text(KeyboardR.string.typing_practice, phrases.size))
+        screens.click(context.resources.getQuantityString(KeyboardR.plurals.typing_practice, phrases.size, phrases.size))
 
         screens.assertShown(hasText(phrases[0]), "The first phrase")
         typeText(phrases[0])

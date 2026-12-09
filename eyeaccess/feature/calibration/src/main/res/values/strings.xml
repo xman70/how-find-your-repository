@@ -127,8 +127,8 @@
     <string name="selection_reading">Reading passage (2 minutes)</string>
     <string name="selection_progress">Target %1$d of %2$d</string>
     <string name="selection_look_here">Look here</string>
-    <string name="selection_result">%1$d of %2$d correct (%3$.0f %%), %4$d wrong, %5$d timed out.</string>
+    <string name="selection_result">Correct: %1$d of %2$d (%3$.0f %%). Wrong: %4$d. Timed out: %5$d.</string>
     <string name="selection_result_time">Median time to a correct selection: %1$s s.</string>
-    <string name="selection_reading_result">%1$d selections while reading (%2$.1f per minute). Every one of them was unintended.</string>
+    <string name="selection_reading_result">Selections while reading: %1$d (%2$.1f per minute). Every one of them was unintended.</string>
     <string name="selection_reading_text">Read this passage at your own pace until the test ends. Do not try to select anything. The cells behind the text can still be selected by looking at them for long enough, which is what this test measures: how often reading alone selects something by mistake. Let your eyes move across the lines as you normally would, and start again at the top when you reach the end.</string>
 </resources>
