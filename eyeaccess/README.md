@@ -24,6 +24,7 @@
 These are part of the architecture and are tested (see [TEST_PLAN.md](TEST_PLAN.md) §7):
 
 - Eye tracking runs **only on the device**. Camera images are processed in memory and are **never saved or uploaded**.
+- The camera runs only while EyeAccess is visible: on Camera setup, during calibration and, once eye control is calibrated, on every screen, including while eye control is paused. There is no in-app switch yet that turns it off while keeping the calibration; Android's camera permission can be turned off at any time (PROJECT_PLAN §8.4).
 - **No analytics, crash-reporting or advertising SDKs.** No recording of user activity, and no collection of typed text.
 - Only the settings that are needed are stored: preferences, calibration parameters and bookmarks. **Delete all data** is available in Settings.
 - The only network use is the built-in browser, for the sites the user opens. Certificate validation is never disabled.
@@ -35,7 +36,7 @@ These are part of the architecture and are tested (see [TEST_PLAN.md](TEST_PLAN.
 |---|---|
 | [docs/FEASIBILITY_REPORT.md](docs/FEASIBILITY_REPORT.md) | Evidence-based feasibility assessment (Harvard references), MVP, risks |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Modules, data flow, interfaces, WebView hardening, privacy architecture, dependency matrix |
-| [DECISIONS.md](DECISIONS.md) | Architecture decision records ADR-001 to ADR-020 (updated in Phases 1 and 2) |
+| [DECISIONS.md](DECISIONS.md) | Architecture decision records ADR-001 to ADR-025 (updated in Phases 1 to 3) |
 | [PROJECT_PLAN.md](PROJECT_PLAN.md) | Roadmap for Phases 0–8, gates G1–G8, risk register, owner decisions, next instruction |
 | [TEST_PLAN.md](TEST_PLAN.md) | Unit, instrumented, accuracy, usability, security and privacy tests; device matrix; release checklist |
 | [docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md) | Step-by-step procedures and a results template for tests on physical devices (Phase 2: permission flow, benchmark, 30-minute soak, storage check) |
