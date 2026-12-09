@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.core.content.ContextCompat
@@ -49,7 +50,9 @@ import eyeaccess.feature.calibration.R as CalibrationR
  * - TP-INST-05: the camera runs only while the screen is shown and the app is visible;
  * - TP-PRIV-03 (short version): after a session, the app's storage holds no image and no
  *   frame-sized file;
- * - the pipeline itself: camera frames reach the face model and come back as results.
+ * - the pipeline itself: camera frames reach the face model and come back as results;
+ * - Phase 3: calibration starts with the positioning check of camera setup (ARCHITECTURE §8
+ *   step 1), and leaving it stops the camera.
  *
  * Granting the permission cannot be undone inside the test (revoking it ends the app's
  * process, and with it the test), so the steps run in name order and the step without the
@@ -191,6 +194,35 @@ class CameraSetupTest {
         val height = result.analysisHeight
         assertTrue("No analysis size was recorded", width != null && height != null && width > 0 && height > 0)
         assertTrue("The status is not a tracking state: $status", status.state in setOf(TrackingState.TRACKING, TrackingState.FACE_LOST, TrackingState.STARTING))
+    }
+
+    @Test
+    fun step4_calibrationStartsWithThePositioningCheckAndBackStopsTheCamera() {
+        grantCamera()
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        scenario.onActivity { activity = WeakReference(it) }
+        compose.waitForIdle()
+        screens.assertHeading(R.string.onboarding_title)
+        screens.click(screens.text(R.string.onboarding_continue))
+        screens.click(screens.text(R.string.home_calibrate))
+        screens.assertHeading(CalibrationR.string.calibration_title)
+
+        val hint = screens.text(CalibrationR.string.calibration_position_hint)
+        screens.assertShown(hasText(hint), "Text \"$hint\"")
+        val start = screens.text(CalibrationR.string.calibration_start)
+        screens.assertShown(hasText(start) and hasClickAction() and isEnabled(), "Enabled control \"$start\"")
+        val tester = screens.text(CalibrationR.string.tester_toggle)
+        assertTrue(
+            "The calibration intro shows the tester tools. Screen:\n${screens.screen()}",
+            compose.onAllNodes(hasText(tester)).fetchSemanticsNodes().isEmpty(),
+        )
+        screens.awaitCondition("the intro's preview to start the tracker") { status.state != TrackingState.STOPPED }
+
+        Espresso.pressBack()
+        compose.waitForIdle()
+        val home = screens.text(R.string.home_settings)
+        screens.assertShown(hasText(home) and hasClickAction(), "Home control \"$home\"")
+        awaitStop("after leaving calibration")
     }
 
     /**
