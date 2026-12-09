@@ -87,6 +87,20 @@ class TypingMetricsTest {
     }
 
     @Test
+    fun onlyCorrectionsThatRemovedTextAreCounted() {
+        val trial = TypingTrial("ab")
+        trial.onSelection(nanos = 1_000, changedText = true) // a
+        trial.onSelection(nanos = 2_000, changedText = true) // x, a mistake
+        trial.onSelection(nanos = 3_000, changedText = true, correction = true) // Delete
+        trial.onSelection(nanos = 4_000, changedText = true) // b
+        trial.onSelection(nanos = 5_000, changedText = false, correction = true) // changed nothing
+        val result = trial.result("ab")
+        assertEquals(1, result.corrections)
+        assertEquals(5, result.keystrokes)
+        assertEquals(0.0, result.msdErrorRate!!, tolerance)
+    }
+
+    @Test
     fun aTrialRevealsNoText() {
         val trial = TypingTrial("secret phrase")
         assertFalse(trial.toString().contains("secret"))

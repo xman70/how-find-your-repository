@@ -33,6 +33,10 @@ fun PrivacyScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             body = stringResource(R.string.privacy_camera_body),
         )
         NoticeCard(
+            title = stringResource(R.string.privacy_typing_title),
+            body = stringResource(R.string.privacy_typing_body),
+        )
+        NoticeCard(
             title = stringResource(R.string.privacy_network_title),
             body = stringResource(R.string.privacy_network_body),
         )

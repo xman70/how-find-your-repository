@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keyboard_cancel">Ακύρωση</string>
+    <string name="keyboard_small_area">Η οθόνη είναι πολύ μικρή για πλήκτρα στο μέγεθος που προτείνει η βαθμονόμησή σας, γι\' αυτό τα πλήκτρα είναι μικρότερα. Η επιλογή τους με το βλέμμα μπορεί να μην είναι αξιόπιστη.</string>
+
+    <string name="keyboard_preview_empty">Δεν υπάρχει ακόμα κείμενο</string>
+    <string name="keyboard_preview_description">Κείμενο: %1$s</string>
+    <string name="keyboard_preview_password_description">Κωδικός, κρυφός. Μήκος: %1$d</string>
+
+    <string name="keyboard_status_language_english">Αγγλικά</string>
+    <string name="keyboard_status_language_greek">Ελληνικά</string>
+    <string name="keyboard_status_shift_once">Επόμενο γράμμα κεφαλαίο</string>
+    <string name="keyboard_status_shift_locked">Κλείδωμα κεφαλαίων</string>
+    <string name="keyboard_status_mark_tonos">Τόνος στο επόμενο φωνήεν</string>
+    <string name="keyboard_status_mark_dialytika">Διαλυτικά στο επόμενο φωνήεν</string>
+    <string name="keyboard_status_mark_both">Διαλυτικά και τόνος στο επόμενο φωνήεν</string>
+    <string name="keyboard_status_length">%1$d από %2$d χαρακτήρες</string>
+    <string name="keyboard_status_full">Συμπληρώθηκε το μέγιστο μήκος</string>
+    <string name="keyboard_question_clear">Να σβηστεί όλο το κείμενο;</string>
+    <string name="keyboard_question_cancel">Να απορριφθούν οι αλλαγές σας;</string>
+
+    <string name="keyboard_key_letters_description">Γράμματα %1$s</string>
+    <string name="keyboard_key_symbols">Σύμβολα</string>
+    <string name="keyboard_key_digits">Αριθμοί</string>
+    <string name="keyboard_key_suggestion_description">Προτεινόμενη λέξη: %1$s</string>
+    <string name="keyboard_key_no_suggestion">Καμία πρόταση</string>
+    <string name="keyboard_key_space">Κενό</string>
+    <string name="keyboard_key_backspace">Διαγραφή</string>
+    <string name="keyboard_key_backspace_description">Διαγραφή του τελευταίου χαρακτήρα</string>
+    <string name="keyboard_key_done">Τέλος</string>
+    <string name="keyboard_key_shift">Κεφαλαία</string>
+    <string name="keyboard_key_shift_locked">ΚΕΦΑΛΑΙΑ</string>
+    <string name="keyboard_key_state_off">ανενεργό</string>
+    <string name="keyboard_key_state_on">ενεργό</string>
+    <string name="keyboard_key_accent">Τόνος</string>
+    <string name="keyboard_key_language_to_greek">Αλλαγή σε ελληνικά</string>
+    <string name="keyboard_key_language_to_english">Αλλαγή σε αγγλικά</string>
+    <string name="keyboard_key_clear">Καθαρισμός</string>
+    <string name="keyboard_key_clear_description">Σβήσιμο όλου του κειμένου</string>
+    <string name="keyboard_key_confirm_clear">Σβήσιμο όλων</string>
+    <string name="keyboard_key_discard">Απόρριψη</string>
+    <string name="keyboard_key_more">Περισσότερα (%1$d από %2$d)</string>
+    <string name="keyboard_key_keep_text">Κράτησε το κείμενο</string>
+    <string name="keyboard_key_keep_typing">Συνέχισε</string>
+    <string name="keyboard_key_close">Κλείσιμο</string>
+
+    <string name="practice_title">Δοκιμή του πληκτρολογίου</string>
+    <string name="practice_intro">Επιλέξτε ένα πεδίο για να γράψετε σε αυτό με το πληκτρολόγιο βλέμματος. Ό,τι γράφετε μένει μόνο σε αυτή την οθόνη: δεν αποθηκεύεται και σβήνεται όταν φύγετε από αυτή την οθόνη.</string>
+    <string name="practice_field_message">Μήνυμα</string>
+    <string name="practice_field_search">Αναζήτηση</string>
+    <string name="practice_field_address">Διεύθυνση ιστοσελίδας</string>
+    <string name="practice_field_password">Κωδικός (μόνο για δοκιμή)</string>
+    <string name="practice_empty">Κενό</string>
+    <string name="practice_hidden">Κρυφό. Μήκος: %1$d</string>
+    <string name="practice_no_calibration">Ο έλεγχος με το βλέμμα δεν έχει βαθμονομηθεί, γι\' αυτό τα πλήκτρα έχουν το μικρότερο μέγεθος, 1,2 cm. Μπορείτε να γράφετε με την αφή.</string>
+
+    <string name="typing_title">Δοκιμή πληκτρολόγησης</string>
+    <string name="typing_intro">Για τη μελέτη πληκτρολόγησης. Σε κάθε ομάδα, αντιγράψτε τη φράση που εμφανίζεται πάνω από τα πλήκτρα όσο πιο γρήγορα και σωστά μπορείτε και μετά επιλέξτε Τέλος. Διορθώστε ένα λάθος μόνο αν το προσέξετε. Τα αποτελέσματα εμφανίζονται στην οθόνη για τις σημειώσεις της μελέτης· δεν αποθηκεύονται και δεν αποστέλλονται.</string>
+    <string name="typing_no_calibration">Ο έλεγχος με το βλέμμα δεν έχει βαθμονομηθεί, γι\' αυτό τα πλήκτρα έχουν το μικρότερο μέγεθος, 1,2 cm. Τα αποτελέσματα με την αφή δεν είναι αποτελέσματα της μελέτης.</string>
+    <string name="typing_language_english">Αγγλικές φράσεις</string>
+    <string name="typing_language_greek">Ελληνικές φράσεις</string>
+    <string name="typing_practice">Εξάσκηση: %1$d φράσεις</string>
+    <string name="typing_block">Ομάδα %1$d: %2$d φράσεις</string>
+    <string name="typing_progress">Φράση %1$d από %2$d</string>
+    <string name="typing_copy">Αντιγράψτε αυτή τη φράση:</string>
+    <string name="typing_end">Τέλος ομάδας</string>
+    <string name="typing_confirm_title">Να τελειώσει αυτή η ομάδα;</string>
+    <string name="typing_confirm_body">Οι φράσεις που ολοκληρώθηκαν μένουν στα αποτελέσματα. Αν αντί γι\' αυτό συνεχίσετε, η τρέχουσα φράση ξεκινά πάλι από την αρχή.</string>
+    <string name="typing_continue">Συνέχεια πληκτρολόγησης</string>
+    <string name="typing_results_title">Αποτελέσματα δοκιμής πληκτρολόγησης</string>
+    <string name="typing_results_intro">Σημειώστε τώρα αυτά τα αποτελέσματα. Δεν αποθηκεύονται και χάνονται όταν φύγετε από αυτή την οθόνη.</string>
+    <string name="typing_results_none">Δεν ολοκληρώθηκε καμία φράση.</string>
+    <string name="typing_result_phrase">Φράση %1$d: %2$s λέξεις ανά λεπτό, %3$s επιλογές ανά χαρακτήρα, ποσοστό σφαλμάτων %4$s, %5$d διορθώσεις</string>
+    <string name="typing_result_summary">Μέσος όρος %1$d φράσεων: %2$s λέξεις ανά λεπτό, %3$s επιλογές ανά χαρακτήρα, ποσοστό σφαλμάτων %4$s</string>
+    <string name="typing_not_measured">δεν μετρήθηκε</string>
+    <string name="typing_back_to_menu">Πίσω στο μενού της δοκιμής</string>
+</resources>

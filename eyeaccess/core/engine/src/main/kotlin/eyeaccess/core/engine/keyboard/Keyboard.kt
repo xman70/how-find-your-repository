@@ -190,6 +190,9 @@ sealed interface KeyboardOutcome {
 
 /**
  * What the keyboard shows now. [visibleText] is masked for passwords. [toString] reveals no text.
+ *
+ * @property firstPageSize the number of keys on the first page of the current view, its largest:
+ *   the UI arranges every page of a view for this many keys, so keys keep their places.
  */
 class KeyboardSnapshot(
     val visibleText: String,
@@ -199,6 +202,7 @@ class KeyboardSnapshot(
     val keys: List<Key>,
     val page: Int,
     val pageCount: Int,
+    val firstPageSize: Int,
     val language: KeyboardLanguage,
     val level: KeyboardLevel,
     val shift: ShiftState,
@@ -208,6 +212,9 @@ class KeyboardSnapshot(
     val confirmingCancel: Boolean,
 ) {
     val isFull: Boolean get() = length >= maxLength
+
+    /** What [Key.Insert] with [char] types in this state, after Shift and Accent: its label. */
+    fun typedChar(char: Char): Char = typedFor(char, shift, mark, language)
 
     override fun toString(): String =
         "KeyboardSnapshot(length=$length, keys=${keys.size}, page=$page/$pageCount, level=$level)"
@@ -220,12 +227,16 @@ class KeyboardSnapshot(
  * Level A is used when its whole layout fits on one page at the user's pitch; otherwise Level B.
  * For the typing measures (TP-UX-02) every selection of a selectable key is counted in
  * [selections], and every change of the text in [textChanges].
+ *
+ * @param suggestionSlots whether the app has word lists. The slots then appear at once, so the
+ *   keys do not move when a list finishes loading; [predictorFor] returns null until it has.
  */
 class KeyboardController(
     val kind: TextFieldKind,
     private val initialText: String,
     maxLength: Int,
     startLanguage: KeyboardLanguage,
+    private val suggestionSlots: Boolean = true,
     private val predictorFor: (KeyboardLanguage) -> Predictor?,
 ) {
     private val buffer = TextBuffer(initialText, maxLength)
@@ -253,15 +264,20 @@ class KeyboardController(
         refreshSuggestions()
     }
 
-    /** Word suggestions are on for text and search fields when a word list is loaded. */
+    /** Whether the suggestion slots are shown: for text and search fields, when there are word lists. */
     val suggestionsOn: Boolean
-        get() = KeyboardLayouts.suggestsWords(kind) && predictorFor(language) != null
+        get() = suggestionSlots && KeyboardLayouts.suggestsWords(kind)
 
     val level: KeyboardLevel
         get() {
             val full = KeyboardLayouts.mainKeys(KeyboardLevel.FULL, language, kind, suggestionsOn)
             return if (full.size <= cells) KeyboardLevel.FULL else KeyboardLevel.GROUPED
         }
+
+    /** Looks up the suggestions again, for example when a word list has finished loading. */
+    fun refresh() {
+        refreshSuggestions()
+    }
 
     /** The number of cells one page can show, from AdaptiveGrid. */
     fun setCells(count: Int) {
@@ -270,11 +286,7 @@ class KeyboardController(
     }
 
     /** What selecting [Key.Insert] with [char] would type now, after Shift and Accent. */
-    fun typedChar(char: Char): Char {
-        val cased = if (shift != ShiftState.OFF && char.isLetter()) char.uppercaseChar() else char
-        val pending = mark ?: return cased
-        return if (language == KeyboardLanguage.GREEK) GreekRules.compose(pending, cased) ?: cased else cased
-    }
+    fun typedChar(char: Char): Char = typedFor(char, shift, mark, language)
 
     fun select(key: Key): KeyboardOutcome {
         if (!key.isSelectable) return KeyboardOutcome.Ignored
@@ -297,6 +309,7 @@ class KeyboardController(
             keys = pages[current],
             page = current,
             pageCount = pages.size,
+            firstPageSize = pages[0].size,
             language = language,
             level = level,
             shift = shift,
@@ -421,7 +434,7 @@ class KeyboardController(
     }
 
     private fun refreshSuggestions() {
-        val predictor = if (KeyboardLayouts.suggestsWords(kind)) predictorFor(language) else null
+        val predictor = if (suggestionsOn) predictorFor(language) else null
         suggestions = predictor?.suggest(buffer.currentWord(), KeyboardLayouts.SUGGESTION_SLOTS) ?: emptyList()
     }
 
@@ -436,4 +449,11 @@ class KeyboardController(
         const val MASK = '•'
         const val OPENING_MARKS = "«(\"'"
     }
+}
+
+/** What [Key.Insert] with [char] types under [shift] and [mark] in [language]. */
+internal fun typedFor(char: Char, shift: ShiftState, mark: Diacritic?, language: KeyboardLanguage): Char {
+    val cased = if (shift != ShiftState.OFF && char.isLetter()) char.uppercaseChar() else char
+    val pending = mark ?: return cased
+    return if (language == KeyboardLanguage.GREEK) GreekRules.compose(pending, cased) ?: cased else cased
 }

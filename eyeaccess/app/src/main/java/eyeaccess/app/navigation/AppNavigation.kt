@@ -1,6 +1,11 @@
 package eyeaccess.app.navigation
 
 import eyeaccess.feature.calibration.SelectionTestScreen
+import androidx.compose.runtime.LaunchedEffect
+import eyeaccess.core.model.TextEntryResult
+import eyeaccess.feature.keyboard.KeyboardPracticeScreen
+import eyeaccess.feature.keyboard.KeyboardScreen
+import eyeaccess.feature.keyboard.TypingTestScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -59,10 +64,29 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
     }
     val screen by container.screenGeometry.collectAsStateWithLifecycle()
     val activeProfile by container.gazeTracker.activeProfile.collectAsStateWithLifecycle()
+    val textEntry by container.textEntry.current.collectAsStateWithLifecycle()
+
+    // The keyboard screen follows the open text request (TextEntryCoordinator): it opens with a
+    // request and closes when the request ends, however it ends.
+    LaunchedEffect(textEntry) {
+        val shown = backStack.lastOrNull() == KeyboardRoute
+        if (textEntry != null && !shown) backStack.add(KeyboardRoute)
+        if (textEntry == null && shown) backStack.pop()
+    }
+
+    // The practice texts exist only while the practice screen is in the back stack (ADR-015).
+    val practiceOpen = KeyboardPracticeRoute in backStack
+    LaunchedEffect(practiceOpen) {
+        if (!practiceOpen) container.practiceTexts.value = emptyMap()
+    }
 
     NavDisplay(
         backStack = backStack,
-        onBack = { backStack.pop() },
+        onBack = {
+            // The keyboard handles Back itself, asking before it discards text. Should Back reach
+            // the navigation on the keyboard screen all the same, the request is cancelled.
+            if (backStack.lastOrNull() == KeyboardRoute) container.textEntry.cancelCurrent() else backStack.pop()
+        },
         transitionSpec = if (reducedMotion) {
             { EnterTransition.None togetherWith ExitTransition.None }
         } else {
@@ -101,6 +125,8 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                         },
                         hasCalibration = activeProfile != null,
                         onOpenSelectionTest = { backStack.add(SelectionTestRoute) },
+                        onOpenKeyboardPractice = { backStack.add(KeyboardPracticeRoute) },
+                        onOpenTypingTest = { backStack.add(TypingTestRoute) },
                         onOpenSettings = { backStack.add(SettingsRoute) },
                         onOpenPrivacy = { backStack.add(PrivacyRoute) },
                         onOpenAbout = { backStack.add(AboutRoute) },
@@ -146,6 +172,49 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
 
                 SelectionTestRoute -> NavEntry(key) {
                     SelectionTestScreen(
+                        screen = screen,
+                        pitchCm = activeProfile?.validation?.recommendedPitchCm,
+                        onBack = { backStack.pop() },
+                    )
+                }
+
+                // The keyboard for the open text request. Without one (the process was recreated
+                // with this screen on top) it shows nothing and the effect above closes it.
+                KeyboardRoute -> NavEntry(key) {
+                    val pending = textEntry
+                    if (pending != null) {
+                        KeyboardScreen(
+                            request = pending.request,
+                            wordLists = container.wordLists,
+                            screen = screen,
+                            pitchCm = activeProfile?.validation?.recommendedPitchCm,
+                            onResult = { result -> container.textEntry.finish(pending, result) },
+                        )
+                    }
+                }
+
+                // Requests are made in the app's UI scope: this screen leaves composition while
+                // the keyboard covers it (TextEntryCoordinator).
+                KeyboardPracticeRoute -> NavEntry(key) {
+                    val texts by container.practiceTexts.collectAsStateWithLifecycle()
+                    KeyboardPracticeScreen(
+                        texts = texts,
+                        calibrated = activeProfile?.validation != null,
+                        onEdit = { field, request ->
+                            container.uiScope.launch {
+                                val result = container.textEntry.requestText(request)
+                                if (result is TextEntryResult.Done) {
+                                    container.practiceTexts.update { it + (field to result.text) }
+                                }
+                            }
+                        },
+                        onBack = { backStack.pop() },
+                    )
+                }
+
+                TypingTestRoute -> NavEntry(key) {
+                    TypingTestScreen(
+                        wordLists = container.wordLists,
                         screen = screen,
                         pitchCm = activeProfile?.validation?.recommendedPitchCm,
                         onBack = { backStack.pop() },

@@ -26,5 +26,9 @@ fun AboutScreen(versionName: String, onBack: () -> Unit, modifier: Modifier = Mo
             title = stringResource(R.string.about_licences_title),
             body = stringResource(R.string.about_licences_body),
         )
+        NoticeCard(
+            title = stringResource(R.string.about_word_lists_title),
+            body = stringResource(R.string.about_word_lists_body),
+        )
     }
 }

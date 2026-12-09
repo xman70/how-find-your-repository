@@ -104,6 +104,7 @@ dependencies {
     implementation(project(":core:tracking"))
     implementation(project(":feature:settings"))
     implementation(project(":feature:calibration"))
+    implementation(project(":feature:keyboard"))
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

@@ -24,7 +24,7 @@
     <string name="about_title">About EyeAccess</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_status_title">Development version</string>
-    <string name="about_status_body">This version is Phase 3: camera setup, calibration and an experimental gaze cursor, for testing. Its eye-tracking accuracy has not been measured with participants, it has not been tested with people who have motor disabilities, and it is not ready for everyday use.</string>
+    <string name="about_status_body">This version is Phase 4: camera setup, calibration, an experimental gaze cursor and a gaze keyboard for English and Greek, for testing. Its eye-tracking accuracy and typing speed have not been measured with participants, it has not been tested with people who have motor disabilities, and it is not ready for everyday use.</string>
     <string name="about_licences_title">Open-source software</string>
     <string name="about_licences_body">EyeAccess is built with open-source software, including AndroidX with CameraX, Jetpack Compose, the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, and Google\'s MediaPipe Tasks with its Face Landmarker model, which are distributed under the Apache License 2.0, and Protocol Buffers, which MediaPipe uses, under the BSD 3-Clause licence. When the app is built, EyeAccess changes one MediaPipe class so that MediaPipe\'s usage statistics are never collected.</string>
     <string name="gaze_pause">Pause eye control</string>
@@ -33,4 +33,8 @@
     <string name="home_quick_calibrate">Quick recalibration</string>
     <string name="home_check_accuracy">Check eye-control accuracy</string>
     <string name="home_selection_test">Selection test (pilot)</string>
+    <string name="home_keyboard_practice">Try the keyboard</string>
+    <string name="home_typing_test">Typing test (pilot)</string>
+    <string name="about_word_lists_title">Word lists</string>
+    <string name="about_word_lists_body">Word suggestions come from the 2018 word-frequency lists of FrequencyWords by Hermit Dave (github.com/hermitdave/FrequencyWords), made from subtitles of OpenSubtitles.org (www.opensubtitles.org) in the OPUS OpenSubtitles2018 collection (Lison and Tiedemann, 2016). The lists are licensed under the Creative Commons Attribution-ShareAlike 4.0 International licence (creativecommons.org/licenses/by-sa/4.0) and are included unchanged, without warranty; the app only chooses which of their words to suggest.</string>
 </resources>

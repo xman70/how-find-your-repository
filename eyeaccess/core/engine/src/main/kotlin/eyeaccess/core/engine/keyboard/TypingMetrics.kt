@@ -51,11 +51,17 @@ object TypingMetrics {
     }
 }
 
-/** The measures of one TP-UX-02 phrase. It holds no text. */
+/**
+ * The measures of one TP-UX-02 phrase. It holds no text.
+ *
+ * @property corrections selections that removed text (Delete, or Clear when confirmed): the
+ *   corrective effort, which the MSD error rate does not see once the errors are corrected.
+ */
 data class TrialResult(
     val presentedLength: Int,
     val transcribedLength: Int,
     val keystrokes: Int,
+    val corrections: Int,
     val seconds: Double?,
     val wordsPerMinute: Double?,
     val keystrokesPerCharacter: Double?,
@@ -64,8 +70,9 @@ data class TrialResult(
 
 /**
  * Records one TP-UX-02 phrase. The caller reports every selection with its time from a monotonic
- * clock (the engine reads no clock) and whether it changed the text. Timing runs from the first
- * change to the last, which matches the |T| − 1 in words per minute. Done is not counted.
+ * clock (the engine reads no clock), whether it changed the text and whether it was a correction.
+ * Timing runs from the first change to the last, which matches the |T| − 1 in words per minute.
+ * Done is not counted.
  */
 class TypingTrial(private val presented: String) {
 
@@ -74,9 +81,12 @@ class TypingTrial(private val presented: String) {
 
     var keystrokes: Int = 0
         private set
+    var corrections: Int = 0
+        private set
 
-    fun onSelection(nanos: Long, changedText: Boolean) {
+    fun onSelection(nanos: Long, changedText: Boolean, correction: Boolean = false) {
         keystrokes++
+        if (correction && changedText) corrections++
         if (changedText) {
             if (firstChangeNanos == null) firstChangeNanos = nanos
             lastChangeNanos = nanos
@@ -97,6 +107,7 @@ class TypingTrial(private val presented: String) {
             presentedLength = presented.codePointCount(0, presented.length),
             transcribedLength = length,
             keystrokes = keystrokes,
+            corrections = corrections,
             seconds = seconds,
             wordsPerMinute = seconds?.let { TypingMetrics.wordsPerMinute(length, it) },
             keystrokesPerCharacter = TypingMetrics.keystrokesPerCharacter(keystrokes, length),
@@ -104,5 +115,5 @@ class TypingTrial(private val presented: String) {
         )
     }
 
-    override fun toString(): String = "TypingTrial(keystrokes=$keystrokes)"
+    override fun toString(): String = "TypingTrial(keystrokes=$keystrokes, corrections=$corrections)"
 }

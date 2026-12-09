@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The gaze keyboard (Phase 4, ARCHITECTURE §10). Key labels must fit on a key: keep them short. -->
+    <string name="keyboard_cancel">Cancel</string>
+    <string name="keyboard_small_area">This screen is too small for keys of the size your calibration recommends, so the keys are smaller. Selecting them by eye may be unreliable.</string>
+
+    <!-- The typed text above the keys -->
+    <string name="keyboard_preview_empty">No text yet</string>
+    <string name="keyboard_preview_description">Text: %1$s</string>
+    <string name="keyboard_preview_password_description">Password, hidden. Length: %1$d</string>
+
+    <!-- The status line -->
+    <string name="keyboard_status_language_english">English</string>
+    <string name="keyboard_status_language_greek">Greek</string>
+    <string name="keyboard_status_shift_once">Next letter capital</string>
+    <string name="keyboard_status_shift_locked">Capitals locked</string>
+    <string name="keyboard_status_mark_tonos">Tonos on the next vowel</string>
+    <string name="keyboard_status_mark_dialytika">Dialytika on the next vowel</string>
+    <string name="keyboard_status_mark_both">Dialytika and tonos on the next vowel</string>
+    <string name="keyboard_status_length">%1$d of %2$d characters</string>
+    <string name="keyboard_status_full">Maximum length reached</string>
+    <string name="keyboard_question_clear">Clear all the text?</string>
+    <string name="keyboard_question_cancel">Discard your changes?</string>
+
+    <!-- Keys -->
+    <string name="keyboard_key_letters_description">Letters %1$s</string>
+    <string name="keyboard_key_symbols">Symbols</string>
+    <string name="keyboard_key_digits">Digits</string>
+    <string name="keyboard_key_suggestion_description">Suggested word: %1$s</string>
+    <string name="keyboard_key_no_suggestion">No suggestion</string>
+    <string name="keyboard_key_space">Space</string>
+    <string name="keyboard_key_backspace">Delete</string>
+    <string name="keyboard_key_backspace_description">Delete the last character</string>
+    <string name="keyboard_key_done">Done</string>
+    <string name="keyboard_key_shift">Shift</string>
+    <string name="keyboard_key_shift_locked">CAPS</string>
+    <string name="keyboard_key_state_off">off</string>
+    <string name="keyboard_key_state_on">on</string>
+    <string name="keyboard_key_accent">Accent</string>
+    <string name="keyboard_key_language_greek" translatable="false">Ελληνικά</string>
+    <string name="keyboard_key_language_english" translatable="false">English</string>
+    <string name="keyboard_key_language_to_greek">Switch to Greek</string>
+    <string name="keyboard_key_language_to_english">Switch to English</string>
+    <string name="keyboard_key_clear">Clear</string>
+    <string name="keyboard_key_clear_description">Clear all the text</string>
+    <string name="keyboard_key_confirm_clear">Clear all</string>
+    <string name="keyboard_key_discard">Discard</string>
+    <string name="keyboard_key_more">More (%1$d of %2$d)</string>
+    <string name="keyboard_key_keep_text">Keep the text</string>
+    <string name="keyboard_key_keep_typing">Keep typing</string>
+    <string name="keyboard_key_close">Close</string>
+
+    <!-- Keyboard practice -->
+    <string name="practice_title">Try the keyboard</string>
+    <string name="practice_intro">Select a field to type in it with the gaze keyboard. What you type stays on this screen only: it is not saved, and it is cleared when you leave this screen.</string>
+    <string name="practice_field_message">Message</string>
+    <string name="practice_field_search">Search</string>
+    <string name="practice_field_address">Web address</string>
+    <string name="practice_field_password">Password (practice only)</string>
+    <string name="practice_empty">Empty</string>
+    <string name="practice_hidden">Hidden. Length: %1$d</string>
+    <string name="practice_no_calibration">Eye control is not calibrated, so the keys have the smallest size, 1.2 cm. You can still type by touch.</string>
+
+    <!-- The typing test for the typing study (TP-UX-02, docs/PILOT_PROTOCOL.md) -->
+    <string name="typing_title">Typing test</string>
+    <string name="typing_intro">For the typing study. In each block, copy the phrase shown above the keys as quickly and accurately as you can, then select Done. Correct a mistake only if you notice it. The results are shown on screen for the study notes; they are not saved or sent.</string>
+    <string name="typing_no_calibration">Eye control is not calibrated, so the keys have the smallest size, 1.2 cm. Results typed by touch are not study results.</string>
+    <string name="typing_language_english">English phrases</string>
+    <string name="typing_language_greek">Greek phrases</string>
+    <string name="typing_practice">Practice: %1$d phrases</string>
+    <string name="typing_block">Block %1$d: %2$d phrases</string>
+    <string name="typing_progress">Phrase %1$d of %2$d</string>
+    <string name="typing_copy">Copy this phrase:</string>
+    <string name="typing_end">End block</string>
+    <string name="typing_confirm_title">End this block?</string>
+    <string name="typing_confirm_body">The phrases finished so far stay in the results. If you continue instead, the current phrase starts again from the beginning.</string>
+    <string name="typing_continue">Continue typing</string>
+    <string name="typing_results_title">Typing test results</string>
+    <string name="typing_results_intro">Write these results down now. They are not saved, and they disappear when you leave this screen.</string>
+    <string name="typing_results_none">No phrase was finished.</string>
+    <string name="typing_result_phrase">Phrase %1$d: %2$s words per minute, %3$s selections per character, error rate %4$s, %5$d corrections</string>
+    <string name="typing_result_summary">Mean of %1$d phrases: %2$s words per minute, %3$s selections per character, error rate %4$s</string>
+    <string name="typing_not_measured">not measured</string>
+    <string name="typing_back_to_menu">Back to the test menu</string>
+</resources>

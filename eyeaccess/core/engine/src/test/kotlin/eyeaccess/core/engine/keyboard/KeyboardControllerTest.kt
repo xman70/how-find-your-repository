@@ -25,7 +25,9 @@ class KeyboardControllerTest {
         initial: String = "",
         maxLength: Int = 100,
         words: Boolean = false,
-    ) = KeyboardController(kind, initial, maxLength, language) { if (!words) null else if (it == ENGLISH) englishWords else greekWords }
+    ) = KeyboardController(kind, initial, maxLength, language, suggestionSlots = words) {
+        if (!words) null else if (it == ENGLISH) englishWords else greekWords
+    }
 
     private fun KeyboardController.type(text: String) = text.forEach { select(Key.Insert(it)) }
 
@@ -393,6 +395,22 @@ class KeyboardControllerTest {
         )
         k.type("e")
         assertEquals(listOf(Key.Suggestion(0, "they"), Key.Suggestion(1, "there"), Key.EmptySuggestion(2)), k.snapshot().keys.take(3))
+    }
+
+    @Test
+    fun slotsWaitForAWordListThatIsStillLoading() {
+        var loaded: Predictor? = null
+        val k = KeyboardController(TextFieldKind.TEXT, "", 100, ENGLISH) { loaded }
+        k.setCells(40)
+        k.type("th")
+        val before = k.snapshot().keys
+        assertEquals(listOf(Key.EmptySuggestion(0), Key.EmptySuggestion(1), Key.EmptySuggestion(2)), before.take(3))
+        loaded = englishWords
+        k.refresh()
+        val after = k.snapshot().keys
+        assertEquals(Key.Suggestion(0, "The"), after.first())
+        // Only the slots changed: the other keys kept their places.
+        assertEquals(before.drop(3), after.drop(3))
     }
 
     @Test

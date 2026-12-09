@@ -71,6 +71,8 @@ abstract class DownloadVerifiedFile : DefaultTask() {
         val expected = sha256.get().lowercase()
         val target = outputDirectory.file(fileName).get().asFile
         if (target.isFile && sha256Of(target) == expected) return
+        // A file name may include folders, as in "lexicon/en_50k.txt".
+        target.parentFile.mkdirs()
         val partial = File(target.parentFile, target.name + ".part")
         val connection = URI(url.get()).toURL().openConnection().apply {
             connectTimeout = 30_000

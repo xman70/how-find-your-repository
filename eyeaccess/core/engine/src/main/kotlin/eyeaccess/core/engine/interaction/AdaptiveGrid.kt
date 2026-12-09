@@ -43,6 +43,31 @@ object AdaptiveGrid {
         return GridLayout(columns, rows, areaWidthPx / columns, areaHeightPx / rows, pitchCm)
     }
 
+    /**
+     * The arrangement of [itemCount] items in the area [layout] was made for, with cells as large
+     * as possible. It uses at most [layout]'s columns and rows, so no cell is smaller than its
+     * pitch; among equally large choices it takes the one with more columns. A view with fewer
+     * items than the grid has cells, such as an open letter group, so gets larger keys
+     * (ARCHITECTURE §10).
+     */
+    fun fit(itemCount: Int, layout: GridLayout, areaWidthPx: Float, areaHeightPx: Float): GridLayout {
+        require(itemCount in 1..layout.cellCount) { "Between 1 and ${layout.cellCount} items fit in this layout" }
+        var best = layout
+        var bestSide = -1f
+        for (columns in 1..layout.columns) {
+            val rows = (itemCount + columns - 1) / columns
+            if (rows > layout.rows) continue
+            val width = areaWidthPx / columns
+            val height = areaHeightPx / rows
+            val side = minOf(width, height)
+            if (side >= bestSide) {
+                best = GridLayout(columns, rows, width, height, layout.pitchCm)
+                bestSide = side
+            }
+        }
+        return best
+    }
+
     /** Number of pages needed to show [itemCount] items in [layout], at least 1. */
     fun pages(itemCount: Int, layout: GridLayout): Int {
         require(itemCount >= 0) { "The item count must not be negative" }

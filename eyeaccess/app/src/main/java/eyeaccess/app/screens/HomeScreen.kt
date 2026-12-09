@@ -26,6 +26,8 @@ fun HomeScreen(
     onOpenCalibration: (CalibrationMode) -> Unit,
     hasCalibration: Boolean,
     onOpenSelectionTest: () -> Unit,
+    onOpenKeyboardPractice: () -> Unit,
+    onOpenTypingTest: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onOpenAbout: () -> Unit,
@@ -59,6 +61,12 @@ fun HomeScreen(
             DwellButton(onClick = onOpenSelectionTest, gazeId = "home.selectionTest", modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.home_selection_test))
             }
+        }
+        DwellButton(onClick = onOpenKeyboardPractice, gazeId = "home.keyboardPractice", modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.home_keyboard_practice))
+        }
+        DwellButton(onClick = onOpenTypingTest, gazeId = "home.typingTest", modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.home_typing_test))
         }
         DwellButton(onClick = onOpenSettings, gazeId = "home.settings", modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.home_settings))

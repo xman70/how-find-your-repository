@@ -1,0 +1,19 @@
+Word lists used for word suggestions in EyeAccess
+
+Files: en_50k.txt (English) and el_50k.txt (Greek)
+
+Creator: Hermit Dave, FrequencyWords
+         https://github.com/hermitdave/FrequencyWords
+         Files from commit 525f9b560de45753a5ea01069454e72e9aa541c6, folder content/2018.
+Source:  the 2018 lists were made from subtitles of OpenSubtitles.org
+         (http://www.opensubtitles.org/), as collected in the OPUS corpus OpenSubtitles2018
+         (P. Lison and J. Tiedemann, 2016, "OpenSubtitles2016: Extracting Large Parallel
+         Corpora from Movie and TV Subtitles", LREC 2016).
+Licence: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+         https://creativecommons.org/licenses/by-sa/4.0/
+
+The two files are included unmodified. EyeAccess filters them on the device, in memory,
+before use (for example, it leaves out word fragments, words with letters of another
+alphabet and a short list of offensive words). The filtered lists are not stored or shared.
+
+The lists are provided as is, without warranty of any kind.

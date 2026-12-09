@@ -1,6 +1,10 @@
 package eyeaccess.app
 
+import eyeaccess.app.textentry.TextEntryCoordinator
 import eyeaccess.core.model.ScreenGeometry
+import eyeaccess.core.model.TextEntryRequester
+import eyeaccess.feature.keyboard.PracticeField
+import eyeaccess.feature.keyboard.WordLists
 import kotlinx.coroutines.flow.MutableStateFlow
 import android.content.Context
 import eyeaccess.core.data.LocalDataEraser
@@ -72,4 +76,25 @@ class AppContainer(context: Context) {
 
     /** Pointer samples for gaze interaction, from [gazeTracker]. */
     val gazeSamples: StateFlow<GazeSample?> get() = gazeTracker.samples
+
+    /**
+     * A main-thread scope for work that must outlive the screen that starts it, such as a text
+     * request: the keyboard covers the requesting screen, and covered screens leave composition.
+     */
+    val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** The keyboard's word lists (ADR-016); read in the background when a keyboard is first shown. */
+    val wordLists: WordLists by lazy { WordLists(applicationContext.assets, applicationScope) }
+
+    /** Shows the gaze keyboard for a text request; the navigation follows [TextEntryCoordinator.current]. */
+    val textEntry = TextEntryCoordinator()
+
+    /** The TextEntryRequester port (rule R-5), for screens that need text, such as the Phase 5 browser. */
+    val textEntryRequester: TextEntryRequester get() = textEntry
+
+    /**
+     * What was typed on the keyboard practice screen: in memory only, and emptied when that screen
+     * is closed (ADR-015).
+     */
+    val practiceTexts = MutableStateFlow<Map<PracticeField, String>>(emptyMap())
 }

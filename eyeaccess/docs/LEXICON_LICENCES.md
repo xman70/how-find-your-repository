@@ -48,7 +48,7 @@ Subtitles are spoken, everyday language. That suits a communication keyboard, bu
 
 Done by `LexiconFilter` in `:core:engine`, unit-tested (TEST_PLAN §3.4):
 
-- **English:** lower-case letters, with at most one inner apostrophe. Fragments left by the corpus's tokeniser (for example `'t` and `don`, from "don't") are removed, so contractions are not suggested. The single letters other than "a" and "i" are removed, and "i" is shown as "I".
+- **English:** lower-case letters, with at most one inner apostrophe. Fragments left by the corpus's tokeniser (for example `'t` and `don`, from "don't") are removed, so contractions are not suggested. The single letters other than "a" and "i" are removed.
 - **Greek:** Greek lower-case letters only, with final sigma (ς) only at the end and no word ending in σ. This removes words that mix in Latin look-alike letters (`vα`, `τo`) and other artefacts.
 - **Blocklist:** a short, hand-made list of strong profanity and slurs in both languages (`Blocklist.kt`). These words are never suggested, but anyone can still type them letter by letter.
 

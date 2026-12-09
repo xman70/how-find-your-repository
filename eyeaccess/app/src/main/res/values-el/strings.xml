@@ -23,7 +23,7 @@
     <string name="about_title">Σχετικά με το EyeAccess</string>
     <string name="about_version">Έκδοση %1$s</string>
     <string name="about_status_title">Έκδοση ανάπτυξης</string>
-    <string name="about_status_body">Αυτή η έκδοση είναι η Φάση 3: ρύθμιση κάμερας, βαθμονόμηση και ένας πειραματικός δείκτης βλέμματος, για δοκιμές. Η ακρίβειά της στην παρακολούθηση του βλέμματος δεν έχει μετρηθεί με συμμετέχοντες. Δεν έχει δοκιμαστεί με άτομα με κινητικές αναπηρίες και δεν είναι έτοιμη για καθημερινή χρήση.</string>
+    <string name="about_status_body">Αυτή η έκδοση είναι η Φάση 4: ρύθμιση κάμερας, βαθμονόμηση, ένας πειραματικός δείκτης βλέμματος και ένα πληκτρολόγιο βλέμματος για αγγλικά και ελληνικά, για δοκιμές. Η ακρίβειά της στην παρακολούθηση του βλέμματος και η ταχύτητα πληκτρολόγησης δεν έχουν μετρηθεί με συμμετέχοντες. Δεν έχει δοκιμαστεί με άτομα με κινητικές αναπηρίες και δεν είναι έτοιμη για καθημερινή χρήση.</string>
     <string name="about_licences_title">Λογισμικό ανοιχτού κώδικα</string>
     <string name="about_licences_body">Το EyeAccess είναι φτιαγμένο με λογισμικό ανοιχτού κώδικα, μεταξύ άλλων τα AndroidX με το CameraX, Jetpack Compose, την τυπική βιβλιοθήκη της Kotlin, τα kotlinx.coroutines και kotlinx.serialization και το MediaPipe Tasks της Google με το μοντέλο Face Landmarker, τα οποία διανέμονται με την άδεια Apache License 2.0, καθώς και τα Protocol Buffers, που χρησιμοποιεί το MediaPipe, με την άδεια BSD 3-Clause. Κατά τη δημιουργία της εφαρμογής, το EyeAccess αλλάζει μία κλάση του MediaPipe ώστε να μη συλλέγονται ποτέ στατιστικά χρήσης του MediaPipe.</string>
     <string name="gaze_pause">Παύση ελέγχου με το βλέμμα</string>
@@ -32,4 +32,8 @@
     <string name="home_quick_calibrate">Γρήγορη επαναβαθμονόμηση</string>
     <string name="home_check_accuracy">Έλεγχος ακρίβειας βλέμματος</string>
     <string name="home_selection_test">Δοκιμή επιλογής (πιλοτική)</string>
+    <string name="home_keyboard_practice">Δοκιμή του πληκτρολογίου</string>
+    <string name="home_typing_test">Δοκιμή πληκτρολόγησης (πιλοτική)</string>
+    <string name="about_word_lists_title">Λίστες λέξεων</string>
+    <string name="about_word_lists_body">Οι προτάσεις λέξεων προέρχονται από τις λίστες συχνότητας λέξεων του 2018 του FrequencyWords του Hermit Dave (github.com/hermitdave/FrequencyWords), που φτιάχτηκαν από υπότιτλους του OpenSubtitles.org (www.opensubtitles.org) στη συλλογή OPUS OpenSubtitles2018 (Lison και Tiedemann, 2016). Οι λίστες διατίθενται με την άδεια Creative Commons Αναφορά Δημιουργού - Παρόμοια Διανομή 4.0 Διεθνές (creativecommons.org/licenses/by-sa/4.0) και περιλαμβάνονται αμετάβλητες, χωρίς καμία εγγύηση· η εφαρμογή επιλέγει μόνο ποιες από τις λέξεις τους θα προτείνει.</string>
 </resources>

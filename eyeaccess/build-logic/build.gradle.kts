@@ -1,6 +1,7 @@
 // Plugins for the EyeAccess build (ADR-020):
 // - eyeaccess.mediapipe-no-telemetry: makes MediaPipe Tasks use its own no-op usage logger;
-// - eyeaccess.model-asset: downloads the face model at build time and checks its SHA-256.
+// - eyeaccess.model-asset: downloads the face model at build time and checks its SHA-256;
+// - eyeaccess.verified-assets: the same for several files (the keyboard's word lists, ADR-016).
 plugins {
     `kotlin-dsl`
 }
@@ -20,6 +21,10 @@ gradlePlugin {
         register("modelAsset") {
             id = "eyeaccess.model-asset"
             implementationClass = "eyeaccess.buildlogic.ModelAssetPlugin"
+        }
+        register("verifiedAssets") {
+            id = "eyeaccess.verified-assets"
+            implementationClass = "eyeaccess.buildlogic.VerifiedAssetsPlugin"
         }
     }
 }

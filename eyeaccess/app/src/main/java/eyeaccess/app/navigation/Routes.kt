@@ -34,3 +34,19 @@ data class CalibrationRoute(val quick: Boolean = false, val checkOnly: Boolean =
 /** The TP-UX-01 selection test for the Phase 3 pilot (docs/PILOT_PROTOCOL.md). */
 @Serializable
 data object SelectionTestRoute : NavKey
+
+/**
+ * The gaze keyboard for the open text request (TextEntryCoordinator). It is pushed and popped by
+ * the navigation as requests open and end; without an open request (after the process was
+ * recreated) it closes at once.
+ */
+@Serializable
+data object KeyboardRoute : NavKey
+
+/** A place to try the keyboard (Phase 4); its texts are kept in memory while it is open. */
+@Serializable
+data object KeyboardPracticeRoute : NavKey
+
+/** The TP-UX-02 typing test for the Phase 4 pilot (docs/PILOT_PROTOCOL.md). */
+@Serializable
+data object TypingTestRoute : NavKey
