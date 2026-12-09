@@ -5,7 +5,7 @@
     <string name="onboarding_title">Καλώς ορίσατε στο EyeAccess</string>
     <string name="onboarding_intro">Το EyeAccess αναπτύσσεται ώστε να μπορεί κανείς να χρησιμοποιεί τηλέφωνο ή tablet με τα μάτια: να μετακινεί έναν δείκτη, να πληκτρολογεί και να περιηγείται στο διαδίκτυο χωρίς να αγγίζει την οθόνη.</string>
     <string name="onboarding_status_title">Τι λειτουργεί σε αυτή την έκδοση</string>
-    <string name="onboarding_status_body">Αυτή είναι μια πρώιμη έκδοση ανάπτυξης. Η οθόνη Ρύθμιση κάμερας δείχνει αν η μπροστινή κάμερα βλέπει το πρόσωπο και τα μάτια σας, αλλά το EyeAccess δεν μπορεί ακόμη να ελεγχθεί με τα μάτια. Όλες οι οθόνες λειτουργούν με αφή, TalkBack, Switch Access και Voice Access.</string>
+    <string name="onboarding_status_body">Αυτή είναι μια πρώιμη έκδοση ανάπτυξης. Ο έλεγχος με το βλέμμα είναι πειραματικός: μετά τη Ρύθμιση κάμερας και τη βαθμονόμηση, ένας δείκτης ακολουθεί το βλέμμα σας και μπορείτε να επιλέγετε κουμπιά κοιτάζοντάς τα, αλλά η ακρίβειά του δεν έχει μετρηθεί ακόμη με πραγματικούς χρήστες. Κάθε οθόνη μπορεί επίσης να χρησιμοποιηθεί με αφή και έχει σχεδιαστεί για TalkBack, Switch Access και Voice Access, αν και οι δοκιμές με αυτά δεν έχουν γίνει ακόμη.</string>
     <string name="onboarding_caregiver_title">Για φροντιστές και βοηθούς</string>
     <string name="onboarding_caregiver_body">Μπορείτε να ρυθμίσετε το EyeAccess για κάποιον άλλο με αφή. Στις Ρυθμίσεις επιλέγετε τον χρόνο παραμονής βλέμματος, το μέγεθος των στόχων, την αντίθεση και την κίνηση.</string>
     <string name="onboarding_safety_title">Δεν είναι ιατρική συσκευή ούτε συσκευή έκτακτης ανάγκης</string>
@@ -23,7 +23,7 @@
     <string name="about_title">Σχετικά με το EyeAccess</string>
     <string name="about_version">Έκδοση %1$s</string>
     <string name="about_status_title">Έκδοση ανάπτυξης</string>
-    <string name="about_status_body">Αυτή η έκδοση είναι η Φάση 2: ρύθμιση κάμερας και εντοπισμός προσώπου, για δοκιμές. Δεν έχει ακόμη δοκιμαστεί με άτομα με κινητικές αναπηρίες και δεν είναι έτοιμη για καθημερινή χρήση.</string>
+    <string name="about_status_body">Αυτή η έκδοση είναι η Φάση 3: ρύθμιση κάμερας, βαθμονόμηση και ένας πειραματικός δείκτης βλέμματος, για δοκιμές. Η ακρίβειά της στην παρακολούθηση του βλέμματος δεν έχει μετρηθεί με συμμετέχοντες. Δεν έχει δοκιμαστεί με άτομα με κινητικές αναπηρίες και δεν είναι έτοιμη για καθημερινή χρήση.</string>
     <string name="about_licences_title">Λογισμικό ανοιχτού κώδικα</string>
     <string name="about_licences_body">Το EyeAccess είναι φτιαγμένο με λογισμικό ανοιχτού κώδικα, μεταξύ άλλων τα AndroidX με το CameraX, Jetpack Compose, την τυπική βιβλιοθήκη της Kotlin, τα kotlinx.coroutines και kotlinx.serialization και το MediaPipe Tasks της Google με το μοντέλο Face Landmarker, τα οποία διανέμονται με την άδεια Apache License 2.0, καθώς και τα Protocol Buffers, που χρησιμοποιεί το MediaPipe, με την άδεια BSD 3-Clause. Κατά τη δημιουργία της εφαρμογής, το EyeAccess αλλάζει μία κλάση του MediaPipe ώστε να μη συλλέγονται ποτέ στατιστικά χρήσης του MediaPipe.</string>
     <string name="gaze_pause">Παύση ελέγχου με το βλέμμα</string>

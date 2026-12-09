@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="camera_setup_title">Camera setup</string>
-    <string name="camera_setup_intro">This screen checks how your face is placed in front of the front camera. Eye control does not work yet: nothing on screen follows your eyes.</string>
+    <string name="camera_setup_intro">This screen checks how your face is placed in front of the front camera, so that eye control works as well as it can. The camera picture is shown to help you adjust your position, and it is never saved.</string>
     <string name="camera_setup_privacy">The camera picture is shown on this screen only. It is analysed on this device and never saved, recorded or sent anywhere.</string>
     <string name="camera_setup_preview_description">Live picture from the front camera, shown like a mirror</string>
 
     <!-- Camera permission -->
     <string name="permission_title">EyeAccess needs the camera</string>
-    <string name="permission_why">To follow your eyes, EyeAccess looks at your face through the front camera. It does this on this device only, and only while a screen that uses the camera is open.</string>
+    <string name="permission_why">To follow your eyes, EyeAccess looks at your face through the front camera. It does this on this device only, and only while EyeAccess is on screen: on Camera setup, during calibration and, once you have calibrated eye control, while you use any screen of the app.</string>
     <string name="permission_allow">Allow camera access</string>
     <string name="permission_ask_again">Ask again</string>
     <string name="permission_denied_title">Camera access was not allowed</string>
