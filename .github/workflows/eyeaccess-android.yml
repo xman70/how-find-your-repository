@@ -46,10 +46,12 @@ jobs:
       - name: Verify the Gradle wrapper JAR (published checksum for Gradle 8.14.3)
         run: echo "7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
 
+      # --continue runs every task whose inputs built, so one run reports all failures;
+      # the step (and the gate) still fails if any task fails.
       - name: Gate G1 - assembleDebug, testDebugUnitTest and lintDebug
         run: |
           mkdir -p ci-logs
-          ./gradlew --stacktrace assembleDebug testDebugUnitTest lintDebug :core:model:test :core:engine:test 2>&1 | tee ci-logs/gradle-g1.log
+          ./gradlew --stacktrace --continue assembleDebug testDebugUnitTest lintDebug :core:model:test :core:engine:test 2>&1 | tee ci-logs/gradle-g1.log
 
       - name: Annotate build log
         if: always()
@@ -86,7 +88,7 @@ jobs:
       - name: Release build with R8 (informational in Phase 1)
         if: always()
         continue-on-error: true
-        run: ./gradlew --stacktrace assembleRelease 2>&1 | tee ci-logs/gradle-release.log
+        run: ./gradlew --stacktrace --continue assembleRelease 2>&1 | tee ci-logs/gradle-release.log
 
       - name: Annotate release build log
         if: always()

@@ -6,7 +6,12 @@ plugins {
 
 android {
     namespace = "eyeaccess.core.data"
-    compileSdk = 37
+    // API 37.1: Compose 1.13 declares minCompileSdk 37.1 in its AAR metadata (ADR-005).
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         minSdk = 28
