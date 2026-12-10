@@ -115,7 +115,7 @@ At the gate speed of 3 words per minute, a block of 10 phrases takes about 16 to
 2. **Block 2** (about 16 to 19 min). Transcribe the results.
 3. **Break** (5 min).
 4. **Block 3** (about 16 to 19 min). Transcribe the results. Block 3 is the one Gate G4 uses: it comes after the practice block and two measured blocks.
-5. **Questionnaires** (10 min), on paper: NASA-TLX for the Block 3 task (Hart and Staveland, 1988), then SUS for the keyboard (Brooke, 1996).
+5. **Questionnaires** (10 min), on paper: the six NASA-TLX ratings for the Block 3 task (Hart and Staveland, 1988), without the pairwise comparisons of the subscales that a weighted score needs, then SUS for the keyboard (Brooke, 1996).
 6. **Debrief** (3 min).
 
 **Results screen.** After a block, the app shows one line per finished phrase (words per minute, selections per character, error rate, corrections) and the block's means. They disappear when the screen closes. Transcribe every line and check it against the screen before leaving it. Take no photographs.
@@ -138,7 +138,7 @@ One row per phrase, and one per block; pseudonymous ID only.
 
 **Questionnaires**
 
-| ID | Language | NASA-TLX: six ratings | NASA-TLX: weighted score | SUS score |
+| ID | Language | NASA-TLX: six ratings | NASA-TLX: raw score (mean of the six ratings) | SUS score |
 |---|---|---|---|---|
 
 ### 6.5 Analysis and the G4 decision
@@ -147,7 +147,7 @@ One row per phrase, and one per block; pseudonymous ID only.
 2. A participant who finished fewer than 5 phrases in Block 3 counts as not reaching the criteria, and the reason is reported.
 3. **G4 passes in a language** if at least 70 % of that language's participants (at least 5) reach a Block 3 mean of **at least 3 words per minute** and a Block 3 mean error rate of **at most 5 %**. **G4 passes** if it passes in English and in Greek. Gate G4's other conditions are checked in CI (the `GreekRules` tests) and in DECISIONS.md (the licence review).
 4. This rule was proposed by the developer. The study lead may change it before the first session and records the rule used in DECISIONS.md.
-5. Report, per language and block, the medians and interquartile ranges of words per minute, selections per character, error rate and corrections, which show learning across blocks; and the medians and ranges of the NASA-TLX and SUS scores. Score both questionnaires as their sources describe (Brooke, 1996; Hart and Staveland, 1988). These documents do not restate the scoring rules (feasibility report, Appendix A), so the study lead takes them from the sources.
+5. Report, per language and block, the medians and interquartile ranges of words per minute, selections per character, error rate and corrections, which show learning across blocks; and the medians and ranges of the NASA-TLX and SUS scores. NASA-TLX is reported as the Raw TLX, the mean of the six ratings: Hart (2006) describes this variant as dropping the weighting process, the ratings being "simply averaged or added", and it spares participants the 15 pairwise comparisons of the six subscales. Score SUS as its source describes (Brooke, 1996); its scoring rule could not be read here (feasibility report, Appendix A), so the study lead takes it from the source.
 6. Compare with published results only loosely. The phrases are EyeAccess's own, written in the form of the set published by MacKenzie and Soukoreff (2003): lower case, no punctuation, and pilot participants are not the intended users.
 7. **If G4 fails:** apply PROJECT_PLAN §4: larger groups, stronger prediction or Dasher-style entry, evaluated in Phase 6. Record the decision, the data summary and this protocol's version in DECISIONS.md.
 

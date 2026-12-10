@@ -469,7 +469,7 @@ Newest first. The section numbers do not change when a checkpoint is added, so r
 - **Nobody has typed with their eyes yet.** Typing speed and errors by gaze are unknown until the pilot. At 3 words per minute a block of 10 phrases takes 16 to 19 minutes, so the pilot needs two sessions per language (protocol §6.3).
 - The key size comes from the calibration's recommended pitch, whose sizing rule (feasibility report §2.3) the Phase 3 pilot has yet to test.
 - The not corrected error rate is bounded, not measured, because the input stream is not recorded (ADR-028); corrected errors appear only as a count of corrections. The phrase sets are EyeAccess's own, so comparisons with published results are loose.
-- The Greek groups take the alphabet in threes; they were not checked against a published Greek keypad standard (ADR-026).
+- The Greek groups take the alphabet in threes; they were not checked against a published Greek keypad standard. ETSI ES 202 130, on letter assignments to the 12-key telephone keypad, could not be read from this session (ADR-026).
 - The system's recents-screen snapshot can show typed text other than passwords; it is outside the app's storage and not covered by TP-PRIV-06. Phase 5 decides whether to stop it (`Activity.setRecentsScreenshotEnabled`, API level 33 and later).
 - The word lists' licence conditions are met as far as the projects' own files state them; the CC BY-SA 4.0 legal code and the OPUS terms could not be read here, and the legal confirmation (D3) is open.
 - Once eye control is off, a gaze-only user needs someone to turn it on again; the warning says so.
