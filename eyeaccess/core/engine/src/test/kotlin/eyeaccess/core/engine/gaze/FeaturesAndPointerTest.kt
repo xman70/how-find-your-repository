@@ -104,7 +104,7 @@ class FeaturesAndPointerTest {
 
         val first = step(0, 0.1, 0.2)
         assertEquals(600f, first.filtered!!.x, 0.01f)
-        assertEquals(1200f, first.filtered!!.y, 0.01f)
+        assertEquals(1200f, first.filtered.y, 0.01f)
         assertEquals(TrackingState.TRACKING, first.sample.state)
         assertEquals(1f, first.sample.confidence)
 
@@ -121,7 +121,7 @@ class FeaturesAndPointerTest {
         val far = step(10, 10.0, -10.0)
         assertNotNull(far.filtered)
         assertEquals(999f, far.filtered!!.x, 0.01f) // the last pixel column
-        assertEquals(0f, far.filtered!!.y, 0.01f)
+        assertEquals(0f, far.filtered.y, 0.01f)
         assertEquals(TrackingState.PAUSED_BY_USER, step(11, 0.0, 0.0, state = TrackingState.PAUSED_BY_USER).sample.state)
     }
 }

@@ -300,6 +300,8 @@ Calibration-free pursuits and gaze gestures are valuable fallbacks, but stay exp
 
 **Implication.** The MVP's landmark-plus-regression design needs **no** third-party gaze training data, which is a strong licensing advantage. Before Phase 4, word-prediction resources must be cleared, or built from material with compatible licences.
 
+*Phase 4 update (ADR-016).* The lexicon licences were reviewed from the projects' own files ([LEXICON_LICENCES.md](LEXICON_LICENCES.md)). EyeAccess uses the FrequencyWords 2018 English and Greek lists, unmodified and with attribution; it does not use the Hunspell dictionaries or wordfreq. A legal confirmation (decision D3) is still needed before public release.
+
 ### 4.4 Prior art
 
 - **Apple iOS 18 Eye Tracking** (announced May 2024) uses the front camera and on-device machine learning, with Dwell Control for selection. Setup takes seconds, and the device should rest on a stable surface about 1.5 ft from the face (MacRumors, 2024, secondary). It shows that a platform vendor judged front-camera gaze control viable for accessibility, with a mount and dwell. Both choices match ours.
@@ -522,6 +524,8 @@ Arif, A.S. and Stuerzlinger, W. (2009) 'Analysis of text entry performance metri
 
 Blignaut, P. and Wium, D. (2014) 'Eye-tracking data quality as affected by ethnicity and experimental design', *Behavior Research Methods*. doi: 10.3758/s13428-013-0343-0.
 
+Brooke, J. (1996) 'SUS: a "quick and dirty" usability scale', in Jordan, P.W. et al. (eds) *Usability evaluation in industry*. CRC Press. doi: 10.1201/9781498710411-35. *(Added in Phase 4.)*
+
 Casiez, G., Roussel, N. and Vogel, D. (2012) '1€ filter: a simple speed-based low-pass filter for noisy input in interactive systems', in *Proceedings of the SIGCHI Conference on Human Factors in Computing Systems (CHI '12)*. New York: ACM. doi: 10.1145/2207676.2208639.
 
 Chen, Z. and Shi, B.E. (2019) 'Using variable dwell time to accelerate gaze-based web browsing with two-step selection', *International Journal of Human–Computer Interaction*. doi: 10.1080/10447318.2018.1452351.
@@ -543,6 +547,8 @@ Google Play Console Help (n.d.a) *Use of the AccessibilityService API*. Availabl
 Google Play Console Help (n.d.b) *Provide information for Google Play's Data safety section*. Available at: https://support.google.com/googleplay/android-developer/answer/10787469 (Accessed: 8 December 2026; content obtained through a search-engine summary).
 
 Grishchenko, I., Yan, G., Zanfir, A. and Bazavan, E.G. (2022) *Model card: Blendshape V2*. Google. Available at: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Blendshape%20V2.pdf (Accessed: 9 December 2026).
+
+Hart, S.G. and Staveland, L.E. (1988) 'Development of NASA-TLX (Task Load Index): results of empirical and theoretical research', in *Advances in Psychology*. North-Holland. doi: 10.1016/S0166-4115(08)62386-9. *(Added in Phase 4.)*
 
 Hastie, T., Tibshirani, R. and Friedman, J. (2009) *The elements of statistical learning: data mining, inference, and prediction*. 2nd edn. New York: Springer. *(Cited in Phase 3 for the one-standard-error rule, §7.10. Bibliographic details not checked against a catalogue in Phase 3: Crossref and doi.org were unreachable.)*
 
@@ -581,6 +587,8 @@ Lei, Y., He, S., Khamis, M. and Ye, J. (2023) 'An end-to-end review of gaze esti
 Leys, C., Ley, C., Klein, O., Bernard, P. and Licata, L. (2013) 'Detecting outliers: do not use standard deviation around the mean, use absolute deviation around the median', *Journal of Experimental Social Psychology*, 49(4), pp. 764–766. *(Cited in Phase 3 for the 2.5 MAD threshold. Not verified in Phase 3: Crossref and doi.org were unreachable and the SciSpace index did not return it.)*
 
 MacKenzie, I.S. (2002) 'KSPC (keystrokes per character) as a characteristic of text entry techniques', in *Human Computer Interaction with Mobile Devices (Mobile HCI 2002)*, Lecture Notes in Computer Science. Berlin: Springer. doi: 10.1007/3-540-45756-9_16.
+
+MacKenzie, I.S. and Soukoreff, R.W. (2003) 'Phrase sets for evaluating text entry techniques', in *Human Factors in Computing Systems (CHI '03)*. New York: ACM. doi: 10.1145/765891.765971. *(Added in Phase 4.)*
 
 MacRumors (2024) *Apple announces iOS 18 accessibility features, including eye tracking*, 15 May. Available at: https://www.macrumors.com/2024/05/15/ios-18-accessibility-features (Accessed: 8 December 2026; secondary source).
 
@@ -628,11 +636,12 @@ Zhang, X., Kulkarni, H. and Morris, M.R. (2017) 'Smartphone-based gaze gesture c
 | Face Mesh V2 model card | Intended use, limitations, fairness figures | PDF downloaded and text extracted | **Verified (primary)** |
 | Project Gameface Android | Architecture, permissions, versions | Build and manifest files downloaded | **Verified (primary)** |
 | Scholarly literature (36 entries above: 34 peer-reviewed papers and 2 arXiv preprints, Kartynnik et al., 2019, and Ablavatski et al., 2020) | Bibliographic data, quoted figures | SciSpace records (title, authors, venue, DOI, abstract); targeted extraction for the Valliappan et al. and Zhang et al. figures | **Verified (record level)**. Page ranges and volume numbers were not verified and are omitted. |
-| Text-entry measures (Phase 4 additions: Soukoreff and MacKenzie, 2001; Wobbrock and Myers, 2006; Arif and Stuerzlinger, 2009; Zhang and Wobbrock, 2019) | Definitions of WPM, KSPC, the MSD error rate, INF and C, the total error rate; the limits of the input-stream paradigm | SciSpace records, and SciSpace text extraction from the papers. The full texts of the 2001 and 2003 papers were not read: the authors' site is blocked here. The 2003 identities INF = MSD(P, T) and C = max(\|P\|, \|T\|) − MSD(P, T) were checked through Arif and Stuerzlinger's (2009) restatement, and the WPM formula through Wobbrock and Myers (2006) and Arif and Stuerzlinger (2009) | **Verified (record level; formulas through secondary restatement)** |
+| Text-entry measures (Phase 4 additions: Soukoreff and MacKenzie, 2001; Wobbrock and Myers, 2006; Arif and Stuerzlinger, 2009; Zhang and Wobbrock, 2019; MacKenzie and Soukoreff, 2003) | Definitions of WPM, KSPC, the MSD error rate, INF and C, the total error rate; the limits of the input-stream paradigm; the published phrase set's form (500 phrases, no punctuation, 16 to 43 characters, mean 28), which EyeAccess's own phrases follow | SciSpace records, and SciSpace text extraction from the papers. The full texts of the 2001 and 2003 papers were not read: the authors' site is blocked here. The 2003 identities INF = MSD(P, T) and C = max(\|P\|, \|T\|) − MSD(P, T) were checked through Arif and Stuerzlinger's (2009) restatement, and the WPM formula through Wobbrock and Myers (2006) and Arif and Stuerzlinger (2009) | **Verified (record level; formulas through secondary restatement)** |
+| Questionnaires for TP-UX-02 (Phase 4 additions: Brooke, 1996; Hart and Staveland, 1988) | SUS as a usability scale; NASA-TLX's six subscales (mental, physical and temporal demand, own performance, effort, frustration), rated on a line quantified from 1 to 100 and weighted from pairwise comparisons | SciSpace records (authors, year, title, publisher, DOI) and SciSpace text extraction for NASA-TLX. The SUS chapter's text was not available, so its scoring rule is not restated in these documents; the pilot protocol asks the study lead to take it from the chapter. The book's title and editors come from SciSpace's record of the 1996 book; that the chapter's DOI belongs to that book was not checked with the publisher (doi.org is blocked here) | **Verified (record level)** |
 | Namnakani et al. (2023) author list | First author | Glasgow and Lancaster repository records via search (SciSpace listed a truncated author list) | **Corrected and verified** |
 | Google Play Help, Google Accessibility Help | Policy statements | Search-engine summaries; direct fetch blocked by the research environment | **Secondary**. Re-check before Phase 7 and Phase 8. |
 | MacRumors (2024) | iOS 18 Eye Tracking description | Search results | **Secondary** |
-| Dataset and lexicon licences | §4.3 | Search summaries | **Secondary**. Legal review needed. |
+| Dataset and lexicon licences | §4.3 | Gaze datasets: search summaries. Lexicons (Phase 4): the candidates' own README and LICENSE files, read at pinned commits ([LEXICON_LICENCES.md](LEXICON_LICENCES.md)); the CC BY-SA 4.0 legal code and the OPUS terms were not read (hosts blocked) | Gaze datasets: **Secondary**. Lexicons: **Verified (primary, project files)**; legal confirmation (D3) still needed. |
 
 ## Appendix B: Verification limitations
 

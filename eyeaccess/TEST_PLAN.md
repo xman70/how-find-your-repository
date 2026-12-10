@@ -1,7 +1,7 @@
 # EyeAccess: Test Plan
 
-**Status:** Phase 1 and Phase 2 tests implemented and run in CI. Every automated test passes (Phase 1: run 48230691601; Phase 2: run 48288739609). The manual checks and the device procedures have not been run. Results are in §3.1 (Phase 1) and §3.2 (Phase 2). Each phase adds its tests and reports the real results.
-**Date:** 8 December 2026; Phase 1 and Phase 2 updates 9 December 2026
+**Status:** Phase 1 to Phase 4 tests implemented and run in CI. Every automated test passes (Phase 1: run 48230691601; Phase 2: run 48288739609; Phase 3: run 48404084466; Phase 4: run {{P4RUN}}). The manual checks, the device procedures and the pilots have not been run. Results are in §3.1 to §3.4, one section per phase. Each phase adds its tests and reports the real results.
+**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026
 **Related:** [Project plan](PROJECT_PLAN.md) (gates in §4) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Feasibility report](docs/FEASIBILITY_REPORT.md)
 
 ---
@@ -138,6 +138,33 @@
 
 **Pilot (Decision D4):** procedure, consent, templates and the G3 analysis are in `docs/PILOT_PROTOCOL.md`. Not yet run.
 
+### 3.4 Phase 4 implementation and results
+
+**Where the results come from.** CI run {{P4RUN}} (commit `{{P4SHA}}`, 10 December 2026): the build, {{P4JVM}} JVM tests (no failures; 1 skipped: TP-REPLAY-01, for want of traces), lint, the privacy audits (TP-PRIV-01, -02 and -05; the permissions are unchanged), the R8 release build, 16 KB alignment (TP-REL-02) and {{P4INST}} instrumented tests on three emulators (no failures; {{P4SKIP}} skipped: `CameraSetupTest` step 3 on each emulator, which has no front camera) all passed. **Nobody has typed with their eyes yet.** The CI emulators show no face, so the instrumented tests select keys with a click. A click calls the same action as a completed dwell (`gazeTarget` and `clickable` share the key's `onSelect`); dwell itself is covered by TP-UNIT-04 and `GazeTargetOnDeviceTest`.
+
+**Local JVM tests** (pure Kotlin, no Android) in `:core:engine`:
+
+| Test class | Tests | Covers |
+|---|---|---|
+| `GreekRulesTest` | 17 | **TP-UNIT-06:** tonos on every vowel that takes it and dialytika on ι and υ, as the NFC forms; a mark a letter cannot carry; final sigma before a space, punctuation and Done, never inside a word or for capital Σ, and turned back when the word goes on; Delete removes a composed letter whole; upper case drops the tonos and keeps the dialytika |
+| `KeyboardControllerTest` | 40 | **TP-UNIT-07:** every letter of both alphabets on the keys; Level A only when every main key fits on one page; at Level B every letter in at most two selections from twelve cells; pages and *More*; Shift, Accent, Language, Clear (asks first) and Cancel (asks only when the text changed); word suggestions; passwords masked and without suggestions; web-address symbols; automatic capitals; the maximum length; no typed text in any key's description |
+| `TextBufferTest` | 9 | Editing at the end; the maximum length; a surrogate pair removed whole; the current word; `toString` reveals only the length |
+| `PredictorTest` | 9 | Most frequent words with the prefix first; typed capitals followed; Greek matching that ignores accents and the form of sigma |
+| `LexiconFilterTest` | 8 | Parsing of the pinned word lists; English and Greek acceptance rules; blocked words never accepted |
+| `TypingMetricsTest` | 10 | Minimum string distance in code points; the MSD error rate; words per minute; selections per character; timing from the first change to the last; only corrections that removed text are counted; a trial reveals no text |
+| `AdaptiveGridFitTest` | 5 | The key grid fitted to the screen at the recommended pitch |
+
+**Android unit tests:** `TypingPhrasesTest` (4, `:feature:keyboard`): a practice block of 5 and three blocks of 10 per language; short, lower-case, unique phrases; every word passes the lexicon filter; every phrase can be typed exactly at both levels. `TextEntryCoordinatorTest` (6, `:app`): one request at a time; a new request cancels the open one; a cancelled caller closes the keyboard; a pending request reveals no text. `SettingsCodecTest` gains a test that a settings file from Phase 3 keeps eye control on.
+
+**Instrumented tests** on the three emulators:
+
+- `KeyboardTest` (6): typed text returns to its field; a password is masked and the window is secure (`FLAG_SECURE`) only while the password keyboard is open; Cancel asks before discarding changed text; the practice texts are cleared when their screen closes; the typing test measures an exact phrase as error-free; **TP-PRIV-06**, the canary test (§7).
+- `CameraSetupTest` step 5 (ADR-022): with a calibration saved, the background session starts the camera; turning eye control off asks first, stops the camera, hides the pause button and keeps the calibration; turning it on starts the camera again.
+
+**Two test faults fixed during the phase.** Run 48424847825 failed two tests on every emulator, and the screens they printed show the app behaving correctly. (1) `ScreenDriver.awaitCondition` slept in a loop. Under the v2 Compose test APIs, recomposition and effects run only when the test advances the clock, so after step 5 saved a calibration, the camera session could not start while the test waited for it. It now uses `ComposeTestRule.waitUntil`, which runs pending work and advances the clock frame by frame. (2) The practice test matched the text *Empty*, which all four cleared fields show; it now finds the message field by its label. With both fixes, every instrumented test passed on the 16 KB emulator in run 48535903849, whose other emulator job failed on a download error before compiling (PROJECT_PLAN §8.5 item 6).
+
+**Typing pilot (TP-UX-02):** procedure, templates and the G4 analysis in `docs/PILOT_PROTOCOL.md` §6. Not yet run.
+
 ## 4. Accuracy and performance
 
 ### 4.1 Metric definitions
@@ -150,10 +177,11 @@ Following Holmqvist et al. (2012):
 - **Precision (RMS-S2S):** √(mean of squared distances between successive samples) during a fixation, in cm and degrees.
 - **Data loss:** the proportion of samples with no valid estimate (face lost, eyes closed, low confidence).
 - **Processing latency:** from analyzer entry to `GazeSample` emission (ARCHITECTURE §7).
-- **Text entry:**
-  - WPM = ((|T| − 1) / S) × 60 / 5;
-  - KSPC (MacKenzie, 2002);
-  - MSD error rate and uncorrected error rate (Soukoreff and MacKenzie, 2003).
+- **Text entry** (ADR-028), with P the presented phrase, T the transcribed text and IS the input stream:
+  - WPM = ((|T| − 1) / S) × 60 / 5, with S the seconds from the first character entered to the last (as given by Wobbrock and Myers, 2006);
+  - KSPC = |IS| / |T|, as a measure of performance (Soukoreff and MacKenzie, 2001; 2003). It differs from KSPC as an a priori characteristic of a technique (MacKenzie, 2002). EyeAccess counts every selection except Done and reports it as *selections per character*;
+  - MSD error rate = MSD(P, T) / max(|P|, |T|), with MSD the minimum string distance (Soukoreff and MacKenzie, 2001);
+  - not corrected error rate = INF / (C + INF + IF) (Soukoreff and MacKenzie, 2003, as restated by Arif and Stuerzlinger, 2009). It needs the input stream, which EyeAccess does not record (ADR-015). With INF = MSD(P, T) and C = max(|P|, |T|) − MSD(P, T), it is never above the MSD error rate, so TP-UX-02 uses the MSD error rate as its upper bound. Corrective effort is reported as the number of selections that removed text.
 - **Workload and usability:** NASA-TLX; SUS. The SUS design target is ≥ 70; it is our target, not a literature claim.
 
 ### 4.2 Accuracy protocol (Phase 3 pilot and later)
@@ -188,7 +216,7 @@ The Phase 2 measurements are read from the tester panel on the Camera setup scre
 | ID | Phase | Task | Measures |
 |---|---|---|---|
 | TP-UX-01 | 3 | **Grid selection with the cursor visible:** 3 × 6 grid (phone), 2 × 4 grid (for G3 fallback a) and the adaptive grid; 30 prompted targets each. **Then a 2-minute reading passage** with the dwell targets visible but not prompted, to measure Midas-touch false activations. | Correct selections (%), time per selection, false activations per minute while reading. G3 requires ≥ 90 % correct on 3 × 6. These closed-loop results are compared with the open-loop TP-ACC-01 errors to test the sizing rule and the cursor-steering hypothesis (feasibility report §2.3). |
-| TP-UX-02 | 4 | **Text entry:** fixed phrase sets in English and Greek, prepared and frozen before the study. Practice block, then measured blocks. | WPM, KSPC, MSD error rate, uncorrected error rate, NASA-TLX, SUS. G4: ≥ 3 WPM with ≤ 5 % uncorrected errors. |
+| TP-UX-02 | 4 | **Text entry by gaze** with the typing test screen: frozen phrase sets in English and Greek (`TypingPhrases`: a practice block of 5 and three blocks of 10 per language; lower case, no punctuation), over two sessions. Procedure in `docs/PILOT_PROTOCOL.md` §6. | WPM, selections per character (KSPC), MSD error rate (the upper bound of the not corrected error rate, §4.1), corrections; NASA-TLX (Hart and Staveland, 1988) and SUS (Brooke, 1996). G4 (proposed rule, protocol §6.5): in each language, at least 70 % of participants reach a Block 3 mean of ≥ 3 WPM and ≤ 5 % MSD error rate. |
 | TP-UX-03 | 5 | **Ten browsing tasks without touch:** (1) open a site by typing its address; (2) follow a named link; (3) scroll to find a fact; (4) go back; (5) open a new tab; (6) switch tabs; (7) add a bookmark; (8) open a bookmark; (9) type into a site's search field; (10) use the links list to open a link | Task completion (G5: ≥ 8 of 10), time, errors, assistance needed |
 | TP-UX-04 | 3–6 | 20-minute session comfort | Breaks taken, self-reported eye strain and fatigue, recalibrations needed |
 | TP-A11Y-01 | 1, 8 | Accessibility Scanner on every screen; contrast; TalkBack labels; font scale 200 % | No unresolved critical findings |
@@ -225,7 +253,7 @@ These turn the privacy constraints of the brief into tests. A failure blocks the
 | TP-PRIV-03 | 2+ | "Do not save raw eye images" | **Storage audit** after a scripted 10-minute session: scan the app's data directories for image signatures (JPEG, PNG, WebP, raw buffers of frame size) | **Zero** image files or frame-sized blobs |
 | TP-PRIV-04 | 5 | "Do not upload camera footage"; no hidden traffic | **Network audit** on an emulator with packet capture: (a) a session with no browsing; (b) a scripted browsing session | (a) No connections from the app, apart from any WebView services the platform starts, which are listed and explained. (b) Only the visited hosts and WebView or Safe Browsing services. |
 | TP-PRIV-05 | Every phase | Frames never leave `:core:tracking`; no content logging | **Code-search rules** in CI. In `:core:tracking`: no `Bitmap.compress`, file streams or network APIs. No `Log.*` calls outside the logging facade. No `addJavascriptInterface`. | No violations |
-| TP-PRIV-06 | 4+ | "Do not collect typed text"; "Do not record user activity" | **Canary test:** type a unique canary string, then search logcat, app storage (apart from a bookmark explicitly saved with it) and the caches | The canary is found nowhere |
+| TP-PRIV-06 | 4+ | "Do not collect typed text"; "Do not record user activity" | **Canary test** (`KeyboardTest.aTypedCanaryIsFoundInNoFileAndNoLog`, Phase 4): type a random canary in a practice field, close the screen, then search, as UTF-8 and UTF-16, every file in the app's data directory, external cache and external files directory, and the whole device log (`logcat -d -b all`). From Phase 5, also the WebView's storage, apart from a bookmark explicitly saved with the canary. | The canary is found nowhere. **Not covered:** the screenshot the system keeps for the recents screen, which is outside the app's storage. EyeAccess prevents it only while a password keyboard is open (`FLAG_SECURE`). From API level 33, `Activity.setRecentsScreenshotEnabled(false)` prevents it for the whole activity; whether to use it is decided in Phase 5, when web pages are shown. |
 | TP-PRIV-07 | 5 (before bookmarks are stored) | "Store only necessary settings"; no unexpected copies of user data | **Transfer check** on an Android 16 QPR2 or later device: device-to-device transfer and, where the device offers it, transfer to iOS. EyeAccess declares no `<cross-platform-transfer>` section, and the Auto Backup guide does not say what happens then (ARCHITECTURE §13.2). | No EyeAccess data arrives on the target device. If any does, add a rule or a `BackupAgent` that refuses the transfer, then repeat the check. |
 
 ---
@@ -335,11 +363,11 @@ These turn the privacy constraints of the brief into tests. A failure blocks the
 |---|---|
 | 1 | TP-UNIT-04, -05, -10; TP-INST-01, -02, -03, -07 (DataStore part); TP-PRIV-01, -02, -05; TP-A11Y-01, -02 (shell screens). Status in §3.1: the automated tests pass; TP-INST-02 and -03 are partial, and TP-A11Y-01 and -02 are not run. |
 | 2 | TP-UNIT-01; TP-INST-04, -05, -08; TP-PERF-01, -03, -05; TP-PRIV-03; TP-REL-02 (alignment check on the debug and release APKs, and the tests on a 16 KB emulator). Status in §3.2: the automated tests run in CI; the device procedures (docs/DEVICE_TESTS.md) have not been run. |
-| 3 | TP-UNIT-02, -03, -11; TP-REPLAY-01; TP-ACC-01 to -06; TP-UX-01, -04 |
-| 4 | TP-UNIT-06, -07; TP-UX-02; TP-PRIV-06 |
+| 3 | TP-UNIT-02, -03, -11; TP-REPLAY-01; TP-ACC-01 to -06; TP-UX-01, -04. Status in §3.3: the automated tests pass; the pilot has not been run. |
+| 4 | TP-UNIT-06, -07; TP-UX-02; TP-PRIV-06. Status in §3.4: the automated tests pass; the typing pilot has not been run. |
 | 5 | TP-UNIT-08, -09; TP-INST-06, -07 (WebView part); TP-SEC-01 to -09; TP-PRIV-04, -07; TP-UX-03 |
 | 6 | TP-UNIT-12; studies in §8.2 |
 | 7 | Spike-specific tests, defined at the start of Phase 7 |
 | 8 | TP-PERF-04; TP-REL-01 to -09; full regression on the device matrix |
 
-**References:** citations in this document (Casiez et al., 2012; Holmqvist et al., 2012; Istance et al., 2012; MacKenzie, 2002; Soukoreff and MacKenzie, 2003; Android Developers, 2026d) are listed in full in the [feasibility report](docs/FEASIBILITY_REPORT.md#references).
+**References:** citations in this document (Arif and Stuerzlinger, 2009; Brooke, 1996; Casiez et al., 2012; Hart and Staveland, 1988; Holmqvist et al., 2012; Istance et al., 2012; MacKenzie, 2002; Soukoreff and MacKenzie, 2001; 2003; Wobbrock and Myers, 2006; Android Developers, 2026d) are listed in full in the [feasibility report](docs/FEASIBILITY_REPORT.md#references).

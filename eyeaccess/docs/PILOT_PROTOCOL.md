@@ -1,7 +1,7 @@
-# EyeAccess: Phase 3 Pilot Protocol (Decision D4)
+# EyeAccess: Pilot Protocol (Decision D4): Phase 3 gaze pilot and Phase 4 typing pilot
 
-**Status:** ready to run; **not yet run**. No participant data exists.
-**Purpose:** collect the evidence for Gate G3 (PROJECT_PLAN §4): TP-ACC-01 to TP-ACC-05 and TP-UX-01 (TEST_PLAN §4.2 and §5).
+**Status:** ready to run; **not yet run**. No participant data exists. §1 to §5 describe the Phase 3 gaze pilot; §6, added in Phase 4 (10 December 2026), describes the typing pilot.
+**Purpose:** collect the evidence for Gate G3 (PROJECT_PLAN §4): TP-ACC-01 to TP-ACC-05 and TP-UX-01 (TEST_PLAN §4.2 and §5); and for Gate G4: TP-UX-02 (§6).
 **Labelling:** every result from this pilot is **non-representative** of the intended users. Pilot participants are adults without motor impairments; people with severe motor disabilities move, sit and fatigue differently (Istance et al., 2012). The pilot can show that gaze pointing fails; it cannot show that the app suits its intended users. That needs the Phase 6 studies (TEST_PLAN §8.2).
 
 ## 1. Ethics and consent
@@ -72,3 +72,83 @@ One row per participant and condition; pseudonymous ID only.
 4. Compare each participant's TP-UX-01 accuracy with the pitch the sizing rule recommended (feasibility report §2.3) to validate or replace the rule.
 5. Report medians and interquartile ranges per condition; report TP-ACC-06 groups only where each group has at least 3 participants, and never an individual.
 6. Record the decision, the data summary and this protocol's version in DECISIONS.md.
+
+## 6. Phase 4: typing pilot (TP-UX-02, Gate G4)
+
+The gaze pilot's labelling applies here too: the results are **non-representative** of the intended users (Istance et al., 2012).
+
+### 6.1 Participants and consent
+
+- §1 applies: ethics review where required, the exclusions and the consent points 1 to 5. The consent also says that:
+  6. the phrases are set by the study; what the participant types is not saved or sent, and it is cleared when the screen closes (TEST_PLAN TP-PRIV-06);
+  7. the two questionnaires are filled in on paper and filed under the pseudonymous ID.
+- Each participant types in a language they read and write fluently: English or Greek. A participant fluent in both may type both, on different days; alternate which language comes first.
+- **At least 5 participants per language**, because Gate G4 is assessed in each language. People from the gaze pilot may take part; record whether they did.
+
+### 6.2 Set-up
+
+- As §2: a mount, eyes 30 to 40 cm from the screen, ordinary indoor light, portrait, rotation locked.
+- Eye control is on (*Settings*, *Use eye control*), and the phone has a calibration made in the same session (§6.3). The typing test sizes the keys from it. If the typing test shows *Eye control is not calibrated*, stop and calibrate: results typed by touch are not study results.
+- The participant types **by gaze only**. The experimenter touches the phone only to start a block, and records any other touch.
+- For each session, record:
+  - the calibration report's median error (cm) and recommended target size;
+  - whether the keyboard shows each letter on its own key (Level A) or letters in groups such as *abc* (Level B);
+  - whether it shows the notice that the screen is too small for the recommended key size.
+
+### 6.3 Procedure
+
+At the gate speed of 3 words per minute, a block of 10 phrases takes about 16 to 19 minutes of typing alone; the phrases average 25 to 29 characters per block. Each language therefore takes **two sessions on different days, at most 7 days apart**.
+
+**Session A (about 60 minutes)**
+
+1. **Briefing and consent** (5 min).
+2. **Positioning and calibration** (5 min): *Camera setup*, then *Calibrate eye control*; save. Record the report in the §4 TP-ACC template, with the condition "typing, session A".
+3. **Introduction** (5 min): on *Try the keyboard*, the experimenter shows how letters, groups, *More*, Delete, Space, Shift and, for Greek, Accent work, and where word suggestions appear. The participant types a few words of their own choice, which are not recorded.
+4. **Practice block** (about 8 min at 3 words per minute): Home, *Typing test (pilot)*, the language, *Practice: 5 phrases*. Read out the screen's instruction: copy the phrase above the keys as quickly and accurately as possible, then select Done, and correct a mistake only if you notice it. Do not coach during a block. Transcribe the results; they do not count for G4.
+5. **Break** (5 min).
+6. **Block 1** (about 16 to 19 min). Transcribe the results.
+7. **Debrief** (2 min): comfort and eye strain.
+
+**Session B (about 60 minutes)**
+
+1. **Positioning and a new calibration** (5 min), because mount and posture differ between days. Record the report with the condition "typing, session B".
+2. **Block 2** (about 16 to 19 min). Transcribe the results.
+3. **Break** (5 min).
+4. **Block 3** (about 16 to 19 min). Transcribe the results. Block 3 is the one Gate G4 uses: it comes after the practice block and two measured blocks.
+5. **Questionnaires** (10 min), on paper: NASA-TLX for the Block 3 task (Hart and Staveland, 1988), then SUS for the keyboard (Brooke, 1996).
+6. **Debrief** (3 min).
+
+**Results screen.** After a block, the app shows one line per finished phrase (words per minute, selections per character, error rate, corrections) and the block's means. They disappear when the screen closes. Transcribe every line and check it against the screen before leaving it. Take no photographs.
+
+**Stopping rules.** §3's rules apply. A block may also be ended with *End block*: the finished phrases stay in the results. The experimenter ends a block that reaches 25 minutes. Record every early end and its reason.
+
+### 6.4 Result templates
+
+One row per phrase, and one per block; pseudonymous ID only.
+
+**TP-UX-02, per phrase**
+
+| ID | Language | Session | Block | Phrase | Words per minute | Selections per character | Error rate (%) | Corrections |
+|---|---|---|---|---|---|---|---|---|
+
+**TP-UX-02, per block**
+
+| ID | Language | Block | Phrases finished | Ended early (reason) | Mean words per minute | Mean selections per character | Mean error rate (%) | Level (A or B) | Small-screen notice | Calibration median error (cm) |
+|---|---|---|---|---|---|---|---|---|---|---|
+
+**Questionnaires**
+
+| ID | Language | NASA-TLX: six ratings | NASA-TLX: weighted score | SUS score |
+|---|---|---|---|---|
+
+### 6.5 Analysis and the G4 decision
+
+1. For each participant and language, take the Block 3 means that the app shows. Each is the unweighted mean over the block's finished phrases. The error rate is the MSD error rate. It is never below the not corrected error rate (TEST_PLAN §4.1), so the criterion below is at least as strict as the gate's wording.
+2. A participant who finished fewer than 5 phrases in Block 3 counts as not reaching the criteria, and the reason is reported.
+3. **G4 passes in a language** if at least 70 % of that language's participants (at least 5) reach a Block 3 mean of **at least 3 words per minute** and a Block 3 mean error rate of **at most 5 %**. **G4 passes** if it passes in English and in Greek. Gate G4's other conditions are checked in CI (the `GreekRules` tests) and in DECISIONS.md (the licence review).
+4. This rule was proposed by the developer. The study lead may change it before the first session and records the rule used in DECISIONS.md.
+5. Report, per language and block, the medians and interquartile ranges of words per minute, selections per character, error rate and corrections, which show learning across blocks; and the medians and ranges of the NASA-TLX and SUS scores. Score both questionnaires as their sources describe (Brooke, 1996; Hart and Staveland, 1988). These documents do not restate the scoring rules (feasibility report, Appendix A), so the study lead takes them from the sources.
+6. Compare with published results only loosely. The phrases are EyeAccess's own, written in the form of the set published by MacKenzie and Soukoreff (2003): lower case, no punctuation, and pilot participants are not the intended users.
+7. **If G4 fails:** apply PROJECT_PLAN §4: larger groups, stronger prediction or Dasher-style entry, evaluated in Phase 6. Record the decision, the data summary and this protocol's version in DECISIONS.md.
+
+**References:** citations in this document are listed in full in the [feasibility report](FEASIBILITY_REPORT.md#references).

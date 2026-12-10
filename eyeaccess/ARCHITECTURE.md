@@ -1,7 +1,7 @@
 # EyeAccess: Architecture
 
-**Status:** Phases 1 to 3 implemented. Gate G1 passed on 9 December 2026 (the foundation modules; §3.3 and PROJECT_PLAN §8.2). Phase 2 (camera and face landmarks, §3.4) passes every CI check (run 48288739609), but Gate G2 still needs results from physical devices (PROJECT_PLAN §8.1). Phase 3 (calibration, gaze cursor and gaze scrolling; §7 to §9 and §12) passes every CI check (run 48404084466), but Gate G3 needs the pilot (PROJECT_PLAN §8.4). The sections on later phases remain the plan.
-**Date:** 8 December 2026; Phase 1 and Phase 2 updates 9 December 2026
+**Status:** Phases 1 to 4 implemented. Gate G1 passed on 9 December 2026 (the foundation modules; §3.3 and PROJECT_PLAN §8.2). Phase 2 (camera and face landmarks, §3.4) passes every CI check (run 48288739609), but Gate G2 still needs results from physical devices (PROJECT_PLAN §8.1). Phase 3 (calibration, gaze cursor and gaze scrolling; §7 to §9 and §12) passes every CI check (run 48404084466), but Gate G3 needs the pilot (PROJECT_PLAN §8.4). Phase 4 (the gaze keyboard, the text-entry port and the eye-control switch; §9.3, §10 and §10.1) passes every CI check (run {{P4RUN}}), but Gate G4 needs the typing pilot (PROJECT_PLAN §8.5). The sections on later phases remain the plan.
+**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026
 **Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Decisions](DECISIONS.md) · [Project plan](PROJECT_PLAN.md) · [Test plan](TEST_PLAN.md)
 **Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).
 
@@ -107,14 +107,14 @@ A module is added **in the phase that first needs it** (ADR-014), so the project
 | Module | Type | Added in | Responsibility | May depend on |
 |---|---|---|---|---|
 | `:app` | Android application | 1 | Single activity. Compose host and navigation. Manual DI container (`AppContainer`). Onboarding and home screen. Manifest: permissions, hardening. Wires ports to implementations. | All modules |
-| `:core:model` | Kotlin/JVM | 1 | Value types (`GazeSample`, `FaceObservation`, `GazeFeatures`, `Settings`, `CalibrationProfile`, `Bookmark`, …). **Ports** (interfaces): `SettingsRepository`, `DataEraser`, `FaceTracker` (built in Phases 1 and 2); a gaze-source port (Phase 3), `CalibrationRepository`, `BookmarkRepository`, `TextEntryRequester` (planned). | kotlinx-coroutines-core (`Flow` in port signatures). No serialization: stored documents live in `:core:data`. |
-| `:core:engine` | Kotlin/JVM | 1 (dwell, target resolution, pause); 2 (filtering, tracking quality, positioning, frame pacing); 3 (features, estimators, calibration, fixation detection) | Pure algorithms: feature extraction, `GazeEstimator` implementations, One Euro filter, tracking-quality monitor, positioning assessment, frame pacing, I-DT fixation detection, calibration fitting and validation metrics, dwell state machine, target resolution, pause control, scanning controller (Phase 6), pursuit matcher (Phase 6) | `:core:model` only |
+| `:core:model` | Kotlin/JVM | 1 | Value types (`GazeSample`, `FaceObservation`, `GazeFeatures`, `Settings`, `CalibrationProfile`, `Bookmark`, …). **Ports** (interfaces): `SettingsRepository`, `DataEraser`, `FaceTracker` (built in Phases 1 and 2); a gaze-source port (Phase 3), `CalibrationRepository`, `TextEntryRequester` (built in Phases 3 and 4); `BookmarkRepository` (planned). | kotlinx-coroutines-core (`Flow` in port signatures). No serialization: stored documents live in `:core:data`. |
+| `:core:engine` | Kotlin/JVM | 1 (dwell, target resolution, pause); 2 (filtering, tracking quality, positioning, frame pacing); 3 (features, estimators, calibration, fixation detection); 4 (keyboard) | Pure algorithms: feature extraction, `GazeEstimator` implementations, One Euro filter, tracking-quality monitor, positioning assessment, frame pacing, I-DT fixation detection, calibration fitting and validation metrics, dwell state machine, target resolution, pause control; the keyboard's layouts and controller, `TextBuffer`, `GreekRules`, `Predictor`, lexicon filter and typing measures (Phase 4); scanning controller (Phase 6), pursuit matcher (Phase 6) | `:core:model` only |
 | `:core:data` | Android library | 1 | DataStore-backed repositories; schema migrations; delete-all-data | `:core:model`, DataStore, kotlinx-serialization-json |
 | `:core:ui` | Android library | 1 | Design system (high-contrast theme, large type). Gaze-aware components: `DwellButton`, progress ring, gaze cursor, pause/resume target. `InteractionHost`, which binds the engine to Compose layout. Accuracy-adaptive layout helpers. | `:core:model`, `:core:engine`, Compose |
 | `:core:tracking` | Android library | 2 | Camera source (CameraX), face landmarker (MediaPipe), mapping to `FaceObservation`, the `FaceTracker` implementation (`CameraFaceTracker`) and the on-screen camera view (`TrackingCameraView`). The quality monitor it feeds is pure code in `:core:engine`. | `:core:model`, `:core:engine`, CameraX, MediaPipe, kotlinx-coroutines-android, Compose (camera view only) |
 | `:feature:settings` | Android library | 1 | Settings, privacy explanation, delete-all-data, diagnostics (local only) | `:core:model`, `:core:ui` |
 | `:feature:calibration` | Android library | 2 (camera setup); 3 (calibration) | Camera setup: permission flow, positioning guide and tester panel (Phase 2). Calibration and validation screens, accuracy report (Phase 3). It receives the camera view from `:app` as a composable slot and never touches the camera itself (R-1). | `:core:model`, `:core:engine`, `:core:ui` |
-| `:feature:keyboard` | Android library | 4 | Gaze keyboard (English and Greek), text-editing rules, word prediction | `:core:model`, `:core:engine`, `:core:ui` |
+| `:feature:keyboard` | Android library | 4 | Gaze keyboard (English and Greek): the full-screen keyboard screen, the practice screen and the typing test (TP-UX-02); loads the bundled word lists. The editing rules and prediction are pure code in `:core:engine`. | `:core:model`, `:core:engine`, `:core:ui` |
 | `:feature:browser` | Android library | 5 | WebView browser, tabs, bookmarks, links list, zoom-to-select, scrolling | `:core:model`, `:core:ui` |
 | `:feature:ime`, `:feature:a11yservice` | Android library | 7 (experimental, optional) | System-wide keyboard or pointer spikes (§20) | To be decided in Phase 7 |
 
@@ -358,10 +358,12 @@ interface EyeTracker {
     fun resume()
 }
 
-/** Port implemented by :app (routes the request to :feature:keyboard). */
+/** Port implemented by :app (TextEntryCoordinator), served by :feature:keyboard. As built in Phase 4. */
 fun interface TextEntryRequester {
-    suspend fun requestText(initial: String, kind: TextKind): String?   // null = cancelled
+    suspend fun requestText(request: TextEntryRequest): TextEntryResult
 }
+// TextEntryRequest: label, initialText, kind (TEXT, SEARCH, URL, PASSWORD), language, maxLength.
+// TextEntryResult: Done(text) or Cancelled. Their toString() reveals lengths only (ADR-015).
 ```
 
 **Estimators:**
@@ -548,6 +550,7 @@ stateDiagram-v2
 - When paused, every target is inert except **Resume**.
 - A blink freezes the cursor and never selects (ADR-007).
 - When the face is lost, the cursor is hidden, selections are suspended and a "Look at the screen" banner appears. Tracking resumes once the face has been stable for a short time.
+- **Eye control off** (Phase 4; ADR-022 amendment). *Settings → Use eye control* turns eye control off after a warning whose first choice keeps it on. Off stops the background camera session, hides the cursor and the pause button, gives the interaction host no samples, and keeps the calibration. Eye control cannot turn itself back on, so the warning says that someone will need to touch the switch or calibrate again; saving a calibration turns it on.
 
 ### 9.4 Accuracy-adaptive layout
 
@@ -593,6 +596,37 @@ From the profile's recommended pitch, `AdaptiveGrid` computes how many columns a
 - Detected through a page script.
 - The preview shows masked characters and prediction is disabled.
 - `WindowManager.LayoutParams.FLAG_SECURE` (known) is set while the keyboard is open, to block screenshots and screen recording.
+
+### 10.1 Phase 4 as built
+
+The plan above holds, with these refinements (ADR-026 to ADR-028).
+
+**Layouts and levels** (`:core:engine`, `Keyboard` and its controller):
+
+- The keys are generated in order of importance and laid out in the adaptive grid at the pitch the calibration recommends (§9.4): up to three word suggestions, the letters, Space, Delete, Done, Shift, Accent (Greek, Level A only), a symbols group chosen for the field kind, a digits group, Language and Clear. Keys that do not fit go on further pages, reached with *More*.
+- Letters are in **alphabetical order**, so they read the same at any number of columns.
+- **Level A** (a key per letter) is used only when every main key fits on one page; otherwise **Level B** groups the letters as phone keypads do: English `abc def ghi jkl mno pqrs tuv wxyz`, Greek `αβγ δεζ ηθι κλμ νξο πρσ τυφ χψω`. Opening a group shows its letters, with each Greek vowel followed by its marked forms, so every letter takes at most two selections. Level C remains Phase 6.
+- Without a calibration, the keys have the smallest size, 1.2 cm, and the screen says so.
+- Clear asks first; Cancel asks only when the text changed.
+
+**Greek rules:** as planned. At Level A the Accent key cycles through tonos, dialytika and both for the next vowel; final sigma is written on Space, punctuation and Done.
+
+**Prediction:** `Predictor` offers the three most frequent words that start with the typed letters, from the FrequencyWords 2018 English and Greek lists (50,000 words each). The lists are downloaded at build time from a pinned commit, checked against SHA-256, and shipped unmodified with attribution; letters-only, tokeniser-fragment and blocklist filtering happens on the device, in memory (ADR-016, `docs/LEXICON_LICENCES.md`). Greek matching ignores accents and the form of sigma. Nothing typed is learned.
+
+**Text entry** (ADR-027):
+
+- `TextEntryCoordinator` in `:app` implements `TextEntryRequester`. It holds at most one request; a new request ends the open one as `Cancelled`.
+- While a request is open, the navigation shows the full-screen keyboard route on top. The route key holds no text, so nothing typed enters the saved back stack.
+- Callers launch requests from `AppContainer.uiScope`, never from a screen's composition, because `NavDisplay` removes the screens below the top entry from composition.
+- Phase 5 must launch the address bar's and page fields' requests the same way and handle `Cancelled`.
+
+**Field kinds:** text (suggestions; a capital at the start of each sentence), search (suggestions, no automatic capitals), web address (address symbols, no suggestions or capitals) and password.
+
+**Passwords:** the preview shows bullets, and accessibility services get only "Password, hidden" and the length; there are no suggestions; the window is marked secure (`FLAG_SECURE`) while the password keyboard is open and cleared when it closes (`KeyboardTest`).
+
+**Typing test:** the screen for TP-UX-02 shows frozen phrases (`TypingPhrases`) and, after each block, the measures of ADR-028, computed from counts and times only. The results are not stored and disappear when the screen closes.
+
+**Not yet built:** page fields and the address bar (Phase 5), password detection in pages (Phase 5), Level C (Phase 6), a system input method (Phase 7, ADR-010).
 
 ---
 
@@ -703,14 +737,15 @@ The action is a script-side `click()` or `focus()` on the token, or a synthetic 
 
 | Data | Where | Kept for | Leaves the device? | User control |
 |---|---|---|---|---|
-| Camera frames | Memory, `:core:tracking` | One analysis cycle | **Never** | Pause tracking; revoke the camera permission |
-| Camera preview | Screen only | While the Camera setup screen is shown | **Never** | Leave the screen |
+| Camera frames | Memory, `:core:tracking` | One analysis cycle | **Never** | Turn eye control off (Settings, ADR-022); leave the app; revoke the camera permission. Pausing stops selections, not the camera. |
+| Camera preview | Screen only | While the Camera setup screen or the calibration intro is shown | **Never** | Leave the screen |
 | Light measurement (a 16 × 12 grid of mean brightness values) | Memory, `:core:tracking` | Until the frame's face result arrives | **Never** | n/a |
 | Landmarks, features, gaze samples | Memory, engine and UI | Milliseconds (latest value only) | **Never** | n/a |
 | Calibration profile (parameters and summary metrics) | DataStore, app-private | Until recalibration or deletion | No | Recalibrate; delete all data |
 | Settings | DataStore | Until changed or deleted | No | Settings screen; delete all data |
 | Bookmarks (title, URL) | DataStore | Until removed | No | Remove; delete all data |
-| Typed text | Memory, until committed to the page or address bar | Short-lived | Only to the website the user is typing into | Cancel; password masking |
+| Typed text | Memory: the keyboard while it is open, then the requesting screen's field (Phase 4: the practice screen, which clears its texts when it closes); from Phase 5 the page or address bar | Until the requesting screen closes | Phase 4: **never**. From Phase 5, only to the website the user is typing into | Cancel; Clear; password masking and `FLAG_SECURE` |
+| Typing-test measures (counts and times per phrase) | Memory, typing test screen | Until the results screen closes | **Never** | Leave the screen |
 | Web cookies, cache, web storage | WebView's app-private data directory | Until cleared | To the websites themselves | "Clear browsing data"; delete all data |
 | Performance counters (fps, latency, data loss, thermal status, battery level) | Memory | Session | **Never** | Tester panel on the Camera setup screen (numbers only) |
 

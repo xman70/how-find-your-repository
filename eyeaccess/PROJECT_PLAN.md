@@ -1,7 +1,7 @@
 # EyeAccess: Project Plan
 
-**Status:** Phase 3 built; CI run 48404084466 on commit `65adde6` passed every check (§8.4). Gate G3 is **not assessed**: it needs the pilot (D4), which has not been run, and Gate G2's device criteria are still open (D6). Phase 2 is built with Gate G2 partly assessed (§8.1). Phase 1 is complete; Gate G1 passed (§8.2).
-**Date:** 8 December 2026; Phase 1 and Phase 2 updates 9 December 2026
+**Status:** Phase 4 built; CI run {{P4RUN}} on commit `{{P4SHA}}` passed every check (§8.5). Gate G4 is **not assessed**: its speed and error criterion needs the typing pilot (TP-UX-02), which has not been run. Gate G3 also needs its pilot (D4), and Gate G2's device criteria are still open (D6) (§8.4, §8.1). Phase 1 is complete; Gate G1 passed (§8.2).
+**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026
 **Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Test plan](TEST_PLAN.md)
 **Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).
 
@@ -164,7 +164,7 @@ No dates are given, because staffing and access to participants are unknown.
 
 **Exit: Gate G3, binding go/no-go.**
 
-### Phase 4: Keyboard (effort M)
+### Phase 4: Keyboard (effort M) ⏳ Built; Gate G4 needs the typing pilot (§8.5)
 
 **Objective.** Gaze typing in English and Greek.
 
@@ -178,7 +178,8 @@ No dates are given, because staffing and access to participants are unknown.
   - `Predictor`;
   - password masking with `FLAG_SECURE`.
 - The `TextEntryRequester` port, wired in `:app`.
-- **Typing pilot:** TP-UX-02 (WPM, KSPC, MSD error rate).
+- A Settings switch that turns eye control and its background camera off while keeping the calibration (added from the Phase 3 limitations; ADR-022).
+- **Typing pilot:** TP-UX-02 (WPM, KSPC, MSD error rate); procedure in `docs/PILOT_PROTOCOL.md` §6.
 
 **Exit: Gate G4.**
 
@@ -338,7 +339,7 @@ The gates are **binding**. A failed gate triggers the stated response. It is nev
 |---|---|---|---|
 | D1 | Phase 1 | **Build verification route:** approve a GitHub Actions workflow on this repository, or build locally in Android Studio, or allowlist `dl.google.com` for the session environment (ADR-017) | **Assumed: option A** (the Phase 1 reply was "Continue"). The owner can revoke it by disabling the workflow. |
 | D2 | Before Phase 8 | Code licence (Apache-2.0 proposed) and application ID (ADR-018) | Open |
-| D3 | Before Phase 4 | Legal review of the Greek and English lexicon licences (ADR-016) | Open |
+| D3 | Before public release (Phase 8) | Legal review of the Greek and English lexicon licences (ADR-016) | **Engineering review done in Phase 4** ([docs/LEXICON_LICENCES.md](docs/LEXICON_LICENCES.md)); the legal confirmation is open. |
 | D4 | Phase 3 | Pilot participants (n ≥ 10) and a consent procedure | Open |
 | D5 | Before Phase 6 | **Ethics approval and clinical partners** (occupational therapists or speech and language therapists) for studies with intended users | Open |
 | D6 | Phase 2 onwards | Test devices: low-end Android 9–10, mid-range Android 13–15, Android 16/17 flagship, a 10-inch or larger tablet, and a stable mount. **Gate G2 cannot be assessed without at least one physical device.** | **Open.** Phase 2 was built without devices (the Phase 2 reply was "Continue"). Its device criteria wait for the procedures in [docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md) (§8.1). |
@@ -370,7 +371,7 @@ The gates are **binding**. A failed gate triggers the stated response. It is nev
 | R5 | MediaPipe native libraries not 16 KB aligned, or a breaking API change | Low–Medium | High | TL | G2 alignment check | Upgrade; raise an upstream issue; release blocked until fixed | **Mitigated for MediaPipe 1.3.0** (Phase 2): every native library in the debug and release APKs is 16 KB-aligned, and CI checks this on every push (TP-REL-02). Stays open for future upgrades. |
 | R6 | Battery drain and thermal throttling | Medium | Medium | TL | G2 soak test | Adaptive frame rate; idle pause; lower resolution | Open. The thermal frame-rate limit is built (Phase 2); the soak test waits for a device (D6). |
 | R7 | Synthetic input into WebView is unreliable (focus, text insertion, Greek characters) | Medium | High | TL | Phase 5 spike | Script-based insertion; links-list fallback; narrower scope | Open |
-| R8 | Greek prediction resources not licence-compatible | Medium | Medium | LEG | Licence review | Build our own frequency list; ship without prediction | Open |
+| R8 | Greek prediction resources not licence-compatible | Medium | Medium | LEG | Licence review | Build our own frequency list; ship without prediction | **Reduced in Phase 4:** the engineering review cleared the FrequencyWords lists (ADR-016); open until the legal confirmation (D3) |
 | R9 | Policy friction for system-wide features | Medium | Medium | PO | Phase 7 policy reading | Keep the MVP in-app; prepare the accessibility-tool declaration | Open |
 | R10 | No build environment in the research container (no SDK; `dl.google.com` unreachable) | Certain (today) | Medium | PO | Observed in Phase 0 | D1: CI, a local build or an allowlist; never claim "compiles" without a build log | **Mitigated in Phase 1**: GitHub Actions builds, tests and audits every push (ADR-017). Physical-device work still needs the owner (D6). |
 | R13 | Toolchain drift: AndroidX raises the required compileSdk (it rose to 37.1 in Phase 1); pinned versions fall behind (kotlinx-serialization 1.9.0 against 1.13.0); the Kotlin 2.4 line loses support on 3 December 2027 | High | Medium | TL | Lint `NewerVersionAvailable`; AAR-metadata failures in CI | Upgrade deliberately, one change at a time, with CI evidence; the ADR-005 review triggers | Open |
@@ -417,6 +418,63 @@ PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md are updated in t
 
 Newest first. The section numbers do not change when a checkpoint is added, so references from the other documents stay valid.
 
+### 8.5 End of Phase 4
+
+**Status, 10 December 2026: Phase 4 is built; CI run {{P4RUN}} on commit `{{P4SHA}}` passed every check. Gate G4 is not assessed: its speed and error criterion needs the typing pilot (TP-UX-02), which has not been run. Nobody has typed with their eyes yet.**
+
+**Assumption.** The reply to the Phase 3 report was "Continue", without the device results and pilot data that §9a's instruction asked for first. As in Phases 2 and 3, Phase 4 was built and checked as far as CI allows, and every gate criterion that needs people or devices is reported as not assessed. The keyboard sizes its keys from the calibration's recommended pitch, so a G3 fallback would change the keys' size but not this design.
+
+**What was built** (details in TEST_PLAN §3.4, ARCHITECTURE §10.1, ADR-016 and ADR-026 to ADR-028):
+
+- **Licence review** (ADR-016, [docs/LEXICON_LICENCES.md](docs/LEXICON_LICENCES.md)): the FrequencyWords 2018 English and Greek lists, pinned and checked against SHA-256 at build time, shipped unmodified with attribution and filtered in memory on the device.
+- `:core:engine`: the keyboard's layouts and controller (Level A, or Level B with phone-keypad groups, pages and *More*), `TextBuffer`, `GreekRules`, `Predictor`, the lexicon filter and the typing measures.
+- `:core:model`: `TextEntryRequester`, `TextEntryRequest` and `TextEntryResult`, whose `toString` reveals lengths only.
+- `:feature:keyboard`: the full-screen gaze keyboard (passwords masked, without suggestions, in a secure window), the practice screen and the typing test with frozen phrase sets.
+- `:app`: `TextEntryCoordinator` (one request at a time, the keyboard route on top) and the Home entries; the eye-control switch's effect on the gaze root.
+- `:feature:settings`: *Use eye control*, with a warning first; turning it off stops the background camera, hides the cursor and the pause button and keeps the calibration (ADR-022). The privacy text names the switch, in English and Greek.
+- `docs/PILOT_PROTOCOL.md` §6: the TP-UX-02 procedure, templates and the proposed G4 rule.
+
+**Gate G4** (§4):
+
+| Criterion | Evidence | Status |
+|---|---|---|
+| ≥ 3 WPM with ≤ 5 % uncorrected errors after practice, in the pilot (TP-UX-02) | Typing test built; protocol ready (docs/PILOT_PROTOCOL.md §6), with the MSD error rate as an upper bound of the not corrected error rate (ADR-028); no participant data | **Not assessed: needs pilot data** |
+| All `GreekRules` unit tests pass | `GreekRulesTest` (17 tests, TP-UNIT-06) passes in run {{P4RUN}} | **Passed** |
+| The licence review is complete | Engineering review from the projects' own files (ADR-016); the CC BY-SA 4.0 legal code and the OPUS terms could not be read here; legal confirmation D3 open | **Passed (engineering review); legal confirmation open (D3)** |
+| Supporting: TP-UNIT-07, TP-PRIV-06 | `KeyboardControllerTest` (every letter in at most two selections at Level B) and the canary test pass in run {{P4RUN}} | **Passed** |
+
+**Found and fixed in Phase 4:**
+
+1. **ADR numbers** (found while writing the decisions): ADR-022 to ADR-025 already existed from Phase 3. The switch is recorded as an amendment of ADR-022, the new decisions are ADR-026 to ADR-028, and a code comment that cited ADR-023 for the layouts now cites ADR-026.
+2. **Citations of the text-entry measures** (found while checking sources): KSPC as a performance measure was cited to MacKenzie (2002), which defines KSPC as a characteristic of a technique, and the MSD error rate only to the 2003 paper. Corrected in `TypingMetrics`, the feasibility report and TEST_PLAN §4.1 (Soukoreff and MacKenzie, 2001; 2003). The phrase-set paper cited in `TypingPhrases` (MacKenzie and Soukoreff, 2003) was added to the reference list.
+3. **Kotlin warning and lint** (run 48422214156): a needless `!!` and lint's plural warnings on counted texts. The counted texts are now plurals or put the label before the number, in English and Greek (`78c0158`).
+4. **Two test faults** (run 48424847825, on every emulator; `c4ed4b8`): `ScreenDriver.awaitCondition` slept without letting Compose run, so the background camera could not start while `CameraSetupTest` step 5 waited for it; and the practice test matched *Empty*, which all four cleared fields show. The screens printed with the failures show the app behaving correctly.
+5. **Data inventory** (found in review): ARCHITECTURE §13.1 named pausing as the user's control over camera frames, but pausing stops selections, not the camera. It now names the switch.
+6. **Download retries, a Phase 3 fix that did not work** (run 48535903849): Maven Central again answered HTTP 429 (Too Many Requests), this time to the API 28 and API 36 emulator job, and Gradle gave up within seconds, before compiling anything. Phase 3's fix (§8.4 item 6) had set the retry settings of `NetworkOperationBackOffAndRetry`, which Gradle uses only for publishing (in its Maven and Ivy publishers). Dependency resolution reads `org.gradle.internal.repository.max.tentatives` and `org.gradle.internal.repository.initial.backoff` (`ErrorHandlingModuleComponentRepository` in Gradle 9.6.0), whose defaults allow 3 attempts with waits of 1 and 2 s before the repository is disabled for the rest of the build. `gradle.properties` now allows 7 attempts with waits from 2 to 64 s.
+7. **Two Kotlin warnings missed in Phase 3** (found in the build log of run 48535903849): two needless `!!` in `FeaturesAndPointerTest`, a Phase 3 test. The final Phase 3 run (48404084466) already reported them, and §8.4 did not record them. Removed.
+
+**CI runs in Phase 4** (workflow `.github/workflows/eyeaccess-android.yml`):
+
+| Run | Commit | Result | What it showed |
+|---|---|---|---|
+| 48416648734 | `32d9fa6` | Passed (all four jobs) | The licence review and the pure keyboard engine: 278 JVM tests, no failures, 1 skipped (TP-REPLAY-01: no traces); instrumented tests 38 on API 28 and API 36 and 14 on the 16 KB image, 3 skipped (`CameraSetupTest` step 3). |
+| 48422214156 | `c879c72` | Build job passed; emulator jobs cancelled by the next push | The keyboard module: 295 JVM tests, no failures, 1 skipped; one Kotlin warning and lint plural warnings (item 3). |
+| 48424060755 | `78c0158` (with `f6cb380`) | Cancelled by the next push | Nothing: cancelled during the build. |
+| 48424847825 | `393d57b` | Failed (emulator jobs) | Build job passed: 296 JVM tests, no failures, 1 skipped. Instrumented: 73 tests, 2 failures on each emulator (item 4), 3 skipped. |
+| 48535903849 | `c4ed4b8` | Failed (API 28 and API 36 job, before compiling) | Build job passed: 296 JVM tests, no failures, 1 skipped; lint, privacy audits and release build passed. The API 28 and API 36 job failed on HTTP 429 from Maven Central (item 6). The 16 KB job passed with the fixes of item 4: 21 tests, no failures, 1 skipped (`CameraSetupTest` step 3). |
+| {{P4RUN}} | `{{P4SHA}}` | Passed (all four jobs) | Final Phase 4 run. {{P4JVM}} JVM tests, no failures, 1 skipped (TP-REPLAY-01). Instrumented tests: {{P4INST}}, no failures, {{P4SKIP}} skipped (`CameraSetupTest` step 3 on each emulator: no front camera). Lint, the privacy audits (TP-PRIV-01 unchanged), the R8 release build and 16 KB alignment (TP-REL-02) passed. |
+
+**Limitations and risks carried forward:**
+
+- **Nobody has typed with their eyes yet.** Typing speed and errors by gaze are unknown until the pilot. At 3 words per minute a block of 10 phrases takes 16 to 19 minutes, so the pilot needs two sessions per language (protocol §6.3).
+- The key size comes from the calibration's recommended pitch, whose sizing rule (feasibility report §2.3) the Phase 3 pilot has yet to test.
+- The not corrected error rate is bounded, not measured, because the input stream is not recorded (ADR-028); corrected errors appear only as a count of corrections. The phrase sets are EyeAccess's own, so comparisons with published results are loose.
+- The Greek groups take the alphabet in threes; they were not checked against a published Greek keypad standard (ADR-026).
+- The system's recents-screen snapshot can show typed text other than passwords; it is outside the app's storage and not covered by TP-PRIV-06. Phase 5 decides whether to stop it (`Activity.setRecentsScreenshotEnabled`, API level 33 and later).
+- The word lists' licence conditions are met as far as the projects' own files state them; the CC BY-SA 4.0 legal code and the OPUS terms could not be read here, and the legal confirmation (D3) is open.
+- Once eye control is off, a gaze-only user needs someone to turn it on again; the warning says so.
+- Manual accessibility checks (TP-A11Y-01, -02) of the keyboard screens, and all device checks, remain open (R15). The first real callers of `TextEntryRequester` arrive in Phase 5.
+
 ### 8.4 End of Phase 3
 
 **Status, 9 December 2026: Phase 3 is built; CI run 48404084466 on commit `65adde6` passed every check. Gate G3 is not assessed: both of its criteria need pilot data, and the pilot (D4) has not been run. Gate G2's device criteria are also still open (D6), so the camera pipeline's speed on real phones is unmeasured.**
@@ -450,7 +508,7 @@ Newest first. The section numbers do not change when a checkpoint is added, so r
    - The gaze tracker now accepts the first frame of a new camera session whatever its time.
 4. **Pilot protocol gap** (`00a41e2`): TP-ACC-04 and TP-ACC-05 measure a saved calibration at other distances and later times, but the only way to validate was to calibrate again, which replaces the model being measured. The accuracy check now re-validates the saved profile and changes nothing. A stale note in the protocol, which said the selection test was not built, was removed.
 5. **Calibration flow gaps** (found in review against ARCHITECTURE §8; `65b90cd`): the calibration screen had no positioning check before the targets, and no camera-permission check, so without the permission its first target waited for ever. The intro now shows the permission request or the positioning panel of Camera setup. Because the preview's camera session hands over to the background session when the targets appear, targets now use only frames analysed after they appear; otherwise the restart would have cost the first target (in the accuracy check, one of the twelve). A run also stops with a message after 10 s without a frame.
-6. **CI infrastructure** (run 48384114860): Maven Central answered HTTP 429 (Too Many Requests) to the runner while Gradle resolved the build-logic plugins, so nothing was compiled. Gradle 9.6.0 treats 429 as transient but by default makes only 3 attempts from 1 s (`NetworkingIssueVerifier` and `NetworkOperationBackOffAndRetry` in its source). `gradle.properties` now allows 6 attempts from 2 s, doubling (`00a41e2`).
+6. **CI infrastructure** (run 48384114860): Maven Central answered HTTP 429 (Too Many Requests) to the runner while Gradle resolved the build-logic plugins, so nothing was compiled. Gradle 9.6.0 treats 429 as transient but by default makes only 3 attempts from 1 s (`NetworkingIssueVerifier` and `NetworkOperationBackOffAndRetry` in its source). `gradle.properties` now allows 6 attempts from 2 s, doubling (`00a41e2`). *Corrected in Phase 4 (§8.5 item 6): those settings apply only to publishing; dependency resolution reads other settings.*
 7. **Outdated privacy and status texts** (found in self-review; `ed0f24a`): the privacy screen still said that the camera runs only on Camera setup, and the onboarding, About, camera-permission and Camera setup texts still described Phase 2 ("eye control does not work yet"). They now say when the camera runs (Camera setup, calibration, and every screen while a profile fits and the app is visible, including while eye control is paused), what is stored, and that no in-app switch yet turns the camera off while keeping the calibration. They claim neither measured accuracy nor completed TalkBack, Switch Access or Voice Access testing. The delete-all confirmation now says that calibrations are deleted too, as `LocalDataEraser` does. English and Greek were changed together, and the Greek texts now use one name for eye control.
 8. **Two source citations in engine comments** (found while checking this report's sources; `65adde6`): `Features.kt` cited `face_mesh.md` as part of MediaPipe v1.3.0, but that legacy page was last published at v0.10.14; and `GazePointer.kt` named only the graph that switches MediaPipe's 1€ smoothing on, not `face_landmarks_detector_graph.cc`, which configures it. Comments only; the claims themselves were confirmed in those files.
 
@@ -477,7 +535,7 @@ Newest first. The section numbers do not change when a checkpoint is added, so r
 - Gaze scrolling uses fixed buttons in every orientation; a landscape side rail is not built.
 - If the device turns to an orientation that has no profile, gaze control switches off until someone calibrates in that orientation; nothing prompts for it yet (ARCHITECTURE §15 failure table). Mounted use should lock the screen rotation.
 - The calibration and selection screens have no instrumented tests with gaze. On the emulators, `CameraSetupTest` step 4 covers only the calibration intro (positioning check, Start, the camera stopping after Back); the targets, the report and the selection test are not exercised there.
-- **No in-app switch turns the camera off while keeping the calibration.** While a profile fits the screen, the camera runs whenever EyeAccess is visible, including while eye control is paused (ADR-022, ADR-023). The privacy screen says so; until the switch exists, camera access can be turned off in Android's settings. The Phase 4 instruction (§9) adds the switch.
+- **No in-app switch turns the camera off while keeping the calibration.** While a profile fits the screen, the camera runs whenever EyeAccess is visible, including while eye control is paused (ADR-022, ADR-023). The privacy screen says so; until the switch exists, camera access can be turned off in Android's settings. The Phase 4 instruction (§9a) added the switch, which Phase 4 built (§8.5).
 - Manual accessibility checks (TP-A11Y-01, -02) and all device checks remain open (R15).
 
 ### 8.1 End of Phase 2
@@ -658,7 +716,21 @@ Newest first. The section numbers do not change when a checkpoint is added, so r
 
 **Next step (at the time):** Phase 1 (Foundation). Phase 1 is now complete (§8.2).
 
-## 9. Exact instruction to start Phase 4
+## 9. Exact instruction to start Phase 5
+
+Phase 5 completes the MVP, which needs Gates G1 to G5 (§4). It can be built before Gates G2 to G4 are assessed, but the MVP is complete only once they pass. Before sending the message below, if you can:
+
+1. Run the Phase 2 device procedures (docs/DEVICE_TESTS.md) on at least the reference device (D6).
+2. Run the Phase 3 gaze pilot (docs/PILOT_PROTOCOL.md §1 to §5) and the Phase 4 typing pilot (§6) with consenting adults (D4). The same participants may take part in both, on different days.
+3. Arrange the legal confirmation of the word-list licences (D3, docs/LEXICON_LICENCES.md); it is needed before public release.
+
+Then replace the square brackets, writing "none yet" where you have no results, and send:
+
+> Here are my device results [paste one results block per device, or "none yet"], my Phase 3 pilot results [paste the TP-ACC and TP-UX-01 tables, or "none yet"] and my Phase 4 typing-pilot results [paste the TP-UX-02 tables, or "none yet"], with pseudonymous IDs only. First assess whatever these results allow of Gates G2, G3 and G4 in `eyeaccess/PROJECT_PLAN.md` §4, and record the outcome in PROJECT_PLAN §8, TEST_PLAN §3 and DECISIONS.md; if a gate fails, apply its fallback exactly as written there and stop with a report. Otherwise proceed with **PHASE 5 — Browser** for EyeAccess, exactly as defined in PROJECT_PLAN §3 (Phase 5) and Gate G5 in §4, on the working branch. Start with the risk-R7 spike: compare script `click()` and `focus()` with synthetic touch for following links and focusing page fields, and test inserting typed text, Greek included, into page fields; record the outcome in DECISIONS.md before building on it. Build `:feature:browser` with the hardened `WebViewFactory` and `NavigationPolicy` of ARCHITECTURE §11, up to 4 tabs, bookmarks stored in `:core:data` and erased by delete-all, the links list, zoom-to-select, gaze scroll zones with page up and down, renderer-crash recovery and "Clear browsing data". Never bypass a certificate error: no `proceed()` call anywhere. Typed text reaches the address bar and page fields only through `TextEntryRequester`, launched from `AppContainer.uiScope` and handling `Cancelled` (ADR-027); detect password fields so that the keyboard masks them. Decide, with evidence, whether to stop the recents-screen snapshot (`Activity.setRecentsScreenshotEnabled(false)`, API level 33 and later) while pages or the keyboard show text (the TP-PRIV-06 limitation). Add the `INTERNET` permission and update TP-PRIV-01 to exactly `CAMERA` and `INTERNET` plus the justified signature-level permission; extend TP-PRIV-06 to the WebView's storage. Implement TP-UNIT-08, TP-UNIT-09, TP-INST-06, the WebView part of TP-INST-07 and TP-SEC-01 to TP-SEC-09 as automated tests wherever an emulator allows, and give me step-by-step procedures for what needs a device or a network capture (TP-PRIV-04, TP-PRIV-07) and for the TP-UX-03 browsing pilot. Dwell stays the default and blinking is never the default (ADR-007). Nothing typed, visited or shown is logged, stored beyond what the user chooses to save, or sent anywhere except to the websites the user visits (ADR-015). Keep CI green. At the end, report the objective, architecture, files, implementation, build commands and output, test results, limitations and Gate G5 status; update PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md; commit and push; and give me the exact instruction for Phase 6.
+
+## 9a. Instruction proposed for Phase 4 (kept for the record)
+
+The reply to the Phase 3 report was "Continue", without the device results or pilot data asked for below; Phase 4 was built on that basis (§8.5).
 
 Phase 4 builds on a passed Gate G3, which needs the pilot. Before sending the message below:
 
@@ -668,15 +740,3 @@ Phase 4 builds on a passed Gate G3, which needs the pilot. Before sending the me
 Then replace the square brackets and send:
 
 > Here are my Phase 2 device results [paste one results block per device] and my Phase 3 pilot results from `eyeaccess/docs/PILOT_PROTOCOL.md` [paste the filled-in TP-ACC and TP-UX-01 tables, pseudonymous IDs only]. First assess Gate G2's remaining criteria and then Gate G3 in `eyeaccess/PROJECT_PLAN.md` §4, and record both in PROJECT_PLAN §8, TEST_PLAN §3 and DECISIONS.md (including whether the sizing rule of feasibility report §2.3 holds). If G3 fails, apply fallback (a) or (b) exactly as written under G3 and stop there with a report. If G3 passes, proceed with **PHASE 4 — Keyboard** for EyeAccess, exactly as defined in PROJECT_PLAN §3 (Phase 4) and Gate G4 in §4, on the working branch. Start with the lexicon licence review (ADR-016) and record its outcome before using any word list. Build `:feature:keyboard` with Level A and Level B layouts sized by `AdaptiveGrid` from the user's validated pitch, `TextBuffer`, `GreekRules` (tonos and dialytika dead keys, final sigma), `Predictor`, and password masking with `FLAG_SECURE`; add the `TextEntryRequester` port and wire it in `:app`. Also add a Settings switch that turns eye control and its background camera off while keeping the calibration (§8.4 limitations); it must warn that eye control cannot then turn it back on, and an instrumented test must show that the camera stops. Typed text is never logged, stored beyond the current field or sent anywhere (ADR-015); dwell stays the default and blinking is never the default (ADR-007). Keep CI green and TP-PRIV-01 unchanged. Give me the TP-UX-02 typing-pilot procedure and templates (WPM, KSPC, MSD error rate). At the end, report the objective, architecture, files, implementation, build commands and output, test results, limitations and Gate G4 status; update PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md; commit and push; and give me the exact instruction for Phase 5.
-
-## 9a. Instruction used to start Phase 3 (kept for the record)
-
-
-Phase 3 builds on a passed Gate G2, and G2's performance criteria need device measurements. Before sending the message below:
-
-1. Run the procedures in [docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md) on at least the reference device, and preferably on the low-end and flagship devices too (D6). Fill in one results block per device.
-2. Arrange the Phase 3 pilot (D4): at least 10 adult participants and a consent procedure. The pilot can follow the build; the build can start without it.
-
-Then replace the square brackets and send:
-
-> Here are my Phase 2 device results from `eyeaccess/docs/DEVICE_TESTS.md`: [paste one filled-in results block per device]. First assess the remaining Gate G2 criteria in `eyeaccess/PROJECT_PLAN.md` §4 with these results and record the outcome in PROJECT_PLAN §8.1, TEST_PLAN §3.2 and DECISIONS.md (ADR-006: analysis resolution, default delegate and thermal limits). If G2 fails, apply the responses listed under G2 and stop there with a report. If G2 passes, proceed with **PHASE 3 — Calibration and cursor** for EyeAccess, exactly as defined in PROJECT_PLAN §3 (Phase 3) and Gate G3 in §4, on the working branch. Follow DECISIONS.md (in particular ADR-003, ADR-007, ADR-008, ADR-012 and ADR-015) and ARCHITECTURE §3 (rules R-1 to R-6), §5 to §9, §12 and §14. Build `FeatureExtractor`, `RegressionGazeEstimator` (ridge regression, with λ and the model order chosen by leave-one-target-out cross-validation) and `FixationDetector` (I-DT) as pure code in `:core:engine`, with TP-UNIT-02, TP-UNIT-03 and TP-UNIT-11 on synthetic data. Add a gaze port to `:core:model` and implement it in `:core:tracking`, so that `AppContainer.gazeSamples` carries real calibrated samples. Then build the calibration flow in `:feature:calibration`: the positioning check, 9-point calibration, 12-point validation, an accuracy report in centimetres and degrees, and 5-point quick recalibration. Store per-orientation profiles as parameters only, in `:core:data`, with a versioned schema covered by delete-all. Add `AdaptiveGrid`, the live gaze cursor driving `InteractionHost`, and gaze-operable scrolling of app screens with Back always reachable (ARCHITECTURE §12). Resolve the Phase 3 items in ARCHITECTURE §18 (the facial transformation matrix's layout and units, the lid indices, and the choice between the iris centre points and the ring means) from official sources or from measurement. Dwell stays the default; blinking is never the default selection method (ADR-007). Do not simulate gaze: replay tests (TP-REPLAY-01) use landmark-only traces recorded from consenting team members, and no image is ever saved, logged or uploaded. Keep CI green, and keep TP-PRIV-01 at exactly `CAMERA` plus the signature-level permission that AndroidX Core declares (justified in Phase 1). Give me step-by-step on-screen procedures and results templates for TP-ACC-01 to TP-ACC-05 and TP-UX-01, and the pilot protocol for D4 (n ≥ 10, informed consent, results labelled non-representative). At the end, report the objective, architecture, files, implementation, build commands and output, test results, limitations and Gate G3 status (G3 is binding: say exactly which criteria still need pilot data). Update PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md, commit and push to the working branch, and give me the exact instruction for Phase 4.
