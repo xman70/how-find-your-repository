@@ -59,12 +59,23 @@ class TestServerProbeTest {
         val certificate = HeldCertificate.Builder().addSubjectAlternativeName("localhost").build()
         val server = httpsServer(certificate)
         val ended = host.loadUrl(server.url("/").toString())
+        // Does WebView report the refused main frame as an error, or finish it, after cancel()?
+        // The browser's certificate notice must not depend on a callback that never comes.
+        val followedUp = waitUntil(FOLLOW_UP_MILLIS) {
+            host.client.mainFrameErrors.isNotEmpty() || host.client.finishedUrls.isNotEmpty()
+        }
         logResult(
             "TLS probe self-signed: ended=$ended sslErrors=${host.client.sslErrors} " +
-                "mainFrameErrors=${host.client.mainFrameErrors} requests=${server.requestCount}",
+                "mainFrameErrors=${host.client.mainFrameErrors} finished=${host.client.finishedUrls.size} " +
+                "followedUpWithin${FOLLOW_UP_MILLIS}ms=$followedUp requests=${server.requestCount}",
         )
         assertTrue("WebView reported no certificate error", host.client.sslErrors.isNotEmpty())
         assertEquals("A request reached the server", 0, server.requestCount)
+    }
+
+    private companion object {
+        /** How long to watch for a main-frame error or a finished load after a refused certificate. */
+        const val FOLLOW_UP_MILLIS = 3_000L
     }
 
     private fun httpsServer(certificate: HeldCertificate): MockWebServer {

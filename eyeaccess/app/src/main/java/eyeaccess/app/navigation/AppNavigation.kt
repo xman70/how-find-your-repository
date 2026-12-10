@@ -1,6 +1,7 @@
 package eyeaccess.app.navigation
 
 import eyeaccess.feature.calibration.SelectionTestScreen
+import eyeaccess.feature.browser.ui.BrowserScreen
 import androidx.compose.runtime.LaunchedEffect
 import eyeaccess.core.model.TextEntryResult
 import eyeaccess.feature.keyboard.KeyboardPracticeScreen
@@ -127,6 +128,7 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                         onOpenSelectionTest = { backStack.add(SelectionTestRoute) },
                         onOpenKeyboardPractice = { backStack.add(KeyboardPracticeRoute) },
                         onOpenTypingTest = { backStack.add(TypingTestRoute) },
+                        onOpenBrowser = { backStack.add(BrowserRoute) },
                         onOpenSettings = { backStack.add(SettingsRoute) },
                         onOpenPrivacy = { backStack.add(PrivacyRoute) },
                         onOpenAbout = { backStack.add(AboutRoute) },
@@ -220,6 +222,19 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                         screen = screen,
                         pitchCm = activeProfile?.validation?.recommendedPitchCm,
                         onBack = { backStack.pop() },
+                    )
+                }
+
+                // Typed text reaches the browser through the TextEntryRequester port, requested in
+                // the app's UI scope: the keyboard covers the browser (ADR-027).
+                BrowserRoute -> NavEntry(key) {
+                    BrowserScreen(
+                        session = container.browserSession,
+                        bookmarks = container.bookmarkRepository,
+                        textEntry = container.textEntryRequester,
+                        requestScope = container.uiScope,
+                        safeBrowsing = currentSettings.safeBrowsingEnabled,
+                        onClose = { backStack.pop() },
                     )
                 }
 

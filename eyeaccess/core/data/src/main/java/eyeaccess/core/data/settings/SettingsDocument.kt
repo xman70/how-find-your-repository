@@ -23,6 +23,8 @@ internal data class SettingsDocument(
     val settingsWereReset: Boolean = false,
     // Phase 4. A document without it (written by Phase 1 to 3) keeps eye control on, as before.
     val eyeControlEnabled: Boolean = true,
+    // Phase 5. A document without it keeps Safe Browsing off, the default (ADR-032).
+    val safeBrowsingEnabled: Boolean = false,
 ) {
     fun toModel(): AppSettings = AppSettings(
         onboardingCompleted = onboardingCompleted,
@@ -32,6 +34,7 @@ internal data class SettingsDocument(
         reducedMotion = reducedMotion,
         settingsWereReset = settingsWereReset,
         eyeControlEnabled = eyeControlEnabled,
+        safeBrowsingEnabled = safeBrowsingEnabled,
     ).normalized()
 
     companion object {
@@ -52,6 +55,7 @@ internal data class SettingsDocument(
                 reducedMotion = normalized.reducedMotion,
                 settingsWereReset = normalized.settingsWereReset,
                 eyeControlEnabled = normalized.eyeControlEnabled,
+                safeBrowsingEnabled = normalized.safeBrowsingEnabled,
             )
         }
     }

@@ -40,6 +40,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 | 026 | Keyboard layouts: generated alphabetical pages; phone-keypad letter groups at Level B | Accepted (Phase 4; review with TP-UX-02) |
 | 027 | Text entry: one request at a time through `TextEntryRequester`, served by a full-screen keyboard route | Accepted (Phase 4) |
 | 028 | Typing-test measures from counts and times only, shown on screen; the MSD error rate bounds the not corrected error rate | Accepted (Phase 4; awaits TP-UX-02) |
+| 029 | Page actions (risk R7): a measured finger tap for links and controls, script focus for fields; covered elements are not listed | Accepted (Phase 5; text insertion pending the next CI run) |
 
 ---
 
@@ -625,3 +626,26 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 - **Alternatives.** Logging the input stream or transcription sequences for later analysis (contrary to ADR-015); a published English phrase set (better comparability with other studies, but no matching Greek set in this project, and its words were not checked against the word lists).
 - **Consequences.** Results compare well within EyeAccess studies and only loosely with published ones. The error criterion is stricter than the gate's wording. Results typed by touch on a phone without calibration are not study results, which the screen states.
 - **Review trigger.** An ethics-approved study protocol that allows recording input streams with consent, or TP-UX-02 results near the gate thresholds.
+
+## ADR-029: Page actions (risk R7): a measured finger tap for links and controls, script focus for fields; covered elements are not listed
+
+- **Status.** Accepted in Phase 5 for activation and focus. The text-insertion part is pending: the spike's insertion test did not run to the end in CI run 48612020473 (a test-harness race, fixed), so the method below is provisional until the next run.
+- **Context.** Risk R7: a gaze browser must follow links, press buttons and fill fields in pages it does not control, without a JavaScript bridge (ARCHITECTURE §11). The R7 spike (`R7SpikeTest`, `:feature:browser` instrumented tests) compared a script's `click()`/`focus()` with a synthetic finger tap sent to the WebView at the element's centre, on a test page with an ordinary link, a `target="_blank"` link, a button, a button under a transparent overlay, text fields and a far link reached by scrolling, at page scale 1 and 2.
+- **Evidence (CI run 48612020473, emulators; API 28 with WebView 69.0.3497.100 and API 36 with WebView 133.0.6943.137; results identical on both unless noted).**
+  - Ordinary link: followed by script click (`hasGesture` false) and by tap (`hasGesture` true).
+  - `target="_blank"` link (multiple windows are off): **not followed by script click**; followed by tap, in the same view.
+  - Button: script click delivers only an untrusted `click` (`isTrusted` false); a tap delivers trusted `pointerdown`, `touchstart`, `mousedown` and `click`.
+  - Button under an overlay: script click reaches the hidden button; a tap reaches the overlay, as a finger would (tap measured on API 28 only; API 36 hit the harness race).
+  - Field focus: script `focus()` focuses the field without focusing the WebView, and the input method stays inactive (`immActive` false). A tap focuses the WebView and activates the input method (`immActive` true, `acceptingText` true); the emulators showed no system keyboard, but a phone may, over the gaze keyboard.
+  - After scrolling, and at page scale 2, taps at the centres computed by the element script landed where expected.
+  - Form submission from a script works (`requestSubmit` on API 36; a hidden submit button on API 28, which lacks `requestSubmit`).
+  - TLS probe: a certificate from the test authority was trusted (the test APK's network security configuration was honoured), a self-signed one was refused with `SSL_UNTRUSTED`, and **no main-frame `onReceivedError` had arrived when the probe stopped watching**.
+- **Decision.**
+  - **Links, buttons, checkboxes, radio buttons and other controls:** a finger tap (`ACTION_DOWN`, 60 ms, `ACTION_UP`, touchscreen source) at the centre of the element's visible rectangle, measured just before the tap by the element's token from the last listing (`ActionScripts.tapTarget`); the element is first scrolled to the middle without animation if it is not wholly in view. Nothing is listed again in between, so a tap cannot land on a different element. If the centre is now covered, nothing is tapped and the user is told the page changed.
+  - **Elements whose centre is covered are not listed** by the element script, since a tap would not reach them either; the uncovered button on the same test page must still be listed (`coveredButton` test).
+  - **Text fields:** script `focus()`, never a tap, so the system keyboard is not woken; then the field's text (never a password's) is read for editing, the gaze keyboard is shown, and the text is put in with the browser's own `insertText` editing command, falling back to the element type's value setter with `input` and `change` events (provisional; to be confirmed by the insertion results of the next run).
+  - **Lists (`<select>`):** the options are read by script and chosen in EyeAccess's own list; the choice is set by script with `input` and `change` events (a native picker cannot be operated by gaze).
+  - **Certificate errors:** the notice is shown from `onReceivedSslError` itself when the refused address is on the site the main frame is loading; a later `ERROR_FAILED_SSL_HANDSHAKE` maps to the same notice. The probe now watches 3 s longer to record whether such an error ever follows.
+- **Alternatives.** Script `click()` for everything (fails `target="_blank"` links and pages that need trusted or pointer events, and reaches covered elements a user cannot see); a tap on fields too (wakes the system keyboard); listing covered elements and falling back to script click (surprising actions on hidden elements); direct dwell on page elements (elements are usually too small for front-camera gaze, ARCHITECTURE §9).
+- **Consequences.** Pages see trusted input as from a finger, so they behave as for touch users; pop-up blockers treat a tap as a user gesture, and the browser still opens new-window links in the same tab. A covered element is unreachable until whatever covers it is closed, as for a touch user. Custom controls whose real input is hidden (opacity 0) are not listed. Whether a phone shows its own keyboard after a tap on a non-field element is checked in TP-UX-03.
+- **Review trigger.** The next run's insertion results; any TP-UX-03 task that fails because of activation or text entry; a WebView release that changes gesture or popup handling.

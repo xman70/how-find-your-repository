@@ -29,6 +29,7 @@ fun HomeScreen(
     onOpenSelectionTest: () -> Unit,
     onOpenKeyboardPractice: () -> Unit,
     onOpenTypingTest: () -> Unit,
+    onOpenBrowser: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onOpenAbout: () -> Unit,
@@ -68,6 +69,9 @@ fun HomeScreen(
         }
         DwellButton(onClick = onOpenTypingTest, gazeId = "home.typingTest", modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.home_typing_test))
+        }
+        DwellButton(onClick = onOpenBrowser, gazeId = "home.browser", modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.home_browser))
         }
         DwellButton(onClick = onOpenSettings, gazeId = "home.settings", modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.home_settings))

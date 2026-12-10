@@ -34,6 +34,7 @@
     <string name="home_selection_test">Δοκιμή επιλογής (πιλοτική)</string>
     <string name="home_keyboard_practice">Δοκιμή του πληκτρολογίου</string>
     <string name="home_typing_test">Δοκιμή πληκτρολόγησης (πιλοτική)</string>
+    <string name="home_browser">Περιηγητής ιστού (πειραματικός)</string>
     <string name="about_word_lists_title">Λίστες λέξεων</string>
     <string name="about_word_lists_body">Οι προτάσεις λέξεων προέρχονται από τις λίστες συχνότητας λέξεων του 2018 του FrequencyWords του Hermit Dave (github.com/hermitdave/FrequencyWords), που φτιάχτηκαν από υπότιτλους του OpenSubtitles.org (www.opensubtitles.org) στη συλλογή OPUS OpenSubtitles2018 (Lison και Tiedemann, 2016). Οι λίστες διατίθενται με την άδεια Creative Commons Αναφορά Δημιουργού - Παρόμοια Διανομή 4.0 Διεθνές (creativecommons.org/licenses/by-sa/4.0) και περιλαμβάνονται αμετάβλητες, χωρίς καμία εγγύηση· η εφαρμογή επιλέγει μόνο ποιες από τις λέξεις τους θα προτείνει.</string>
 </resources>

@@ -18,7 +18,7 @@ internal object SecureWebSettings {
     // Web pages need JavaScript. Pages can never reach app code: there is no JavaScript bridge
     // (addJavascriptInterface is banned by the source audit, TEST_PLAN TP-PRIV-05 and TP-SEC-03).
     @SuppressLint("SetJavaScriptEnabled")
-    fun apply(webView: WebView) {
+    fun apply(webView: WebView, safeBrowsing: Boolean) {
         val settings = webView.settings
         settings.javaScriptEnabled = true
         // Many sites keep their state in localStorage. It is cleared by "Clear browsing data"
@@ -48,8 +48,9 @@ internal object SecureWebSettings {
         settings.useWideViewPort = true
         settings.loadWithOverviewMode = true
 
-        // Safe Browsing (TP-SEC-07). On by default where the device supports it.
-        settings.safeBrowsingEnabled = true
+        // Safe Browsing (TP-SEC-07) only when the user turned it on in Settings: it checks pages
+        // with a Google service, so it is opt-in (ADR-032). WebView's own default is on.
+        settings.safeBrowsingEnabled = safeBrowsing
 
         // Admins can make WebView open an authentication app for some addresses. That would leave
         // a gaze user in another app, so it is turned off (WebSettingsCompat reference).

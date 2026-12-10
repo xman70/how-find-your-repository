@@ -21,6 +21,10 @@ data class AppSettings(
     val reducedMotion: Boolean = false,
     val settingsWereReset: Boolean = false,
     val eyeControlEnabled: Boolean = true,
+    // Phase 5. Off by default: with it on, Android System WebView checks the pages the user opens
+    // with Google Safe Browsing, a Google service, and the brief keeps optional cloud services off
+    // until the user turns them on (ADR-032).
+    val safeBrowsingEnabled: Boolean = false,
 ) {
     /** Returns a copy with every value inside its allowed range. */
     fun normalized(): AppSettings = copy(dwellTimeMillis = DwellTimeLimits.clamp(dwellTimeMillis))

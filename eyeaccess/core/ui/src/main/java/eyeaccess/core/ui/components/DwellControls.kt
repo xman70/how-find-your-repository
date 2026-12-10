@@ -46,6 +46,7 @@ enum class DwellButtonStyle { Primary, Secondary }
 
 private val ProgressStrokeWidth = 5.dp
 private val OutlineWidth = 2.dp
+private val DefaultContentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
 
 /**
  * A button that can be selected by touch, by accessibility services and, once a gaze source
@@ -53,6 +54,8 @@ private val OutlineWidth = 2.dp
  * Access and Voice Access work with it without extra code.
  *
  * @param gazeId unique among the gaze targets on screen.
+ * @param contentPadding the space around the label; toolbars with several buttons in a row
+ *   pass a smaller one, so the labels fit (the browser, Phase 5).
  */
 @Composable
 fun DwellButton(
@@ -61,13 +64,14 @@ fun DwellButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     style: DwellButtonStyle = DwellButtonStyle.Primary,
+    contentPadding: PaddingValues = DefaultContentPadding,
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.medium
     val host = LocalInteractionHost.current
     val id = remember(gazeId) { TargetId(gazeId) }
-    val padding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+    val padding = contentPadding
     val buttonModifier = modifier
         .gazeTargetIfHosted(host, id, enabled, onClick)
         .heightIn(min = targetHeight())

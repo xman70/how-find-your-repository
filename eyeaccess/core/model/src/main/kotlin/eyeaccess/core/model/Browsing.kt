@@ -27,6 +27,17 @@ data class Bookmark(val url: String, val title: String) {
 
         /** At most this many bookmarks are kept; adding one more is refused, never silently dropped. */
         const val MAX_BOOKMARKS: Int = 100
+
+        /**
+         * A bookmark for the page at [url], titled [title] (the address when the title is blank,
+         * either shortened to [MAX_TITLE_LENGTH]); null when [url] is not an https address of an
+         * accepted length.
+         */
+        fun createOrNull(url: String, title: String): Bookmark? {
+            if (url.length !in 9..MAX_URL_LENGTH || !url.regionMatches(0, "https://", 0, 8, ignoreCase = true)) return null
+            val shown = title.trim().ifEmpty { url }
+            return Bookmark(url, shown.take(MAX_TITLE_LENGTH))
+        }
     }
 }
 

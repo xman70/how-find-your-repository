@@ -10,6 +10,7 @@ import eyeaccess.core.engine.browser.PageElement
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -114,20 +115,23 @@ class R7SpikeTest {
         reportFocus("focus touch", "plain")
     }
 
+    /**
+     * A button under a transparent overlay. Run 48612020473 showed that a script `click()`
+     * reaches it while a tap reaches the overlay, as a finger would; the element script now
+     * leaves such elements out (ADR-029), and this checks that it does.
+     */
     @Test
     fun coveredButton() {
-        val covered = find("Covered")
+        val elements = host.collectElements().elements
         val hit = host.evaluateObject(
-            "(function(){var el=${elementRef(covered)}; var r=el.getBoundingClientRect();" +
+            "(function(){var el=document.getElementById('covered'); var r=el.getBoundingClientRect();" +
                 "var top=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2);" +
                 "return {hit: top ? top.id : null};})()",
         )
-        log("covered", "elementAtCentre=${hit.optString("hit")}")
-        click(covered)
-        reportEvents("covered script", "covered", "overlay")
-        host.loadTestPage(PAGE)
-        host.tap(find("Covered"))
-        reportEvents("covered touch", "covered", "overlay")
+        val listed = elements.any { it.name == "Covered" }
+        log("covered", "elementAtCentre=${hit.optString("hit")} listed=$listed elements=${elements.size}")
+        assertFalse("An element under another one was listed", listed)
+        assertTrue("The uncovered button was not listed", elements.any { it.name == "Button" })
     }
 
     @Test

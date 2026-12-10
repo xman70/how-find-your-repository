@@ -10,6 +10,10 @@ Checks, for every merged manifest of the chosen variant found under the build di
     protected by exactly that permission;
   * backup is off and both backup-rule files are referenced;
   * cleartext traffic is not enabled;
+  * every <meta-data> the configuration lists under "requiredMetaData" is present on the
+    application with exactly the listed value (for example the WebView metrics opt-out);
+  * every application attribute under "requiredApplicationAttributes" has exactly the listed
+    value (for example the network security configuration);
   * a release manifest is not debuggable.
 
 Usage:
@@ -136,6 +140,19 @@ def audit(manifest_path, config, variant, blame_file):
         problems.append("android:fullBackupContent is missing")
     if application.get(ANDROID + "usesCleartextTraffic") == "true":
         problems.append("Cleartext traffic is enabled")
+    meta = {element.get(ANDROID + "name"): element.get(ANDROID + "value") for element in application.findall("meta-data")}
+    for name, entry in config.get("requiredMetaData", {}).items():
+        actual = meta.get(name)
+        if actual != entry.get("value"):
+            problems.append(f"Application meta-data {name} must be {entry.get('value')!r}, found {actual!r}")
+        else:
+            notes.append(f"Meta-data {name} = {actual}: {entry.get('reason', '')}")
+    for attribute, entry in config.get("requiredApplicationAttributes", {}).items():
+        actual = application.get(ANDROID + attribute)
+        if actual != entry.get("value"):
+            problems.append(f"Application attribute android:{attribute} must be {entry.get('value')!r}, found {actual!r}")
+        else:
+            notes.append(f"android:{attribute} = {actual}: {entry.get('reason', '')}")
     if variant.lower() == "release" and application.get(ANDROID + "debuggable") == "true":
         problems.append("The release manifest is debuggable")
 

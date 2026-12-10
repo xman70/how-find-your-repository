@@ -88,6 +88,11 @@ fun SettingsScreen(
             gazeId = "settings.reducedMotion",
         )
 
+        SafeBrowsingSection(
+            enabled = settings.safeBrowsingEnabled,
+            onChange = { value -> onUpdate { it.copy(safeBrowsingEnabled = value) } },
+        )
+
         SectionHeading(stringResource(R.string.settings_data_title))
         DwellButton(
             onClick = onOpenPrivacy,
@@ -99,6 +104,27 @@ fun SettingsScreen(
         }
         DeleteAllDataSection(onDeleteAllData = onDeleteAllData)
     }
+}
+
+/**
+ * The browser's Safe Browsing switch (ADR-032). It is off until the user turns it on, because
+ * with it on Android System WebView checks the pages the user opens with Google Safe Browsing,
+ * a Google service, and optional cloud services need the user's informed consent.
+ */
+@Composable
+private fun SafeBrowsingSection(enabled: Boolean, onChange: (Boolean) -> Unit) {
+    SectionHeading(stringResource(R.string.settings_browser_title))
+    Text(
+        text = stringResource(R.string.settings_safe_browsing_explanation),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onBackground,
+    )
+    DwellToggle(
+        checked = enabled,
+        onCheckedChange = onChange,
+        label = stringResource(R.string.settings_safe_browsing),
+        gazeId = "settings.safeBrowsing",
+    )
 }
 
 @Composable

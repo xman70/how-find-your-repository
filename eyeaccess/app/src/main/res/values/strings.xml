@@ -35,6 +35,7 @@
     <string name="home_selection_test">Selection test (pilot)</string>
     <string name="home_keyboard_practice">Try the keyboard</string>
     <string name="home_typing_test">Typing test (pilot)</string>
+    <string name="home_browser">Web browser (experimental)</string>
     <string name="about_word_lists_title">Word lists</string>
     <string name="about_word_lists_body">Word suggestions come from the 2018 word-frequency lists of FrequencyWords by Hermit Dave (github.com/hermitdave/FrequencyWords), made from subtitles of OpenSubtitles.org (www.opensubtitles.org) in the OPUS OpenSubtitles2018 collection (Lison and Tiedemann, 2016). The lists are licensed under the Creative Commons Attribution-ShareAlike 4.0 International licence (creativecommons.org/licenses/by-sa/4.0) and are included unchanged, without warranty; the app only chooses which of their words to suggest.</string>
 </resources>

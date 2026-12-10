@@ -20,6 +20,7 @@ import eyeaccess.core.model.GazeSample
 import eyeaccess.core.model.GazeTracker
 import eyeaccess.core.model.SettingsRepository
 import eyeaccess.core.tracking.CameraFaceTracker
+import eyeaccess.feature.browser.session.BrowserSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -48,7 +49,30 @@ class AppContainer(context: Context) {
     val bookmarkRepository: BookmarkRepository =
         DataStoreBookmarkRepository.create(applicationContext, applicationScope)
 
-    val dataEraser: DataEraser = LocalDataEraser(settingsRepository, calibrationRepository, bookmarkRepository)
+    /**
+     * The browser's tabs (ADR-031): made when first needed and kept until the process ends, so a
+     * page stays open while the keyboard covers the browser. Nothing in it is saved.
+     */
+    val browserSession: BrowserSession get() = browserSessionHolder.value
+
+    private val browserSessionHolder = lazy { BrowserSession(applicationContext) }
+
+    /** The browser session if the browser was used in this process; null otherwise. */
+    fun browserSessionIfStarted(): BrowserSession? =
+        if (browserSessionHolder.isInitialized()) browserSessionHolder.value else null
+
+    private val localDataEraser = LocalDataEraser(settingsRepository, calibrationRepository, bookmarkRepository)
+
+    /**
+     * Delete all data (TEST_PLAN TP-PRIV-06): the browser closes its tabs and clears WebView's
+     * cookies, cache and site storage, then the app's own files are reset and emptied.
+     */
+    val dataEraser: DataEraser = object : DataEraser {
+        override suspend fun deleteAllData() {
+            browserSession.clearBrowsingData()
+            localDataEraser.deleteAllData()
+        }
+    }
 
     /**
      * The current settings, or null until they have been read once. Kept for the life of the

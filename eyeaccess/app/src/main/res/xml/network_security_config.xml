@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Network security for EyeAccess (Phase 5, ARCHITECTURE §11, ADR-032).
+  - No cleartext (http) traffic anywhere in the app; the browser also refuses http addresses
+    itself (NavigationPolicy) and upgrades typed ones to https.
+  - Only the system's certificate authorities are trusted: not ones the user added, and never
+    a debug override. WebView followed a network security configuration's trust anchors in the
+    TLS probe (TestServerProbeTest, CI run 48612020473), where the test APK's own configuration,
+    never this one, trusts a test-only authority.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

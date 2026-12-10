@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The gaze browser (Phase 5, ARCHITECTURE §11). Toolbar labels must fit on a target: keep them short. -->
+    <string name="browser_back">Back</string>
+    <string name="browser_forward">Forward</string>
+    <string name="browser_reload">Reload</string>
+    <string name="browser_stop">Stop</string>
+    <string name="browser_address_empty">Type an address</string>
+    <string name="browser_address_description">Address: %1$s. Select to type a new one.</string>
+    <string name="browser_address_label">Web address</string>
+    <string name="browser_menu">Menu</string>
+    <string name="browser_scroll_up">Up</string>
+    <string name="browser_scroll_down">Down</string>
+    <string name="browser_scroll_up_description">Scroll the page up</string>
+    <string name="browser_scroll_down_description">Scroll the page down</string>
+    <string name="browser_links">Links</string>
+    <string name="browser_select_area">Area</string>
+    <string name="browser_select_area_description">Select an area of the page</string>
+    <string name="browser_loading">Loading: %1$d%%</string>
+
+    <!-- The menu panel -->
+    <string name="browser_menu_title">Browser menu</string>
+    <string name="browser_tabs">Tabs: %1$d of %2$d</string>
+    <string name="browser_bookmarks">Bookmarks</string>
+    <string name="browser_add_bookmark">Bookmark this page</string>
+    <string name="browser_bookmark_added">Bookmark saved.</string>
+    <string name="browser_bookmark_updated">This page was bookmarked already. Its title was updated and it moved to the top.</string>
+    <string name="browser_bookmark_full">You have %1$d bookmarks, the most allowed. Remove one first.</string>
+    <string name="browser_bookmark_not_possible">Only a secure (https) page that is open can be bookmarked.</string>
+    <string name="browser_clear_data">Clear browsing data</string>
+    <string name="browser_clear_data_question">Close every tab and delete cookies, the cache and what websites stored? You will be signed out of websites. Bookmarks are kept.</string>
+    <string name="browser_clear_data_confirm">Clear</string>
+    <string name="browser_clear_data_done">Browsing data cleared.</string>
+    <string name="browser_clear_data_unavailable">Android System WebView is not available, so there was no browsing data to clear.</string>
+    <string name="browser_close_browser">Close the browser</string>
+    <string name="browser_cancel">Cancel</string>
+    <string name="browser_safe_browsing_off">Google Safe Browsing is off. You can turn it on in Settings.</string>
+    <string name="browser_safe_browsing_on">Google Safe Browsing is on: dangerous pages are blocked.</string>
+
+    <!-- The tabs panel -->
+    <string name="browser_tabs_title">Tabs</string>
+    <string name="browser_tab_new">New tab</string>
+    <string name="browser_tab_untitled">New tab</string>
+    <string name="browser_tab_current">%1$s (shown now)</string>
+    <string name="browser_tab_close">Close</string>
+    <string name="browser_tab_close_description">Close tab: %1$s</string>
+    <string name="browser_tabs_full">At most %1$d tabs can be open. Close one first.</string>
+
+    <!-- The bookmarks panel -->
+    <string name="browser_bookmarks_title">Bookmarks</string>
+    <string name="browser_bookmarks_empty">No bookmarks yet. Open a page, then choose Menu and Bookmark this page.</string>
+    <string name="browser_bookmarks_reset">The bookmarks file was damaged, so it was emptied.</string>
+    <string name="browser_bookmark_remove">Remove</string>
+    <string name="browser_bookmark_remove_description">Remove bookmark: %1$s</string>
+
+    <!-- The links panel and the area selection -->
+    <string name="browser_links_title">Links and controls</string>
+    <string name="browser_area_links_title">In the selected area</string>
+    <string name="browser_links_loading">Looking for links and controls…</string>
+    <string name="browser_links_none">Nothing to select was found on the visible part of the page. Scroll, then try again.</string>
+    <string name="browser_links_incomplete">The page has more than can be listed, so only some are shown.</string>
+    <string name="browser_links_range">%1$d to %2$d of %3$d</string>
+    <string name="browser_links_previous">Previous</string>
+    <string name="browser_links_next">More</string>
+    <string name="browser_no_name">(no name)</string>
+    <string name="browser_element">%1$s: %2$s</string>
+    <string name="browser_kind_link">Link</string>
+    <string name="browser_kind_button">Button</string>
+    <string name="browser_kind_field">Text field</string>
+    <string name="browser_kind_password">Password field</string>
+    <string name="browser_kind_checkbox">Checkbox</string>
+    <string name="browser_kind_radio">Option</string>
+    <string name="browser_kind_select">List</string>
+    <string name="browser_kind_other">Control</string>
+    <string name="browser_area_title">Look at the part of the page you want and hold your gaze there.</string>
+    <string name="browser_area_cell">Area %1$d</string>
+    <string name="browser_options_title">Choose from the list</string>
+    <string name="browser_options_none">This list has no options to choose.</string>
+    <string name="browser_field_label">Text for: %1$s</string>
+    <string name="browser_field_label_unnamed">Text for the page</string>
+    <string name="browser_not_done_title">Not done</string>
+    <string name="browser_action_failed">That could not be used. The page may have changed: try again.</string>
+    <string name="browser_text_failed">The text could not be put in the field. The page may have changed: try again.</string>
+
+    <!-- Page dialogs -->
+    <string name="browser_dialog_title">The page says</string>
+    <string name="browser_dialog_ok">OK</string>
+    <string name="browser_dialog_cancel">Cancel</string>
+    <string name="browser_dialog_answer">Type an answer</string>
+    <string name="browser_dialog_answer_label">Answer for the page</string>
+    <string name="browser_dialog_leave_title">Leave this page?</string>
+    <string name="browser_dialog_leave_body">Changes you made on this page may be lost.</string>
+    <string name="browser_dialog_leave">Leave</string>
+    <string name="browser_dialog_stay">Stay</string>
+
+    <!-- Notices -->
+    <string name="browser_notice_dismiss">Close</string>
+    <string name="browser_notice_reload">Reload</string>
+    <string name="browser_blocked_not_secure_title">Not opened: not secure</string>
+    <string name="browser_blocked_not_secure_body">This address uses an unencrypted connection (http). EyeAccess opens only secure (https) pages.</string>
+    <string name="browser_blocked_other_app_title">Not opened: needs another app</string>
+    <string name="browser_blocked_other_app_body">This link would open another app, such as email or the phone. EyeAccess keeps you in the browser, so that you are never left in an app you cannot control by eye.</string>
+    <string name="browser_blocked_unsupported_title">Not opened</string>
+    <string name="browser_blocked_unsupported_body">This kind of address (a file, a script or an internal page) cannot be opened in EyeAccess.</string>
+    <string name="browser_blocked_credentials_title">Not opened: suspicious address</string>
+    <string name="browser_blocked_credentials_body">This address contains a user name or password, a trick often used to disguise a website.</string>
+    <string name="browser_blocked_malformed_title">Not opened: not a valid address</string>
+    <string name="browser_blocked_malformed_body">Check the address and try again.</string>
+    <string name="browser_blocked_too_long_title">Not opened: address too long</string>
+    <string name="browser_blocked_too_long_body">The address is longer than EyeAccess accepts.</string>
+    <string name="browser_certificate_title">Not opened: the website could not be verified</string>
+    <string name="browser_certificate_expired">The website\'s security certificate has expired.</string>
+    <string name="browser_certificate_not_yet_valid">The website\'s security certificate is not valid yet. Check that the date and time on this device are right.</string>
+    <string name="browser_certificate_wrong_site">The security certificate belongs to a different website.</string>
+    <string name="browser_certificate_untrusted">The security certificate is not from a trusted authority.</string>
+    <string name="browser_certificate_other">A secure connection could not be set up.</string>
+    <string name="browser_certificate_no_way_on">Someone may be trying to intercept the connection, so EyeAccess does not open this page. There is no way to continue to it.</string>
+    <string name="browser_load_failed_title">The page could not be opened</string>
+    <string name="browser_load_failed_no_connection">Check the internet connection, then reload.</string>
+    <string name="browser_load_failed_timeout">The website took too long to answer. Try again later.</string>
+    <string name="browser_load_failed_other">Something went wrong while loading the page. Try again later.</string>
+    <string name="browser_renderer_title">The page stopped working</string>
+    <string name="browser_renderer_crashed">The page crashed. You can reload it.</string>
+    <string name="browser_renderer_killed">Android stopped the page to free memory. You can reload it.</string>
+    <string name="browser_safe_browsing_title">Dangerous page blocked</string>
+    <string name="browser_safe_browsing_body">Google Safe Browsing warns that this page may be harmful, so the browser went back. No report was sent.</string>
+    <string name="browser_download_title">Downloads are not supported</string>
+    <string name="browser_download_body">EyeAccess does not download files. Nothing was saved.</string>
+    <string name="browser_upload_title">File upload is not supported</string>
+    <string name="browser_upload_body">This page asked for a file. EyeAccess cannot send files from this device.</string>
+    <string name="browser_permission_title">Permission refused</string>
+    <string name="browser_permission_body">This website asked to use the camera, the microphone, the location or another permission. EyeAccess never gives websites these permissions.</string>
+    <string name="browser_dialogs_blocked_title">Messages blocked</string>
+    <string name="browser_dialogs_blocked_body">This page kept showing messages, so more are blocked until another page is opened.</string>
+    <string name="browser_upgraded_title">Opened securely</string>
+    <string name="browser_upgraded_body">You typed an http address, so EyeAccess opened the secure https version instead. If the website has none, it will not open.</string>
+    <string name="browser_not_address_title">Not an address</string>
+    <string name="browser_not_address_body">EyeAccess has no search engine. Type a web address, such as example.com.</string>
+    <string name="browser_unavailable_title">Web pages cannot be shown</string>
+    <string name="browser_unavailable_body">Android System WebView is missing, turned off or being updated. Check it in the system settings or the Play Store, then try again.</string>
+    <string name="browser_too_many_tabs_title">Too many tabs</string>
+
+    <!-- A new tab -->
+    <string name="browser_start_title">New tab</string>
+    <string name="browser_start_body">Choose the address at the bottom to type a web address, or open a bookmark here.</string>
+    <string name="browser_experimental_title">Experimental</string>
+    <string name="browser_experimental_body">The gaze browser has been tested only on emulators, not yet by people who use eye control every day. Some pages may not work with it.</string>
+</resources>

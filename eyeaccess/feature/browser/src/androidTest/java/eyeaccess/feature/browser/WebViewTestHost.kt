@@ -105,13 +105,20 @@ internal class WebViewTestHost private constructor(
     val client: RecordingWebViewClient,
 ) : AutoCloseable {
 
-    /** Loads [html] as if it came from [baseUrl], and waits until it has been painted twice. */
+    /**
+     * Loads [html] as if it came from [baseUrl], and waits until it has been painted twice. The
+     * page shown before is marked first: loading the same page again must not count as loaded
+     * while the old one is still there, whose `r7.painted` is already true.
+     */
     fun loadTestPage(html: String, baseUrl: String = TEST_ORIGIN) {
         client.reset()
+        evaluate("window.__eyeaccessOldPage = true")
         onMain { webView.loadDataWithBaseURL(baseUrl, html, "text/html", "UTF-8", null) }
-        check(waitUntil(PAGE_TIMEOUT_MILLIS) { evaluate("!!(window.r7 && window.r7.painted)") == "true" }) {
-            "The test page did not load"
-        }
+        check(
+            waitUntil(PAGE_TIMEOUT_MILLIS) {
+                evaluate("!window.__eyeaccessOldPage && !!(window.r7 && window.r7.painted)") == "true"
+            },
+        ) { "The test page did not load" }
     }
 
     /**
@@ -218,7 +225,7 @@ internal class WebViewTestHost private constructor(
             var created: WebView? = null
             scenario.onActivity { activity ->
                 val webView = WebView(activity)
-                SecureWebSettings.apply(webView)
+                SecureWebSettings.apply(webView, safeBrowsing = false)
                 webView.webViewClient = client
                 activity.container.addView(
                     webView,

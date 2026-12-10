@@ -1,12 +1,14 @@
 {
   "_comment": "TEST_PLAN TP-PRIV-01. Everything the merged manifest may request or export in the current phase. Any other permission or exported component fails the audit. Each entry needs a reason; library entries also cite the manifest-merger blame report that showed where they came from. requiredPermissions must all be requested, so the requested set is exactly the listed one apart from library entries justified here.",
-  "phase": 2,
+  "phase": 5,
   "permissions": {
     "android.permission.CAMERA": "Phase 2: the front camera for face and eye tracking (ARCHITECTURE §5). Declared by :core:tracking. Frames are analysed in memory and never saved, logged or sent (TEST_PLAN TP-PRIV-03 and TP-PRIV-05). Requested at run time only on the Camera setup screen, which explains why first.",
+    "android.permission.INTERNET": "Phase 5: web pages for the gaze browser (ARCHITECTURE §11). Declared by :feature:browser, the only module that may use WebView (rule R-2, checked by TP-PRIV-05). It is a normal, install-time permission with no runtime prompt. Nothing else in EyeAccess opens a network connection: no analytics, no crash reporting, no downloads; the face model ships in the APK (ADR-015). WebView's metrics upload is opted out (requiredMetaData) and Google Safe Browsing is off until the user turns it on (ADR-032).",
     "${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION": "Declared and requested by androidx.core:core 1.19.0, a transitive AndroidX dependency (manifest-merger blame, CI run 48195824680). It is defined by the app itself and the audit requires protectionLevel signature, so only apps signed with the EyeAccess key can hold it. It is not a runtime permission, grants other apps nothing and gives access to no user data. By its name, AndroidX Core uses it for broadcast receivers registered as not exported on Android versions that lack the RECEIVER_NOT_EXPORTED flag (inferred: the ContextCompat reference does not name it)."
   },
   "requiredPermissions": [
-    "android.permission.CAMERA"
+    "android.permission.CAMERA",
+    "android.permission.INTERNET"
   ],
   "exportedComponents": {
     "eyeaccess.app.MainActivity": {
@@ -15,6 +17,18 @@
     "androidx.profileinstaller.ProfileInstallReceiver": {
       "permission": "android.permission.DUMP",
       "reason": "Added by androidx.profileinstaller:profileinstaller 1.4.0, a transitive dependency of Compose (manifest-merger blame, CI run 48195824680). It installs baseline profiles, which speed up app start, when development tools ask it to. The ProfileInstaller reference says it is meant only for tools and that its action filter is protected by the DUMP permission, which the platform reference describes as 'Not for use by third-party applications'. The audit fails unless the receiver requires android.permission.DUMP. It reads and sends no user data."
+    }
+  },
+  "requiredMetaData": {
+    "android.webkit.WebView.MetricsOptOut": {
+      "value": "true",
+      "reason": "WebView may upload diagnostic data to Google for apps that do not opt out (WebView guide, 'Managing WebView objects'). EyeAccess sends nothing the user did not ask for (ADR-015)."
+    }
+  },
+  "requiredApplicationAttributes": {
+    "networkSecurityConfig": {
+      "value": "@xml/network_security_config",
+      "reason": "https only and system certificate authorities only, for the browser and everything else (ADR-032)."
     }
   }
 }

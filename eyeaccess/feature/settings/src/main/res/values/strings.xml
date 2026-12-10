@@ -18,10 +18,14 @@
     <string name="settings_reduced_motion">Reduced motion</string>
 
     <string name="settings_data_title">Your data</string>
+    <!-- Phase 5: Safe Browsing is an opt-in (ADR-032). -->
+    <string name="settings_browser_title">Browser</string>
+    <string name="settings_safe_browsing">Warn me about dangerous websites (Google Safe Browsing)</string>
+    <string name="settings_safe_browsing_explanation">Off unless you turn it on. When it is on, Android System WebView checks the websites you open with Google Safe Browsing, a Google service, and the browser blocks pages found to be dangerous. EyeAccess never sends Safe Browsing reports.</string>
     <string name="settings_privacy">Privacy</string>
     <string name="settings_delete_all">Delete all data</string>
     <string name="settings_delete_confirm_title">Delete all data?</string>
-    <string name="settings_delete_confirm_body">This resets every setting, deletes every calibration and starts the introduction again. It cannot be undone.</string>
+    <string name="settings_delete_confirm_body">This resets every setting, deletes every calibration and bookmark, closes the browser\'s tabs, clears its cookies, cache and site data, and starts the introduction again. It cannot be undone.</string>
     <string name="settings_delete_cancel">Cancel</string>
     <string name="settings_delete_confirm_yes">Yes, delete everything</string>
 
@@ -36,15 +40,15 @@
     <string name="privacy_title">Privacy</string>
     <string name="privacy_intro">This page describes what this version of EyeAccess does with your data.</string>
     <string name="privacy_stored_title">What is stored</string>
-    <string name="privacy_stored_body">Only your settings: dwell time, target size, contrast and motion. They are kept in the app\'s private storage on this device. Nothing you do or type is recorded, and there is no analytics, advertising or crash reporting.</string>
+    <string name="privacy_stored_body">Your settings (dwell time, target size, contrast, motion and the Safe Browsing choice), your eye-control calibrations (see Camera) and the bookmarks you save in the browser. Websites you open can also store data in the browser, such as cookies, cached files and site data, as in any web browser. All of this stays in the app\'s private storage on this device. The browser keeps no list of the pages you visited, and its tabs close when EyeAccess closes; cookies and cached files stay until you clear them (Menu, Clear browsing data, in the browser) or delete all data. Nothing you do or type is recorded, and there is no analytics, advertising or crash reporting. On Android 13 and later, the recent-apps view shows no picture of EyeAccess, so your face, what you type and the pages you read do not appear there.</string>
     <string name="privacy_camera_title">Camera</string>
     <string name="privacy_camera_body">EyeAccess uses the front camera only while EyeAccess is on screen: on the Camera setup screen, during calibration and accuracy checks and, once you have calibrated eye control and while it is turned on, while you use any screen of the app, so that the gaze cursor can follow your eyes. While eye control is paused, the camera stays on so that you can resume by looking at the resume button. Each picture is examined on this device to find where your face and eyes are, and is then discarded. No picture or video is saved, recorded or sent, and the positions found are not stored. What is saved is your settings and, for each calibration, the numbers that turn eye positions into screen positions, its accuracy results and when it was made. Delete all data removes all of it. The camera stops as soon as EyeAccess is no longer on screen. To stop the camera while keeping your calibration, turn eye control off in Settings. Calibrating again turns it back on. You can also turn camera access off at any time in Android\'s settings.</string>
     <string name="privacy_typing_title">Typing</string>
-    <string name="privacy_typing_body">What you type with the gaze keyboard is kept in memory only while you type, and then goes only to the field you typed it for. The keyboard does not save it, learn from it or send it. Passwords are shown as dots, and while you type one the screen is kept out of screenshots, screen recordings and the recent-apps view. Word suggestions come from fixed word lists inside the app; nothing you type is added to them.</string>
+    <string name="privacy_typing_body">What you type with the gaze keyboard is kept in memory only while you type, and then goes only to the field you typed it for. The keyboard does not save it, learn from it or send it. Passwords are shown as dots, and while you type one the screen is kept out of screenshots, screen recordings and the recent-apps view. Word suggestions come from fixed word lists inside the app; nothing you type is added to them. In the browser, text you enter in a web page goes to that page, which can send it to its website, as in any browser.</string>
     <string name="privacy_network_title">Internet</string>
-    <string name="privacy_network_body">This version has no internet access, so it cannot send anything off your device.</string>
+    <string name="privacy_network_body">EyeAccess uses the internet only for the web pages you open in its browser. Those websites receive what any browser sends them, such as your requests, your device\'s internet address and anything you choose to enter in their pages. EyeAccess itself sends nothing else: no analytics, advertising or crash reports, and the usage statistics of Android System WebView are turned off for this app. Google Safe Browsing is off unless you turn it on in Settings; when it is on, Android System WebView checks the websites you open with Google.</string>
     <string name="privacy_backup_title">Backup</string>
-    <string name="privacy_backup_body">Your settings are excluded from cloud backup and from transfer to a new device.</string>
+    <string name="privacy_backup_body">Your settings, calibrations, bookmarks and browsing data are excluded from cloud backup and from transfer to a new device.</string>
     <string name="privacy_delete_title">Deleting your data</string>
-    <string name="privacy_delete_body">Delete all data, in Settings, removes everything this app has stored and starts the introduction again.</string>
+    <string name="privacy_delete_body">Delete all data, in Settings, closes the browser\'s tabs, clears its cookies, cache and site data, deletes your bookmarks and calibrations, resets every setting and starts the introduction again.</string>
 </resources>

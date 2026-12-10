@@ -26,7 +26,9 @@ Phase 5 rules (ARCHITECTURE §11, the browser):
     mixed content, file or content access from pages, pop-up windows, geolocation, or Safe
     Browsing reports;
   * :feature:browser holds typed text (addresses, page fields), so the typed-text rules apply
-    to it too.
+    to it too;
+  * :feature:browser may name android.graphics.Bitmap only for the favicon parameter of
+    WebViewClient.onPageStarted, which the browser's own method signature requires and ignores.
 
 Later phases relax a rule only for the module that owns the capability and record the change
 in TEST_PLAN.md.
@@ -92,12 +94,20 @@ RULES = [
     (
         re.compile(
             r"\bandroidx\.camera\.|\bcom\.google\.mediapipe\.|\bImageProxy\b|\bMPImage\b|\bBitmapImageBuilder\b"
-            r"|\bandroid\.graphics\.Bitmap\b|\bandroid\.media\.Image(Reader)?\b|\bandroid\.hardware\.camera2\b"
+            r"|\bandroid\.media\.Image(Reader)?\b|\bandroid\.hardware\.camera2\b"
         ),
         "camera, MediaPipe or image data outside :core:tracking (rule R-1)",
         (TRACKING,),
     ),
+    # The browser must import Bitmap for one thing only: the favicon parameter of
+    # WebViewClient.onPageStarted, which it ignores. BROWSER_RULES allow nothing else.
+    (re.compile(r"\bandroid\.graphics\.Bitmap\b"), "camera, MediaPipe or image data outside :core:tracking (rule R-1)", (TRACKING, BROWSER)),
 ]
+
+# Rules for :feature:browser only: a Bitmap may appear in the import and as the ignored favicon
+# parameter of onPageStarted, nowhere else (no page images are read, kept or sent).
+BROWSER_BITMAP = re.compile(r"\bBitmap\b")
+BROWSER_BITMAP_ALLOWED = re.compile(r"^\s*import android\.graphics\.Bitmap\s*$|\bfavicon: Bitmap\?\)")
 
 # Rules for :core:tracking only: frames must never reach storage.
 TRACKING_RULES = [
@@ -166,6 +176,8 @@ def main():
             for pattern, reason in rules:
                 if pattern.search(code):
                     findings.append((relative, number, reason, stripped))
+            if relative.startswith(BROWSER) and BROWSER_BITMAP.search(code) and not BROWSER_BITMAP_ALLOWED.search(code):
+                findings.append((relative, number, "image data in :feature:browser (only the ignored onPageStarted favicon is allowed)", stripped))
     for relative, number, reason, text in findings:
         print(f"::error file={escape_property('eyeaccess/' + relative)},line={number},title=TP-PRIV-05 {escape_property(reason)}::{escape_data(text)}")
     if findings:

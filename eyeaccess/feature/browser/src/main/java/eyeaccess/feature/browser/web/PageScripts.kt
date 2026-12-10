@@ -22,9 +22,11 @@ internal object PageScripts {
      * visual viewport's CSS size, so pinch zoom and page scale are included. Each element gets a
      * token, valid until the next listing, kept in a non-enumerable page property [storeKey].
      *
-     * Not listed: hidden or disabled elements, elements inside frames, file fields (uploads are
-     * not supported) and date, time, colour and range fields, whose system pickers gaze cannot
-     * operate. Password fields are listed by label only: their content is never read.
+     * Not listed: hidden or disabled elements, elements whose centre is covered by something
+     * else (a banner or a dialog: a tap would not reach them, ADR-029), elements inside frames,
+     * file fields (uploads are not supported) and date, time, colour and range fields, whose
+     * system pickers gaze cannot operate. Password fields are listed by label only: their
+     * content is never read.
      */
     fun collectElements(
         storeKey: String,
@@ -151,8 +153,18 @@ internal object PageScripts {
       x: Math.round((left - offX) * sx),
       y: Math.round((top - offY) * sy),
       w: Math.max(1, Math.round((right - left) * sx)),
-      h: Math.max(1, Math.round((bottom - top) * sy))
+      h: Math.max(1, Math.round((bottom - top) * sy)),
+      cx: (left + right) / 2,
+      cy: (top + bottom) / 2
     };
+  }
+  // A touch at the centre must reach the element itself (ADR-029): an element under a banner or
+  // dialog is not listed, as a finger could not reach it either.
+  function reachable(el, cx, cy) {
+    var root = el.getRootNode ? el.getRootNode() : document;
+    var finder = root && typeof root.elementFromPoint === 'function' ? root : document;
+    var hit = finder.elementFromPoint(cx, cy);
+    return !!hit && (hit === el || el.contains(hit));
   }
   var items = [];
   var more = false;
@@ -167,7 +179,7 @@ internal object PageScripts {
       var c = classify(el);
       if (!c) continue;
       var b = boundsOf(el);
-      if (!b) continue;
+      if (!b || !reachable(el, b.cx, b.cy)) continue;
       if (items.length >= maxItems) { more = true; break outer; }
       var token = 'e' + (++count);
       store.set(token, el);

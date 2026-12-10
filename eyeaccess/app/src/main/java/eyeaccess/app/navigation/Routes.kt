@@ -50,3 +50,10 @@ data object KeyboardPracticeRoute : NavKey
 /** The TP-UX-02 typing test for the Phase 4 pilot (docs/PILOT_PROTOCOL.md). */
 @Serializable
 data object TypingTestRoute : NavKey
+
+/**
+ * The gaze browser (Phase 5, ARCHITECTURE §11). Its tabs belong to the app's browser session, not
+ * to this entry, so they stay open while the keyboard covers the browser.
+ */
+@Serializable
+data object BrowserRoute : NavKey

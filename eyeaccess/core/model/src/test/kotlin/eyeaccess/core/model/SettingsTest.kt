@@ -16,6 +16,8 @@ class SettingsTest {
         assertFalse(d.reducedMotion)
         assertFalse(d.settingsWereReset)
         assertEquals(TargetScale.LARGE, d.targetScale)
+        // An optional cloud service: off until the user turns it on (ADR-032).
+        assertFalse(d.safeBrowsingEnabled)
     }
 
     @Test

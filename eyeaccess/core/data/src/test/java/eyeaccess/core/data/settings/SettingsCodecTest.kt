@@ -7,6 +7,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -26,6 +27,7 @@ class SettingsCodecTest {
             reducedMotion = true,
             settingsWereReset = true,
             eyeControlEnabled = false,
+            safeBrowsingEnabled = true,
         )
         val decoded = SettingsCodec.decode(SettingsCodec.encode(SettingsDocument.fromModel(settings)))
         assertEquals(settings, decoded.toModel())
@@ -52,6 +54,8 @@ class SettingsCodecTest {
                 """"highContrast":true,"reducedMotion":false,"settingsWereReset":false}""",
         )
         assertTrue(document.toModel().eyeControlEnabled)
+        // Phase 5: a document from before the browser keeps Safe Browsing off (ADR-032).
+        assertFalse(document.toModel().safeBrowsingEnabled)
     }
 
     @Test
@@ -80,6 +84,7 @@ class SettingsCodecTest {
                 "reducedMotion",
                 "settingsWereReset",
                 "eyeControlEnabled",
+                "safeBrowsingEnabled",
             ),
             keys,
         )
