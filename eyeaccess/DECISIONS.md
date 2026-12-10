@@ -1,6 +1,6 @@
 # EyeAccess: Architecture Decision Records
 
-**Status:** Phase 0 baseline, 8 December 2026. Updated at the end of Phase 1, 9 December 2026: ADR-004, -005, -017 and -019. Updated in Phase 2, 9 December 2026: ADR-006, -014 and -015, and the new ADR-020.
+**Status:** Phase 0 baseline, 8 December 2026. Updated at the end of Phase 1, 9 December 2026: ADR-004, -005, -017 and -019. Updated in Phase 2, 9 December 2026: ADR-006, -014 and -015, and the new ADR-020. Updated in Phase 3, 9 December 2026: the new ADR-021 to ADR-025. Updated in Phase 4, 9 December 2026: ADR-016 (licence review outcome) and ADR-022 (eye-control switch), and the new ADR-026 to ADR-028.
 
 Each record states:
 
@@ -27,16 +27,19 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 | 013 | Manual dependency injection | Accepted |
 | 014 | Modularisation: pure-Kotlin core, modules added when first needed | Accepted |
 | 015 | Privacy by architecture: no analytics, WebView-only network, no images stored | Accepted |
-| 016 | Languages: English and Greek; lexicons only with compatible licences | Accepted (licence review pending) |
+| 016 | Languages: English and Greek; lexicons only with compatible licences | Accepted (licence review done in Phase 4; legal confirmation D3 open) |
 | 017 | Build verification in GitHub Actions | Accepted for Phase 1 (option A, by assumption; the owner may revoke it) |
 | 018 | Code licence and application identity | Proposed (owner's decision) |
 | 019 | Navigation: Navigation 3 with an app-owned back stack | Accepted (artifacts and APIs confirmed in Phase 1) |
 | 020 | MediaPipe without usage logging: its own no-op logger, set at build time; data transport and LiteRT-LM excluded | Accepted (Phase 2) |
 | 021 | Gaze model: ridge regression chosen by leave-one-target-out cross-validation and the one-standard-error rule | Accepted (Phase 3; awaits pilot data) |
-| 022 | Background gaze session: image analysis only, no preview, only while a profile is active and the app is visible | Accepted (Phase 3) |
+| 022 | Background gaze session: image analysis only, no preview, only while a profile is active, eye control is on and the app is visible | Accepted (Phase 3; eye-control switch added in Phase 4) |
 | 023 | Pause keeps the camera on; only Resume reacts to gaze | Accepted (Phase 3) |
 | 024 | Live cursor without fixation gating; I-DT only for validation | Accepted (Phase 3; review with TP-UX-01) |
 | 025 | Calibration storage: parameters only; replay traces kept outside the repository | Accepted (Phase 3) |
+| 026 | Keyboard layouts: generated alphabetical pages; phone-keypad letter groups at Level B | Accepted (Phase 4; review with TP-UX-02) |
+| 027 | Text entry: one request at a time through `TextEntryRequester`, served by a full-screen keyboard route | Accepted (Phase 4) |
+| 028 | Typing-test measures from counts and times only, shown on screen; the MSD error rate bounds the not corrected error rate | Accepted (Phase 4; awaits TP-UX-02) |
 
 ---
 
@@ -550,14 +553,15 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 - **Evidence.** TP-UNIT-02 (TEST_PLAN §3.3): recovery of known linear and quadratic mappings, refusals, the penalty on collinear features and the selection rule.
 - **Review trigger.** Pilot results: if validation errors are much larger than cross-validated errors, revisit the features and the target layout.
 
-## ADR-022: Background gaze session: image analysis only, no preview, only while a profile is active and the app is visible
+## ADR-022: Background gaze session: image analysis only, no preview, only while a profile is active, eye control is on and the app is visible
 
-- **Status.** Accepted in Phase 3.
+- **Status.** Accepted in Phase 3; amended in Phase 4 (the eye-control switch).
 - **Context.** In Phase 2 the camera ran only while the camera setup screen was shown, with a preview. Gaze control needs frames on every screen. A preview use case whose surface is never provided may keep CameraX from starting the capture session.
 - **Decision.** `GazeCameraSession` runs the tracker with image analysis only while a calibration profile fits the window (or the calibration screen is shown), the camera permission is granted and the app is at least started. While a camera preview is on screen, the background session stops and the preview screen runs the camera with a preview; the camera restarts briefly at each switch. The app's own pause control and Android's camera indicator show that the camera is in use.
-- **Alternatives.** Binding and unbinding the preview inside one session (fewer restarts, but more paths through CameraX state that CI cannot exercise with a face); a foreground service (gaze outside the app is out of scope, and it would keep the camera on in the background).
-- **Consequences.** No camera image is ever kept or sent. It is shown only on the camera setup screen and on the calibration intro, which share the positioning panel (ARCHITECTURE §8 step 1). Because the camera restarts when the intro's preview hands over to the background session, calibration targets use only frames analysed after they appear, and a run stops with a message after 10 s without a frame. Battery use while gaze is active is the Phase 2 analysis cost (TP-PERF-03 on devices still open). There is no in-app switch yet that turns the camera off while keeping the calibration; the privacy screen says so and names Android's camera permission as the way to stop it, and the Phase 4 instruction adds the switch (PROJECT_PLAN §9).
-- **Review trigger.** Device tests showing restart delays that disturb users, or a CameraX change to preview-less sessions.
+- **Phase 4 amendment: the eye-control switch.** The session also needs eye control to be on. *Settings → Use eye control* turns it off after a warning whose first choice is the harmless one (*Keep eye control on*). Off stops the session, hides the gaze cursor and the pause button, and keeps every calibration. Gaze cannot turn it on again, so the warning says that someone must touch the switch or calibrate again; saving a new calibration turns it on. Camera setup, calibration and the accuracy check still use the camera while eye control is off. The setting is a new key with a default (on) in the settings file, so settings written by Phases 1 to 3 keep eye control on.
+- **Alternatives.** Binding and unbinding the preview inside one session (fewer restarts, but more paths through CameraX state that CI cannot exercise with a face); a foreground service (gaze outside the app is out of scope, and it would keep the camera on in the background). For the switch: an *off* choice next to the pause button (one dwell could leave a gaze-only user without control); an automatic switch-off after inactivity (the user could not turn it on again alone); Android's camera permission only (revoking it ends the app's process, and it is harder for a carer to find).
+- **Consequences.** No camera image is ever kept or sent. It is shown only on the camera setup screen and on the calibration intro, which share the positioning panel (ARCHITECTURE §8 step 1). Because the camera restarts when the intro's preview hands over to the background session, calibration targets use only frames analysed after they appear, and a run stops with a message after 10 s without a frame. Battery use while gaze is active is the Phase 2 analysis cost (TP-PERF-03 on devices still open). Since Phase 4 the eye-control switch stops the camera while keeping the calibration; the privacy screen names it, and Android's camera permission remains a second way. A user who relies on gaze alone needs help to turn eye control on again, which the warning states. CameraSetupTest step 5 shows on an emulator that the switch stops the background session and that turning it on starts it again.
+- **Review trigger.** Device tests showing restart delays that disturb users, or a CameraX change to preview-less sessions; Phase 6 feedback on who turns eye control off and how it gets turned on again.
 
 ## ADR-023: Pause keeps the camera on; only Resume reacts to gaze
 
@@ -582,3 +586,41 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 - **Decision.** The calibration file holds, per display rotation, only: window size, density and rotation; the model's terms, penalty, standardisation and coefficients; the output correction; the openness baseline; the validation summary numbers; the creation time and app version. It is versioned; unknown versions and invalid models are replaced and the user is told. Delete-all removes it. Replay traces stay outside the repository and are passed to the test by path; the harness is skipped without them.
 - **Consequences.** A recalibration cannot reuse earlier samples. TP-REPLAY-01 gains expected-output comparisons only when consenting team members' traces exist; the format is defined in `ReplayTest`.
 
+## ADR-026: Keyboard layouts: generated alphabetical pages; phone-keypad letter groups at Level B
+
+- **Status.** Accepted in Phase 4; to be reviewed with TP-UX-02 results.
+- **Context.** Keys must be as large as the validated accuracy requires (ADR-008), so a phone shows few keys at a time, and how many depends on the person. A fixed layout such as QWERTY cannot be re-cut into any number of columns without losing its order, and its value (touch-typing memory) does not carry over to gaze. Greek needs the tonos and the dialytika.
+- **Decision.**
+  - The engine (`KeyboardLayouts`) generates the keys in order of importance: up to three word suggestions, the letters, Space, Delete, Done, Shift, Accent (Greek, Level A only), a symbols group chosen for the field kind, a digits group, Language and Clear. `AdaptiveGrid` sizes the grid from the calibration's recommended pitch (1.2 cm, the smallest, without a calibration) and the keys are cut into pages of that many cells; every page then ends with *More*.
+  - Letters are in **alphabetical order**, so that they read the same at any number of columns.
+  - **Level A** gives every letter its own key and is used only when every main key fits on one page; otherwise **Level B** groups the letters as phone keypads do (English `abc def ghi jkl mno pqrs tuv wxyz`; Greek `αβγ δεζ ηθι κλμ νξο πρσ τυφ χψω`). The first selection opens the group as large keys, the second types the letter.
+  - At Level B each Greek vowel is followed in its group by its marked forms (α ά, ι ί ϊ ΐ), so every letter, marked or not, takes at most two selections (TP-UNIT-07). At Level A the Accent key composes with the next vowel (`GreekRules`); a word-final σ becomes ς when the word ends.
+  - Passwords and web addresses get no suggestions; passwords are masked in the preview, hidden from accessibility services and typed in a secure window (`FLAG_SECURE`).
+- **Alternatives.** QWERTY (familiar, but its rows do not fit at gaze pitch and break when re-cut); frequency-ordered or optimised layouts (fewer selections per character in theory, but unfamiliar; a Phase 6 option if TP-UX-02 is slow); Dasher-style continuous entry or scanning (the Phase 6 fallbacks of Gate G4, PROJECT_PLAN §4).
+- **Consequences.** A letter costs one selection at Level A and two at Level B, plus *More* when its key is on another page; TP-UX-02 measures the real cost as selections per character (ADR-028). The Greek groups take the alphabet in threes; they were not checked against a published keypad standard. The level follows the screen and the pitch, not the user's choice; a manual override can be added if TP-UX-02 shows the need.
+- **Review trigger.** TP-UX-02 speed below Gate G4, or participants' comments on finding letters.
+
+## ADR-027: Text entry: one request at a time through `TextEntryRequester`, served by a full-screen keyboard route
+
+- **Status.** Accepted in Phase 4.
+- **Context.** Feature modules may not depend on each other (ARCHITECTURE R-4), yet the browser (Phase 5) and the keyboard practice screen need typed text. Navigation 3's `NavDisplay` removes the screens below the top entry from composition, so a coroutine started in a screen's composition is cancelled when the keyboard opens over it. Typed text must never reach saved state or storage (ADR-015).
+- **Decision.**
+  - `:core:model` defines `TextEntryRequester` (`suspend fun requestText(TextEntryRequest): TextEntryResult`), with a request carrying the field's label, kind (text, search, web address, password), initial text, language and maximum length, and a result that is `Done(text)` or `Cancelled`.
+  - `:app` implements it with `TextEntryCoordinator`, which holds at most one pending request; a new request ends the previous one as `Cancelled`. While a request is pending, the navigation shows the keyboard route on top; when it ends, the route is removed. Back on the keyboard cancels, asking first if the text was changed.
+  - Callers launch requests from the application's UI scope (`AppContainer.uiScope`, main thread), never from a screen's composition, so a request survives the keyboard covering its screen.
+  - The text lives only in the keyboard's state while it is open and then in the caller's field; the route key holds no text, so nothing typed enters the saved back stack.
+- **Alternatives.** A keyboard drawn inside each screen (every feature would depend on the keyboard); passing the text back through the back stack (it would be saved with the navigation state); a system input method (Phase 7 experiment, ADR-010).
+- **Consequences.** One keyboard at a time. If the process ends while the keyboard is open, the request and its text are lost and the restored keyboard route is removed. Phase 5 must launch page-field requests the same way and handle `Cancelled`.
+- **Review trigger.** A need for two text fields at once, or the Phase 7 input-method experiment.
+
+## ADR-028: Typing-test measures from counts and times only, shown on screen; the MSD error rate bounds the not corrected error rate
+
+- **Status.** Accepted in Phase 4; awaits the TP-UX-02 pilot.
+- **Context.** Gate G4 asks for at least 3 words per minute with at most 5 % uncorrected errors. The established analysis of corrected and not corrected errors classifies every keystroke of the input stream (Soukoreff and MacKenzie, 2003; Wobbrock and Myers, 2006), which requires recording the text as it is typed; the brief forbids recording user activity and collecting typed text (ADR-015). The input-stream paradigm also does not fit features such as word prediction (Zhang and Wobbrock, 2019), which this keyboard has.
+- **Decision.**
+  - For each phrase, `TypingTrial` keeps counts and monotonic times only and computes: words per minute, (|T| − 1) / S × 60 / 5 (as given by Wobbrock and Myers, 2006); selections per character, |IS| / |T|, counting every selection except Done (Soukoreff and MacKenzie, 2001); the MSD error rate of the final text, MSD(P, T) / max(|P|, |T|) (Soukoreff and MacKenzie, 2001); and the number of corrections (Delete, or Clear once confirmed). The typing-test screen shows each phrase's numbers and the block means; nothing is stored, logged or sent, and the experimenter writes them down.
+  - **Not corrected errors.** With INF = MSD(P, T) and C = max(|P|, |T|) − MSD(P, T) (Soukoreff and MacKenzie, 2003, as restated by Arif and Stuerzlinger, 2009), the not corrected error rate INF / (C + INF + IF) equals MSD(P, T) / (max(|P|, |T|) + IF), which is never above the MSD error rate and equals it when no error was corrected. Gate G4's error criterion is therefore tested with the MSD error rate: it is met only if the MSD error rate is at most 5 %, a conservative test. The corrected error rate is not computed; the number of corrections stands for corrective effort.
+  - **Phrases.** Own frozen sets in `TypingPhrases`: for English and for Greek, 5 practice phrases and three blocks of 10; lower case, 15 to 40 characters, every word in the pinned word lists. A unit test types every phrase exactly at both levels.
+- **Alternatives.** Logging the input stream or transcription sequences for later analysis (contrary to ADR-015); a published English phrase set (better comparability with other studies, but no matching Greek set in this project, and its words were not checked against the word lists).
+- **Consequences.** Results compare well within EyeAccess studies and only loosely with published ones. The error criterion is stricter than the gate's wording. Results typed by touch on a phone without calibration are not study results, which the screen states.
+- **Review trigger.** An ethics-approved study protocol that allows recording input streams with consent, or TP-UX-02 results near the gate thresholds.

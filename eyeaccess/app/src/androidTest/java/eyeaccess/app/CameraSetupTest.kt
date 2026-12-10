@@ -267,9 +267,11 @@ class CameraSetupTest {
         screens.assertShown(hasText(warning), "The warning \"$warning\"")
         assertTrue("Eye control went off before the warning was answered", container.settings.value?.eyeControlEnabled == true)
         screens.click(screens.text(SettingsR.string.settings_eye_control_turn_off))
-        awaitStop("after eye control was turned off")
+        // The camera stops when the app recomposes with the stored setting; awaitStop does not
+        // drive Compose, so the setting is awaited and composed first.
         screens.awaitCondition("the setting to be stored") { container.settings.value?.eyeControlEnabled == false }
         compose.waitForIdle()
+        awaitStop("after eye control was turned off")
         assertTrue(
             "The pause button is still shown. Screen:\n${screens.screen()}",
             compose.onAllNodes(hasText(pause)).fetchSemanticsNodes().isEmpty(),
@@ -302,6 +304,10 @@ class CameraSetupTest {
      * [ScreenDriver.TIMEOUT_MILLIS], logs what the app was doing (the activity's lifecycle state,
      * whether the main thread responds, the stacks of the main, camera and analysis threads),
      * keeps waiting up to [LATE_STOP_MILLIS] to tell a late stop from a missing one, and fails.
+     *
+     * It only polls and does not drive Compose, so that a blocked main thread is reported rather
+     * than waited on. A stop that follows a recomposition (step 5) is therefore composed first,
+     * with [ScreenDriver] or `compose.waitForIdle()`.
      */
     private fun awaitStop(where: String) {
         val start = System.nanoTime()

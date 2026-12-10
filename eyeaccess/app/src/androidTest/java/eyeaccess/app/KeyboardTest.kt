@@ -154,7 +154,14 @@ class KeyboardTest {
         screens.click(screens.text(CoreUiR.string.core_ui_back))
         screens.awaitCondition("the practice texts to be cleared") { container.practiceTexts.value.isEmpty() }
         openPractice()
-        screens.assertShown(hasText(screens.text(KeyboardR.string.practice_empty)) and hasClickAction(), "An empty field")
+        // Every field shows "Empty" now, so the message field is found by its label as well.
+        val message = screens.text(KeyboardR.string.practice_field_message)
+        val empty = screens.text(KeyboardR.string.practice_empty)
+        screens.assertShown(hasText(message) and hasText(empty) and hasClickAction(), "The message field, empty")
+        assertTrue(
+            "The typed text is still shown. Screen:\n${screens.screen()}",
+            compose.onAllNodes(hasText("Hi")).fetchSemanticsNodes().isEmpty(),
+        )
     }
 
     @Test

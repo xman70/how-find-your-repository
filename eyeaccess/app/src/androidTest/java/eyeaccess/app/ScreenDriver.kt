@@ -4,6 +4,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.semantics.SemanticsActions
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -59,20 +60,26 @@ internal class ScreenDriver(private val compose: ComposeTestRule, private val co
         compose.waitForIdle()
     }
 
-    /** Polls [condition] off the main thread until it holds; fails with [what] and the screen otherwise. */
+    /**
+     * Waits until [condition] holds while Compose keeps running, as it does in the app; fails with
+     * [what] and the screen otherwise. [condition] runs on the test thread.
+     *
+     * [ComposeTestRule.waitUntil] runs pending composition work first and then advances the test
+     * clock frame by frame. A plain sleep loop does not: under the v2 test APIs, recomposition and
+     * effects (such as the start of the background camera session after a calibration is saved)
+     * run only when the test advances the clock, so such a loop waited for something that could
+     * not happen.
+     */
     fun awaitCondition(what: String, timeoutMillis: Long = TIMEOUT_MILLIS, condition: () -> Boolean) {
-        val deadline = System.nanoTime() + timeoutMillis * 1_000_000L
-        while (!condition()) {
-            if (System.nanoTime() > deadline) {
-                throw AssertionError("Timed out after $timeoutMillis ms waiting for $what. Screen:\n${screen()}")
-            }
-            Thread.sleep(POLL_MILLIS)
+        try {
+            compose.waitUntil(timeoutMillis) { condition() }
+        } catch (timeout: ComposeTimeoutException) {
+            throw AssertionError("Timed out after $timeoutMillis ms waiting for $what. Screen:\n${screen()}", timeout)
         }
     }
 
     companion object {
         const val TIMEOUT_MILLIS = 10_000L
-        private const val POLL_MILLIS = 100L
     }
 }
 

@@ -230,7 +230,7 @@ Facial gestures (for example, opening the mouth in Project Gameface, or the gest
 | Gesture alphabets | 86 % recognition (Zhang et al., 2017) | Fallback for very low accuracy (experimental) |
 | Switch scanning | Android Switch Access / Camera Switches (Google Accessibility Help, n.d., secondary) | Robust fallback for users unable to point (Phase 6) |
 
-These speeds were mostly measured with infrared trackers. **Front-camera EyeAccess should be expected to be slower.** The Phase 4 target is therefore modest: ≥ 3 WPM with ≤ 5 % uncorrected errors after practice, measured as words per minute, KSPC (MacKenzie, 2002) and MSD error rate (Soukoreff and MacKenzie, 2003). The target is a design threshold, not a literature value.
+These speeds were mostly measured with infrared trackers. **Front-camera EyeAccess should be expected to be slower.** The Phase 4 target is therefore modest: ≥ 3 WPM with ≤ 5 % uncorrected errors after practice, measured as words per minute, keystrokes per character (KSPC) and the MSD error rate (Soukoreff and MacKenzie, 2001; 2003). *(Citation corrected in Phase 4: KSPC as a measured rate, |IS| / |T|, is defined by Soukoreff and MacKenzie (2001); MacKenzie (2002) defines KSPC as an a priori characteristic of a technique, the sense used for the keyboard layouts. TEST_PLAN §4.1 and DECISIONS ADR-028 give the definitions used.)* The target is a design threshold, not a literature value.
 
 **Greek-specific requirements:**
 
@@ -518,6 +518,8 @@ Android Developers (2026m) *Mitigate security risks in your app* (index of commo
 
 Android Developers (2026n) *BOM to library version mapping* (Jetpack Compose). Available at: https://developer.android.com/develop/ui/compose/bom/bom-mapping (Accessed: 8 December 2026).
 
+Arif, A.S. and Stuerzlinger, W. (2009) 'Analysis of text entry performance metrics', in *2009 IEEE Toronto International Conference: Science and Technology for Humanity (TIC-STH)*. IEEE. doi: 10.1109/TIC-STH.2009.5444533. *(Added in Phase 4.)*
+
 Blignaut, P. and Wium, D. (2014) 'Eye-tracking data quality as affected by ethnicity and experimental design', *Behavior Research Methods*. doi: 10.3758/s13428-013-0343-0.
 
 Casiez, G., Roussel, N. and Vogel, D. (2012) '1€ filter: a simple speed-based low-pass filter for noisy input in interactive systems', in *Proceedings of the SIGCHI Conference on Human Factors in Computing Systems (CHI '12)*. New York: ACM. doi: 10.1145/2207676.2208639.
@@ -598,15 +600,21 @@ Penkar, A.M., Lutteroth, C. and Weber, G. (2012) 'Designing for the eye: design 
 
 Salvucci, D.D. and Goldberg, J.H. (2000) 'Identifying fixations and saccades in eye-tracking protocols', in *Proceedings of the Symposium on Eye Tracking Research and Applications (ETRA '00)*. New York: ACM. doi: 10.1145/355017.355028.
 
+Soukoreff, R.W. and MacKenzie, I.S. (2001) 'Measuring errors in text entry tasks: an application of the Levenshtein string distance statistic', in *CHI '01: Human Factors in Computing Systems*. New York: ACM. doi: 10.1145/634067.634256. *(Added in Phase 4.)*
+
 Soukoreff, R.W. and MacKenzie, I.S. (2003) 'Metrics for text entry research: an evaluation of MSD and KSPC, and a new unified error metric', in *Proceedings of the SIGCHI Conference on Human Factors in Computing Systems (CHI '03)*. New York: ACM. doi: 10.1145/642611.642632.
 
 Tuisku, O., Majaranta, P., Isokoski, P. and Räihä, K.-J. (2008) 'Now Dasher! Dash away! Longitudinal study of fast text entry by eye gaze', in *Proceedings of the Symposium on Eye Tracking Research and Applications (ETRA '08)*. New York: ACM. doi: 10.1145/1344471.1344476.
 
 Valliappan, N., Dai, N., Steinberg, E., He, J., Rogers, K., Ramachandran, V., Xu, P., Shojaeizadeh, M., Guo, L., Kohlhoff, K. and Navalpakkam, V. (2020) 'Accelerating eye movement research via accurate and affordable smartphone eye tracking', *Nature Communications*, 11. doi: 10.1038/s41467-020-18360-5.
 
+Wobbrock, J.O. and Myers, B.A. (2006) 'Analyzing the input stream for character-level errors in unconstrained text entry evaluations', *ACM Transactions on Computer-Human Interaction*. doi: 10.1145/1188816.1188819. *(Added in Phase 4.)*
+
 Ward, D.J. and MacKay, D.J.C. (2002) 'Fast hands-free writing by gaze direction', *Nature*, 418, p. 838. doi: 10.1038/418838a.
 
 Yan, G. and Grishchenko, I. (2022) *Model card: MediaPipe Face Mesh V2*. Google. Available at: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf (Accessed: 8 December 2026).
+
+Zhang, M.R. and Wobbrock, J.O. (2019) 'Beyond the input stream: making text entry evaluations more flexible with transcription sequences', in *UIST '19: ACM Symposium on User Interface Software and Technology*. New York: ACM. doi: 10.1145/3332165.3347922. *(Added in Phase 4.)*
 
 Zhang, X., Kulkarni, H. and Morris, M.R. (2017) 'Smartphone-based gaze gesture communication for people with motor disabilities', in *Proceedings of the 2017 CHI Conference on Human Factors in Computing Systems*. New York: ACM. doi: 10.1145/3025453.3025790.
 
@@ -620,6 +628,7 @@ Zhang, X., Kulkarni, H. and Morris, M.R. (2017) 'Smartphone-based gaze gesture c
 | Face Mesh V2 model card | Intended use, limitations, fairness figures | PDF downloaded and text extracted | **Verified (primary)** |
 | Project Gameface Android | Architecture, permissions, versions | Build and manifest files downloaded | **Verified (primary)** |
 | Scholarly literature (36 entries above: 34 peer-reviewed papers and 2 arXiv preprints, Kartynnik et al., 2019, and Ablavatski et al., 2020) | Bibliographic data, quoted figures | SciSpace records (title, authors, venue, DOI, abstract); targeted extraction for the Valliappan et al. and Zhang et al. figures | **Verified (record level)**. Page ranges and volume numbers were not verified and are omitted. |
+| Text-entry measures (Phase 4 additions: Soukoreff and MacKenzie, 2001; Wobbrock and Myers, 2006; Arif and Stuerzlinger, 2009; Zhang and Wobbrock, 2019) | Definitions of WPM, KSPC, the MSD error rate, INF and C, the total error rate; the limits of the input-stream paradigm | SciSpace records, and SciSpace text extraction from the papers. The full texts of the 2001 and 2003 papers were not read: the authors' site is blocked here. The 2003 identities INF = MSD(P, T) and C = max(\|P\|, \|T\|) − MSD(P, T) were checked through Arif and Stuerzlinger's (2009) restatement, and the WPM formula through Wobbrock and Myers (2006) and Arif and Stuerzlinger (2009) | **Verified (record level; formulas through secondary restatement)** |
 | Namnakani et al. (2023) author list | First author | Glasgow and Lancaster repository records via search (SciSpace listed a truncated author list) | **Corrected and verified** |
 | Google Play Help, Google Accessibility Help | Policy statements | Search-engine summaries; direct fetch blocked by the research environment | **Secondary**. Re-check before Phase 7 and Phase 8. |
 | MacRumors (2024) | iOS 18 Eye Tracking description | Search results | **Secondary** |
