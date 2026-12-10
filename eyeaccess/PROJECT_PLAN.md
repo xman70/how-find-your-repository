@@ -1,6 +1,6 @@
 # EyeAccess: Project Plan
 
-**Status:** Phase 4 built; CI run {{P4RUN}} on commit `{{P4SHA}}` passed every check (§8.5). Gate G4 is **not assessed**: its speed and error criterion needs the typing pilot (TP-UX-02), which has not been run. Gate G3 also needs its pilot (D4), and Gate G2's device criteria are still open (D6) (§8.4, §8.1). Phase 1 is complete; Gate G1 passed (§8.2).
+**Status:** Phase 4 built; CI run 48539056532 on commit `1db49d2` passed every check (§8.5). Gate G4 is **not assessed**: its speed and error criterion needs the typing pilot (TP-UX-02), which has not been run. Gate G3 also needs its pilot (D4), and Gate G2's device criteria are still open (D6) (§8.4, §8.1). Phase 1 is complete; Gate G1 passed (§8.2).
 **Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026
 **Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Test plan](TEST_PLAN.md)
 **Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).
@@ -420,7 +420,7 @@ Newest first. The section numbers do not change when a checkpoint is added, so r
 
 ### 8.5 End of Phase 4
 
-**Status, 10 December 2026: Phase 4 is built; CI run {{P4RUN}} on commit `{{P4SHA}}` passed every check. Gate G4 is not assessed: its speed and error criterion needs the typing pilot (TP-UX-02), which has not been run. Nobody has typed with their eyes yet.**
+**Status, 10 December 2026: Phase 4 is built; CI run 48539056532 on commit `1db49d2` passed every check. Gate G4 is not assessed: its speed and error criterion needs the typing pilot (TP-UX-02), which has not been run. Nobody has typed with their eyes yet.**
 
 **Assumption.** The reply to the Phase 3 report was "Continue", without the device results and pilot data that §9a's instruction asked for first. As in Phases 2 and 3, Phase 4 was built and checked as far as CI allows, and every gate criterion that needs people or devices is reported as not assessed. The keyboard sizes its keys from the calibration's recommended pitch, so a G3 fallback would change the keys' size but not this design.
 
@@ -439,9 +439,9 @@ Newest first. The section numbers do not change when a checkpoint is added, so r
 | Criterion | Evidence | Status |
 |---|---|---|
 | ≥ 3 WPM with ≤ 5 % uncorrected errors after practice, in the pilot (TP-UX-02) | Typing test built; protocol ready (docs/PILOT_PROTOCOL.md §6), with the MSD error rate as an upper bound of the not corrected error rate (ADR-028); no participant data | **Not assessed: needs pilot data** |
-| All `GreekRules` unit tests pass | `GreekRulesTest` (17 tests, TP-UNIT-06) passes in run {{P4RUN}} | **Passed** |
+| All `GreekRules` unit tests pass | `GreekRulesTest` (17 tests, TP-UNIT-06) passes in run 48539056532 | **Passed** |
 | The licence review is complete | Engineering review from the projects' own files (ADR-016); the CC BY-SA 4.0 legal code and the OPUS terms could not be read here; legal confirmation D3 open | **Passed (engineering review); legal confirmation open (D3)** |
-| Supporting: TP-UNIT-07, TP-PRIV-06 | `KeyboardControllerTest` (every letter in at most two selections at Level B) and the canary test pass in run {{P4RUN}} | **Passed** |
+| Supporting: TP-UNIT-07, TP-PRIV-06 | `KeyboardControllerTest` (every letter in at most two selections at Level B) and the canary test pass in run 48539056532 | **Passed** |
 
 **Found and fixed in Phase 4:**
 
@@ -462,7 +462,7 @@ Newest first. The section numbers do not change when a checkpoint is added, so r
 | 48424060755 | `78c0158` (with `f6cb380`) | Cancelled by the next push | Nothing: cancelled during the build. |
 | 48424847825 | `393d57b` | Failed (emulator jobs) | Build job passed: 296 JVM tests, no failures, 1 skipped. Instrumented: 73 tests, 2 failures on each emulator (item 4), 3 skipped. |
 | 48535903849 | `c4ed4b8` | Failed (API 28 and API 36 job, before compiling) | Build job passed: 296 JVM tests, no failures, 1 skipped; lint, privacy audits and release build passed. The API 28 and API 36 job failed on HTTP 429 from Maven Central (item 6). The 16 KB job passed with the fixes of item 4: 21 tests, no failures, 1 skipped (`CameraSetupTest` step 3). |
-| {{P4RUN}} | `{{P4SHA}}` | Passed (all four jobs) | Final Phase 4 run. {{P4JVM}} JVM tests, no failures, 1 skipped (TP-REPLAY-01). Instrumented tests: {{P4INST}}, no failures, {{P4SKIP}} skipped (`CameraSetupTest` step 3 on each emulator: no front camera). Lint, the privacy audits (TP-PRIV-01 unchanged), the R8 release build and 16 KB alignment (TP-REL-02) passed. |
+| 48539056532 | `1db49d2` | Passed (all four jobs) | Final Phase 4 run (22 minutes; the download-retry settings of item 6 in place). 296 JVM tests, no failures, 1 skipped (TP-REPLAY-01); no Kotlin compiler warnings, and lint's 7 warnings are all about newer versions. Instrumented tests: 52 on API 28 and API 36 and 21 on the 16 KB image, no failures, 3 skipped (`CameraSetupTest` step 3 on each emulator: no front camera). Lint, the privacy audits (TP-PRIV-01 unchanged), the R8 release build and 16 KB alignment (TP-REL-02) passed. |
 
 **Limitations and risks carried forward:**
 

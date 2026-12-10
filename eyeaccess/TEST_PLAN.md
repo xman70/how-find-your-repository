@@ -1,6 +1,6 @@
 # EyeAccess: Test Plan
 
-**Status:** Phase 1 to Phase 4 tests implemented and run in CI. Every automated test passes (Phase 1: run 48230691601; Phase 2: run 48288739609; Phase 3: run 48404084466; Phase 4: run {{P4RUN}}). The manual checks, the device procedures and the pilots have not been run. Results are in §3.1 to §3.4, one section per phase. Each phase adds its tests and reports the real results.
+**Status:** Phase 1 to Phase 4 tests implemented and run in CI. Every automated test passes (Phase 1: run 48230691601; Phase 2: run 48288739609; Phase 3: run 48404084466; Phase 4: run 48539056532). The manual checks, the device procedures and the pilots have not been run. Results are in §3.1 to §3.4, one section per phase. Each phase adds its tests and reports the real results.
 **Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026
 **Related:** [Project plan](PROJECT_PLAN.md) (gates in §4) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Feasibility report](docs/FEASIBILITY_REPORT.md)
 
@@ -140,7 +140,7 @@
 
 ### 3.4 Phase 4 implementation and results
 
-**Where the results come from.** CI run {{P4RUN}} (commit `{{P4SHA}}`, 10 December 2026): the build, {{P4JVM}} JVM tests (no failures; 1 skipped: TP-REPLAY-01, for want of traces), lint, the privacy audits (TP-PRIV-01, -02 and -05; the permissions are unchanged), the R8 release build, 16 KB alignment (TP-REL-02) and {{P4INST}} instrumented tests on three emulators (no failures; {{P4SKIP}} skipped: `CameraSetupTest` step 3 on each emulator, which has no front camera) all passed. **Nobody has typed with their eyes yet.** The CI emulators show no face, so the instrumented tests select keys with a click. A click calls the same action as a completed dwell (`gazeTarget` and `clickable` share the key's `onSelect`); dwell itself is covered by TP-UNIT-04 and `GazeTargetOnDeviceTest`.
+**Where the results come from.** CI run 48539056532 (commit `1db49d2`, 10 December 2026): the build, 296 JVM tests (no failures; 1 skipped: TP-REPLAY-01, for want of traces), lint, the privacy audits (TP-PRIV-01, -02 and -05; the permissions are unchanged), the R8 release build, 16 KB alignment (TP-REL-02) and 73 instrumented tests on three emulators (52 on API 28 and API 36 and 21 on the 16 KB image; no failures; 3 skipped: `CameraSetupTest` step 3 on each emulator, which has no front camera) all passed. **Nobody has typed with their eyes yet.** The CI emulators show no face, so the instrumented tests select keys with a click. A click calls the same action as a completed dwell (`gazeTarget` and `clickable` share the key's `onSelect`); dwell itself is covered by TP-UNIT-04 and `GazeTargetOnDeviceTest`.
 
 **Local JVM tests** (pure Kotlin, no Android) in `:core:engine`:
 
