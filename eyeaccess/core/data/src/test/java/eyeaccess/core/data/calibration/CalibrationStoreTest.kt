@@ -1,9 +1,11 @@
 package eyeaccess.core.data.calibration
 
 import eyeaccess.core.data.LocalDataEraser
+import eyeaccess.core.data.bookmarks.DataStoreBookmarkRepository
 import eyeaccess.core.data.settings.DataStoreSettingsRepository
 import eyeaccess.core.model.AppSettings
 import eyeaccess.core.model.AxisModel
+import eyeaccess.core.model.Bookmark
 import eyeaccess.core.model.CalibrationProfile
 import eyeaccess.core.model.DisplayRotation
 import eyeaccess.core.model.GazeModel
@@ -124,19 +126,26 @@ class CalibrationStoreTest {
     }
 
     @Test
-    fun deleteAllDataRemovesProfilesAndSettings() = runBlocking {
+    fun deleteAllDataRemovesProfilesBookmarksAndSettings() = runBlocking {
         val job = SupervisorJob()
         val scope = CoroutineScope(Dispatchers.IO + job)
         try {
             val settings = DataStoreSettingsRepository(DataStoreSettingsRepository.createStore(scope) { File(folder.root, "settings.json") })
             val calibration = DataStoreCalibrationRepository(DataStoreCalibrationRepository.createStore(scope) { file() })
+            val bookmarks = DataStoreBookmarkRepository(
+                DataStoreBookmarkRepository.createStore(scope) { File(folder.root, DataStoreBookmarkRepository.FILE_NAME) },
+            )
             settings.update { it.copy(onboardingCompleted = true) }
             calibration.save(profile())
-            LocalDataEraser(settings, calibration).deleteAllData()
+            bookmarks.add(Bookmark("https://example.com/", "Example"))
+            LocalDataEraser(settings, calibration, bookmarks).deleteAllData()
             assertEquals(AppSettings.DEFAULT, settings.settings.first())
             val after = calibration.profiles.first()
             assertTrue(after.byRotation.isEmpty())
             assertFalse(after.profilesWereReset)
+            val bookmarksAfter = bookmarks.bookmarks.first()
+            assertTrue(bookmarksAfter.items.isEmpty())
+            assertFalse(bookmarksAfter.wereReset)
         } finally {
             job.cancelAndJoin()
         }

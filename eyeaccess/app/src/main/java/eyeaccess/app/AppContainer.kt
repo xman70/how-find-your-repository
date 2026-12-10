@@ -8,9 +8,11 @@ import eyeaccess.feature.keyboard.WordLists
 import kotlinx.coroutines.flow.MutableStateFlow
 import android.content.Context
 import eyeaccess.core.data.LocalDataEraser
+import eyeaccess.core.data.bookmarks.DataStoreBookmarkRepository
 import eyeaccess.core.data.calibration.DataStoreCalibrationRepository
 import eyeaccess.core.data.settings.DataStoreSettingsRepository
 import eyeaccess.core.model.AppSettings
+import eyeaccess.core.model.BookmarkRepository
 import eyeaccess.core.model.CalibrationRepository
 import eyeaccess.core.model.DataEraser
 import eyeaccess.core.engine.gaze.FaceGazeTracker
@@ -42,7 +44,11 @@ class AppContainer(context: Context) {
     val calibrationRepository: CalibrationRepository =
         DataStoreCalibrationRepository.create(applicationContext, applicationScope)
 
-    val dataEraser: DataEraser = LocalDataEraser(settingsRepository, calibrationRepository)
+    /** Bookmarks: the only browsing data EyeAccess stores itself (ARCHITECTURE §11). */
+    val bookmarkRepository: BookmarkRepository =
+        DataStoreBookmarkRepository.create(applicationContext, applicationScope)
+
+    val dataEraser: DataEraser = LocalDataEraser(settingsRepository, calibrationRepository, bookmarkRepository)
 
     /**
      * The current settings, or null until they have been read once. Kept for the life of the

@@ -85,7 +85,7 @@ class DataStoreSettingsRepositoryTest {
     fun deleteAllDataRestoresDefaultsAndRestartsOnboarding() {
         val after = withRepository(settingsFile()) { repository ->
             repository.update { it.copy(onboardingCompleted = true, highContrast = false, dwellTimeMillis = 2_000) }
-            LocalDataEraser(repository, NoCalibration).deleteAllData()
+            LocalDataEraser(repository, NoCalibration, NoBookmarks).deleteAllData()
             repository.settings.first()
         }
         assertEquals(AppSettings.DEFAULT, after)
@@ -98,5 +98,13 @@ private object NoCalibration : eyeaccess.core.model.CalibrationRepository {
     override val profiles = kotlinx.coroutines.flow.flowOf(eyeaccess.core.model.StoredProfiles.EMPTY)
     override suspend fun save(profile: eyeaccess.core.model.CalibrationProfile) = Unit
     override suspend fun remove(rotation: eyeaccess.core.model.DisplayRotation) = Unit
+    override suspend fun clear() = Unit
+}
+
+/** Bookmark store stand-in for tests that only concern settings. */
+private object NoBookmarks : eyeaccess.core.model.BookmarkRepository {
+    override val bookmarks = kotlinx.coroutines.flow.flowOf(eyeaccess.core.model.StoredBookmarks())
+    override suspend fun add(bookmark: eyeaccess.core.model.Bookmark) = eyeaccess.core.model.BookmarkAddResult.ADDED
+    override suspend fun remove(url: String) = Unit
     override suspend fun clear() = Unit
 }

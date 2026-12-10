@@ -1,7 +1,5 @@
 package eyeaccess.core.engine.browser
 
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -106,19 +104,13 @@ object PageElementParser {
     /** Coordinates beyond this are treated as nonsense. */
     private const val MAX_COORDINATE = 1_000_000f
 
+    /** The expected form nests three deep (object, items array, item object). */
+    private const val MAX_NESTING = 8
+
     private val TOKEN = Regex("^e[0-9]{1,6}$")
 
-    private val json = Json { isLenient = false }
-
     fun parse(result: String?): PageElements {
-        if (result == null || result.isEmpty() || result.length > MAX_RESULT_CHARS) return PageElements.EMPTY
-        val root = try {
-            json.parseToJsonElement(result)
-        } catch (_: SerializationException) {
-            return PageElements.EMPTY
-        } catch (_: IllegalArgumentException) {
-            return PageElements.EMPTY
-        }
+        val root = ScriptResult.parse(result, MAX_RESULT_CHARS, MAX_NESTING) ?: return PageElements.EMPTY
         val obj = root as? JsonObject ?: return PageElements.EMPTY
         if ((obj["v"] as? JsonPrimitive)?.intValueOrNull() != 1) return PageElements.EMPTY
         val items = obj["items"] as? JsonArray ?: return PageElements.EMPTY
