@@ -1,0 +1,67 @@
+package eyeaccess.feature.browser.web
+
+import android.annotation.SuppressLint
+import android.view.View
+import android.webkit.CookieManager
+import android.webkit.WebSettings
+import android.webkit.WebView
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewFeature
+
+/**
+ * The hardened settings every browser tab's WebView gets (ARCHITECTURE §11). Each
+ * value is set explicitly, even where it matches today's default, because several defaults
+ * depend on the target SDK or the WebView version (WebSettings reference).
+ */
+internal object SecureWebSettings {
+
+    // Web pages need JavaScript. Pages can never reach app code: there is no JavaScript bridge
+    // (addJavascriptInterface is banned by the source audit, TEST_PLAN TP-PRIV-05 and TP-SEC-03).
+    @SuppressLint("SetJavaScriptEnabled")
+    fun apply(webView: WebView) {
+        val settings = webView.settings
+        settings.javaScriptEnabled = true
+        // Many sites keep their state in localStorage. It is cleared by "Clear browsing data"
+        // and by Delete all data.
+        settings.domStorageEnabled = true
+
+        // No access to the device's files or to other apps' content (TP-SEC-04). allowContentAccess
+        // defaults to true, and allowFileAccess to true for target SDKs below 30.
+        settings.allowFileAccess = false
+        settings.allowContentAccess = false
+
+        // HTTPS pages may not load HTTP parts (TP-SEC-05).
+        settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+
+        // No pop-up windows: a link that asks for a new window opens in the same tab.
+        settings.setSupportMultipleWindows(false)
+        settings.javaScriptCanOpenWindowsAutomatically = false
+
+        // Geolocation is on by default; EyeAccess has no location permission and denies it (TP-SEC-06).
+        settings.setGeolocationEnabled(false)
+        settings.mediaPlaybackRequiresUserGesture = true
+
+        // Pinch-style zoom from the zoom buttons, without the old on-screen zoom controls.
+        settings.setSupportZoom(true)
+        settings.builtInZoomControls = true
+        settings.displayZoomControls = false
+        settings.useWideViewPort = true
+        settings.loadWithOverviewMode = true
+
+        // Safe Browsing (TP-SEC-07). On by default where the device supports it.
+        settings.safeBrowsingEnabled = true
+
+        // Admins can make WebView open an authentication app for some addresses. That would leave
+        // a gaze user in another app, so it is turned off (WebSettingsCompat reference).
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ENTERPRISE_AUTHENTICATION_APP_LINK_POLICY)) {
+            WebSettingsCompat.setEnterpriseAuthenticationAppLinkPolicyEnabled(settings, false)
+        }
+
+        // No third-party cookies (the default since Android 5.0, set explicitly).
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false)
+
+        // Ask the autofill service to leave page fields alone. Android does not guarantee this
+        // (View.setImportantForAutofill reference), so the keyboard still never offers saved data.
+        webView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+    }
+}

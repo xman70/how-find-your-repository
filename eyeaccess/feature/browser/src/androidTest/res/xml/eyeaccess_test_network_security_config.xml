@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Instrumented tests of :feature:browser only. The certificate authority in
+  res/raw/eyeaccess_test_ca.pem was made for these tests ("EyeAccess test CA - instrumented tests
+  only"); its private key is in assets/testca, so the tests can issue certificates for a local
+  server at run time. Nothing outside this test APK trusts it. Cleartext stays off, as in the app.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/eyeaccess_test_ca" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

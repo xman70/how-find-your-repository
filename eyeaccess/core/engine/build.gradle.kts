@@ -21,6 +21,9 @@ kotlin {
 
 dependencies {
     api(project(":core:model"))
+    // Phase 5: reads the page-element script's JSON result (PageElementParser). Only the JSON
+    // tree parser is used, so the serialization compiler plugin is not needed.
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit4)
 }

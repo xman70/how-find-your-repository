@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TEST_PLAN TP-PRIV-05 (code-search rules), Phase 4.
+"""TEST_PLAN TP-PRIV-05 (code-search rules), Phase 5.
 
 Scans the production Kotlin sources (src/main of every app module) for calls that could log,
 print, store or send user content, or expose the app to web content.
@@ -19,8 +19,17 @@ Phase 4 rules (ADR-015, typed text):
     access, so typed text cannot outlive the field it was typed for;
   * nothing uses the clipboard, so typed text is never copied off its field.
 
-Later phases relax a rule only for the module that owns the capability (for example network
-APIs in :feature:browser in Phase 5) and record the change in TEST_PLAN.md.
+Phase 5 rules (ARCHITECTURE §11, the browser):
+  * WebView appears only in :feature:browser (rule R-2). Network APIs stay banned everywhere,
+    the browser included: web pages load only through WebView;
+  * nowhere: a proceed() call (certificate errors are never bypassed), WebView remote debugging,
+    mixed content, file or content access from pages, pop-up windows, geolocation, or Safe
+    Browsing reports;
+  * :feature:browser holds typed text (addresses, page fields), so the typed-text rules apply
+    to it too.
+
+Later phases relax a rule only for the module that owns the capability and record the change
+in TEST_PLAN.md.
 
 build-logic/ is not scanned: it holds Gradle plugins that run on the build machine (the
 checked model download, ADR-020), and none of its code is packaged into the app.
@@ -33,12 +42,14 @@ import re
 import sys
 
 TRACKING = "core/tracking/"
+BROWSER = "feature/browser/"
 
 # Code that holds typed text (ADR-015).
 TYPED_TEXT = (
     "feature/keyboard/",
     "core/engine/src/main/kotlin/eyeaccess/core/engine/keyboard/",
     "app/src/main/java/eyeaccess/app/textentry/",
+    BROWSER,
 )
 
 FILE_ACCESS = (
@@ -52,8 +63,30 @@ RULES = [
     (re.compile(r"(?<![\w.])println\(|\bSystem\.(out|err)\b|\.printStackTrace\("), "printing to standard output or error", ()),
     (re.compile(r"\baddJavascriptInterface\b"), "JavaScript bridge (never allowed)", ()),
     (re.compile(r"\bBitmap\b[\s\S]{0,40}\.compress\(|\bcompress\(\s*Bitmap\.CompressFormat|\bYuvImage\b"), "image encoding (frames are never saved)", ()),
-    (re.compile(r"\bjava\.net\.|\bHttpURLConnection\b|\bokhttp3?\b|\bio\.ktor\b|\bSocket\b"), "network API (no network access before Phase 5)", ()),
-    (re.compile(r"\bWebView\b"), "WebView (only :feature:browser, from Phase 5)", ()),
+    (
+        re.compile(r"\bjava\.net\.|\bHttpURLConnection\b|\bokhttp3?\b|\bio\.ktor\b|\bSocket\b"),
+        "network API (web pages load only through WebView in :feature:browser)",
+        (),
+    ),
+    (re.compile(r"\bWebView\b"), "WebView outside :feature:browser (rule R-2)", (BROWSER,)),
+    (re.compile(r"\bproceed\("), "proceed() call (certificate and other web errors are never bypassed)", ()),
+    (re.compile(r"\bsetWebContentsDebuggingEnabled\b"), "WebView remote debugging (pages could be inspected over USB)", ()),
+    (re.compile(r"\bMIXED_CONTENT_(ALWAYS_ALLOW|COMPATIBILITY_MODE)\b"), "mixed content allowed (HTTPS pages must not load HTTP parts)", ()),
+    (
+        re.compile(
+            r"\ballow(File|Content)Access\s*=\s*true\b|\bsetAllow(File|Content)Access\(\s*true\b"
+            r"|\bAllow(FileAccessFromFileURLs|UniversalAccessFromFileURLs)\b|\ballow(FileAccessFromFileURLs|UniversalAccessFromFileURLs)\b"
+        ),
+        "file or content access from web pages",
+        (),
+    ),
+    (
+        re.compile(r"\bsetSupportMultipleWindows\(\s*true\b|\bjavaScriptCanOpenWindowsAutomatically\s*=\s*true\b|\bsetJavaScriptCanOpenWindowsAutomatically\(\s*true\b"),
+        "pop-up windows from web pages",
+        (),
+    ),
+    (re.compile(r"\bsetGeolocationEnabled\(\s*true\b"), "geolocation for web pages", ()),
+    (re.compile(r"\b(backToSafety|showInterstitial|proceed)\(\s*true\b"), "Safe Browsing report sent to Google", ()),
     (re.compile(r"\bMediaStore\b"), "shared media storage (never allowed)", ()),
     (re.compile(r"\bClipboardManager\b|\bLocalClipboard(Manager)?\b|\bsetPrimaryClip\b"), "clipboard (typed text is never copied off its field)", ()),
     (
@@ -112,10 +145,12 @@ def main():
     findings = []
     tracking_files = 0
     typed_text_files = 0
+    browser_files = 0
     for path in files:
         relative = path.relative_to(root).as_posix()
         in_tracking = relative.startswith(TRACKING)
         tracking_files += in_tracking
+        browser_files += relative.startswith(BROWSER)
         rules = [(pattern, reason) for pattern, reason, allowed in RULES if not any(relative.startswith(a) for a in allowed)]
         if in_tracking:
             rules += TRACKING_RULES
@@ -141,13 +176,18 @@ def main():
     if typed_text_files == 0:
         print("::error title=TP-PRIV-05 source audit::" + escape_data("No typed-text sources found; the Phase 4 rules checked nothing"))
         return 1
+    if browser_files == 0:
+        print("::error title=TP-PRIV-05 source audit::" + escape_data("No :feature:browser sources found; the Phase 5 rules checked nothing"))
+        return 1
     print(
         "::notice title=TP-PRIV-05 source audit passed::"
         + escape_data(
-            f"{len(files)} production Kotlin files checked ({tracking_files} in :core:tracking, {typed_text_files} holding "
-            "typed text). No logging, printing, network, WebView, JavaScript-bridge, image-encoding, shared-media or "
-            "clipboard calls; camera, MediaPipe and image data only in :core:tracking, which has no file access; no "
-            "saved state, storage or file access where typed text is held."
+            f"{len(files)} production Kotlin files checked ({tracking_files} in :core:tracking, {browser_files} in "
+            f":feature:browser, {typed_text_files} holding typed text). No logging, printing, network, JavaScript-bridge, "
+            "image-encoding, shared-media or clipboard calls; WebView only in :feature:browser, with no proceed() call, "
+            "remote debugging, mixed content, file access, pop-ups, geolocation or Safe Browsing reports; camera, "
+            "MediaPipe and image data only in :core:tracking, which has no file access; no saved state, storage or file "
+            "access where typed text is held."
         )
     )
     return 0

@@ -73,6 +73,19 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 -I scripts/annotate_results.py log --root "$GITHUB_WORKSPACE" ci-logs/gradle-g1.log
 
+      # Phase 5: builds the instrumented-test APKs of the modules that have device tests, so a
+      # compile or packaging error in them shows here, minutes before the emulator jobs start.
+      - name: Build the instrumented-test APKs
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p ci-logs
+          ./gradlew --stacktrace --continue :app:assembleDebugAndroidTest :core:ui:assembleDebugAndroidTest \
+            :feature:browser:assembleDebugAndroidTest 2>&1 | tee ci-logs/gradle-androidtest-apks.log
+
+      - name: Annotate instrumented-test build log
+        if: ${{ !cancelled() }}
+        run: python3 -I scripts/annotate_results.py log --root "$GITHUB_WORKSPACE" ci-logs/gradle-androidtest-apks.log
+
       - name: Annotate unit tests
         if: ${{ !cancelled() }}
         run: python3 -I scripts/annotate_results.py tests --root "$GITHUB_WORKSPACE" .
@@ -242,6 +255,14 @@ jobs:
           find . -path '*androidTest-results*' -name 'logcat-eyeaccess.app.CameraSetupTest-step2*.txt' -print0 \
             | xargs -0 -r grep -h -i -E " [VDIWEF] [^:]*(camera|choreographer)[^:]*: " \
             | grep -v -E ":[[:space:]]+(at |\.\.\. [0-9]+ more)" | sed 's#^#| #' | head -150 || true
+
+      # Phase 5: the browser tests' measurements (the R7 spike and the test-server probe), by
+      # device, in their own step so the camera lines above cannot crowd them out.
+      - name: Browser measurements from the emulator tests
+        if: ${{ !cancelled() }}
+        run: |
+          find . -path '*androidTest-results*' -name 'logcat-eyeaccess.feature.browser.*.txt' -print0 \
+            | sort -z | xargs -0 -r grep -H "EyeAccessTest" | sed 's#^.*/androidTest-results/#| #' | head -600 || true
 
       - name: Upload instrumented test reports
         if: ${{ !cancelled() }}

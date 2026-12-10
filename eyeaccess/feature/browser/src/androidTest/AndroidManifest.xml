@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The test APK of :feature:browser only (a library's instrumented tests run in their own APK).
+  - TestHostActivity: an empty activity that holds the WebView under test.
+  - networkSecurityConfig: also trusts a certificate authority made for these tests, so a local
+    HTTPS server can serve valid, expired and mismatched certificates (TEST_PLAN TP-SEC-01). The
+    app's own configuration (app/src/main/res/xml) never trusts it.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application android:networkSecurityConfig="@xml/eyeaccess_test_network_security_config">
+        <!-- No action bar, so the page gets the whole screen. -->
+        <activity
+            android:name="eyeaccess.feature.browser.TestHostActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+    </application>
+
+</manifest>

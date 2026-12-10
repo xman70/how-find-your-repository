@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  :feature:browser (Phase 5).
+  - INTERNET: web pages for the browser. Rule R-2 keeps all WebView code in this module; nothing
+    else in EyeAccess opens a network connection (TEST_PLAN TP-PRIV-05).
+  - WebView metrics: opted out. The WebView guide says WebView can upload anonymous diagnostic
+    data to Google when the user has consented, per app, unless the app opts out with this tag
+    ("Managing WebView objects", Opt out of metrics collection). EyeAccess opts out, as it sends
+    nothing that the user did not ask for (ADR-015).
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application>
+        <meta-data
+            android:name="android.webkit.WebView.MetricsOptOut"
+            android:value="true" />
+    </application>
+
+</manifest>
