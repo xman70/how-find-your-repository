@@ -80,8 +80,7 @@ private fun blockedText(reason: BlockReason): NoticeText = when (reason) {
 @Composable
 private fun certificateText(problem: CertificateProblem): String = stringResource(
     when (problem) {
-        CertificateProblem.EXPIRED -> R.string.browser_certificate_expired
-        CertificateProblem.NOT_YET_VALID -> R.string.browser_certificate_not_yet_valid
+        CertificateProblem.DATE -> R.string.browser_certificate_date
         CertificateProblem.WRONG_SITE -> R.string.browser_certificate_wrong_site
         CertificateProblem.UNTRUSTED -> R.string.browser_certificate_untrusted
         CertificateProblem.OTHER -> R.string.browser_certificate_other

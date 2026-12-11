@@ -218,10 +218,14 @@ internal class BrowserTab(
     }
 
     override fun onMainFrameError(errorCode: Int) {
-        val notice = when (errorCode) {
-            WebViewClient.ERROR_FAILED_SSL_HANDSHAKE ->
+        val shown = mutableState.value.notice
+        val notice = when {
+            errorCode == WebViewClient.ERROR_UNSAFE_RESOURCE -> BrowserNotice.SafeBrowsingBlocked
+            // A certificate notice for this navigation already says why it failed; a later error
+            // for the cancelled load must not replace it with a vaguer one.
+            shown is BrowserNotice.CertificateError -> shown
+            errorCode == WebViewClient.ERROR_FAILED_SSL_HANDSHAKE ->
                 BrowserNotice.CertificateError(CertificateProblem.from(lastCertificateError))
-            WebViewClient.ERROR_UNSAFE_RESOURCE -> BrowserNotice.SafeBrowsingBlocked
             else -> BrowserNotice.LoadFailed(LoadFailure.from(errorCode))
         }
         mutableState.update { it.copy(loading = false, notice = notice) }

@@ -2,6 +2,8 @@ package eyeaccess.feature.browser.session
 
 import android.content.Context
 import android.content.MutableContextWrapper
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +31,7 @@ class BrowserSession(context: Context) {
     private val current = MutableStateFlow<Long?>(null)
     private var appVisible = true
     private var safeBrowsing = false
+    private var safeBrowsingStarted = false
     private var pendingNotice: BrowserNotice? = null
 
     internal val tabs: StateFlow<List<BrowserTab>> = tabList.asStateFlow()
@@ -51,7 +54,27 @@ class BrowserSession(context: Context) {
      */
     fun setSafeBrowsing(enabled: Boolean) {
         safeBrowsing = enabled
+        if (enabled) startSafeBrowsing()
         tabList.value.forEach { it.setSafeBrowsing(enabled) }
+    }
+
+    /**
+     * Before WebView 122, pages are not sure to be checked until Safe Browsing has been started;
+     * later versions start it themselves and answer this call at once (WebViewCompat reference,
+     * `startSafeBrowsing`). Called only once the user turned Safe Browsing on, as the reference
+     * asks, and at most once per session.
+     */
+    @Suppress("DEPRECATION")
+    private fun startSafeBrowsing() {
+        if (safeBrowsingStarted) return
+        safeBrowsingStarted = true
+        try {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.START_SAFE_BROWSING)) {
+                WebViewCompat.startSafeBrowsing(applicationContext, null)
+            }
+        } catch (_: RuntimeException) {
+            // WebView is missing, disabled or being updated: the tabs say so, and there is nothing to start.
+        }
     }
 
     /** Opens a new tab and shows it; null when [MAX_TABS] are open already. */

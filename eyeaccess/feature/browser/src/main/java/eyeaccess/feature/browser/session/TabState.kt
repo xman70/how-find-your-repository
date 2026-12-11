@@ -88,17 +88,21 @@ internal sealed interface BrowserNotice {
 
 /** The kinds of certificate problem the browser names. */
 internal enum class CertificateProblem {
-    EXPIRED,
-    NOT_YET_VALID,
+    /** Expired or not valid yet: WebView reports both as one error, so the device clock may be wrong. */
+    DATE,
     WRONG_SITE,
     UNTRUSTED,
     OTHER;
 
     companion object {
-        /** From an [SslError] primary error; null (not known) gives [OTHER]. */
+        /**
+         * From an [SslError] primary error; null (not known) gives [OTHER]. WebView reports a
+         * certificate outside its validity dates as `SSL_DATE_INVALID`, never as `SSL_EXPIRED` or
+         * `SSL_NOTYETVALID` (Chromium's `SslUtil.sslErrorFromNetErrorCode`); those two are
+         * mapped too, in case another WebView build uses them.
+         */
         fun from(primaryError: Int?): CertificateProblem = when (primaryError) {
-            SslError.SSL_EXPIRED -> EXPIRED
-            SslError.SSL_NOTYETVALID -> NOT_YET_VALID
+            SslError.SSL_DATE_INVALID, SslError.SSL_EXPIRED, SslError.SSL_NOTYETVALID -> DATE
             SslError.SSL_IDMISMATCH -> WRONG_SITE
             SslError.SSL_UNTRUSTED -> UNTRUSTED
             else -> OTHER

@@ -102,8 +102,7 @@
     <string name="browser_blocked_too_long_title">Δεν άνοιξε: πολύ μεγάλη διεύθυνση</string>
     <string name="browser_blocked_too_long_body">Η διεύθυνση είναι μεγαλύτερη από όσο δέχεται το EyeAccess.</string>
     <string name="browser_certificate_title">Δεν άνοιξε: δεν ήταν δυνατή η επαλήθευση του ιστότοπου</string>
-    <string name="browser_certificate_expired">Το πιστοποιητικό ασφαλείας του ιστότοπου έχει λήξει.</string>
-    <string name="browser_certificate_not_yet_valid">Το πιστοποιητικό ασφαλείας του ιστότοπου δεν ισχύει ακόμα. Ελέγξτε ότι η ημερομηνία και η ώρα της συσκευής είναι σωστές.</string>
+    <string name="browser_certificate_date">Το πιστοποιητικό ασφαλείας του ιστότοπου έχει λήξει ή δεν ισχύει ακόμα. Αν η ημερομηνία και η ώρα της συσκευής δεν είναι σωστές, διορθώστε τις και δοκιμάστε ξανά.</string>
     <string name="browser_certificate_wrong_site">Το πιστοποιητικό ασφαλείας ανήκει σε άλλον ιστότοπο.</string>
     <string name="browser_certificate_untrusted">Το πιστοποιητικό ασφαλείας δεν προέρχεται από αξιόπιστη αρχή.</string>
     <string name="browser_certificate_other">Δεν ήταν δυνατή η δημιουργία ασφαλούς σύνδεσης.</string>

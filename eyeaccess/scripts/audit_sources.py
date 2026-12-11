@@ -23,8 +23,10 @@ Phase 5 rules (ARCHITECTURE §11, the browser):
   * WebView appears only in :feature:browser (rule R-2). Network APIs stay banned everywhere,
     the browser included: web pages load only through WebView;
   * nowhere: a proceed() call (certificate errors are never bypassed), WebView remote debugging,
-    mixed content, file or content access from pages, pop-up windows, geolocation, or Safe
-    Browsing reports;
+    mixed content, file or content access from pages, pop-up windows, geolocation, Safe
+    Browsing reports, or a message channel between pages and app code (TP-SEC-03);
+  * :feature:browser starts no other app, no download and no window for a page (TP-SEC-02,
+    TP-SEC-09);
   * :feature:browser holds typed text (addresses, page fields), so the typed-text rules apply
     to it too;
   * :feature:browser may name android.graphics.Bitmap only for the favicon parameter of
@@ -64,6 +66,14 @@ RULES = [
     (re.compile(r"\bandroid\.util\.Log\b|(?<![\w.])Log\.(v|d|i|w|e|wtf)\("), "Android logging (no logging facade exists yet)", ()),
     (re.compile(r"(?<![\w.])println\(|\bSystem\.(out|err)\b|\.printStackTrace\("), "printing to standard output or error", ()),
     (re.compile(r"\baddJavascriptInterface\b"), "JavaScript bridge (never allowed)", ()),
+    (
+        re.compile(
+            r"\baddWebMessageListener\b|\baddDocumentStartJavaScript\b|\bcreateWebMessageChannel\b|\bpostWebMessage\b"
+            r"|\bWebMessagePort(Compat)?\b|\bJavaScriptReplyProxy\b"
+        ),
+        "message channel between web pages and app code (pages never reach app code, TP-SEC-03)",
+        (),
+    ),
     (re.compile(r"\bBitmap\b[\s\S]{0,40}\.compress\(|\bcompress\(\s*Bitmap\.CompressFormat|\bYuvImage\b"), "image encoding (frames are never saved)", ()),
     (
         re.compile(r"\bjava\.net\.|\bHttpURLConnection\b|\bokhttp3?\b|\bio\.ktor\b|\bSocket\b"),
@@ -108,6 +118,14 @@ RULES = [
 # parameter of onPageStarted, nowhere else (no page images are read, kept or sent).
 BROWSER_BITMAP = re.compile(r"\bBitmap\b")
 BROWSER_BITMAP_ALLOWED = re.compile(r"^\s*import android\.graphics\.Bitmap\s*$|\bfavicon: Bitmap\?\)")
+
+# Rules for :feature:browser only: a page can never make EyeAccess open another app, download a
+# file or open a window (TP-SEC-02, TP-SEC-09).
+BROWSER_RULES = [
+    (re.compile(r"\bstartActivit(y|ies|yForResult)\(|\bIntent\.parseUri\b|\bPendingIntent\b"), "another app opened from the browser (TP-SEC-02)"),
+    (re.compile(r"\bDownloadManager\b"), "a download started by the browser (downloads are refused, TP-SEC-09)"),
+    (re.compile(r"\bonCreateWindow\b"), "a new window for a page (pop-ups are never opened, TP-SEC-09)"),
+]
 
 # Rules for :core:tracking only: frames must never reach storage.
 TRACKING_RULES = [
@@ -164,6 +182,8 @@ def main():
         rules = [(pattern, reason) for pattern, reason, allowed in RULES if not any(relative.startswith(a) for a in allowed)]
         if in_tracking:
             rules += TRACKING_RULES
+        if relative.startswith(BROWSER):
+            rules += BROWSER_RULES
         if relative.startswith(TYPED_TEXT):
             typed_text_files += 1
             rules += TYPED_TEXT_RULES
@@ -196,8 +216,9 @@ def main():
         + escape_data(
             f"{len(files)} production Kotlin files checked ({tracking_files} in :core:tracking, {browser_files} in "
             f":feature:browser, {typed_text_files} holding typed text). No logging, printing, network, JavaScript-bridge, "
-            "image-encoding, shared-media or clipboard calls; WebView only in :feature:browser, with no proceed() call, "
-            "remote debugging, mixed content, file access, pop-ups, geolocation or Safe Browsing reports; camera, "
+            "message-channel, image-encoding, shared-media or clipboard calls; WebView only in :feature:browser, with no "
+            "proceed() call, remote debugging, mixed content, file access, pop-ups, geolocation or Safe Browsing reports, "
+            "and no other app, download or window opened from it; camera, "
             "MediaPipe and image data only in :core:tracking, which has no file access; no saved state, storage or file "
             "access where typed text is held."
         )

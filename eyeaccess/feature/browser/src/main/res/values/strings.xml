@@ -109,8 +109,7 @@
     <string name="browser_blocked_too_long_title">Not opened: address too long</string>
     <string name="browser_blocked_too_long_body">The address is longer than EyeAccess accepts.</string>
     <string name="browser_certificate_title">Not opened: the website could not be verified</string>
-    <string name="browser_certificate_expired">The website\'s security certificate has expired.</string>
-    <string name="browser_certificate_not_yet_valid">The website\'s security certificate is not valid yet. Check that the date and time on this device are right.</string>
+    <string name="browser_certificate_date">The website\'s security certificate has expired or is not valid yet. If the date and time on this device are wrong, correct them and try again.</string>
     <string name="browser_certificate_wrong_site">The security certificate belongs to a different website.</string>
     <string name="browser_certificate_untrusted">The security certificate is not from a trusted authority.</string>
     <string name="browser_certificate_other">A secure connection could not be set up.</string>

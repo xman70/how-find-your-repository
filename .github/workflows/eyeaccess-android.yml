@@ -264,6 +264,15 @@ jobs:
           find . -path '*androidTest-results*' -name 'logcat-eyeaccess.feature.browser.*.txt' -print0 \
             | sort -z | xargs -0 -r grep -H "EyeAccessTest" | sed 's#^.*/androidTest-results/#| #' | head -600 || true
 
+      # An app crash ends the instrumentation run before the reports can say why; the crash's own
+      # lines in the per-test logcat files do. Emulator runs hold test data only, never a user's.
+      - name: App crashes during the emulator tests
+        if: ${{ !cancelled() }}
+        run: |
+          find . -path '*androidTest-results*' -name 'logcat-*.txt' -print0 \
+            | sort -z | xargs -0 -r grep -H -E " E AndroidRuntime: | F (DEBUG|libc) +: | ActivityManager: (Process eyeaccess.* has died|ANR in )| E chromium: .*FATAL" \
+            | sed 's#^.*/androidTest-results/#| #' | head -300 || true
+
       - name: Upload instrumented test reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
@@ -339,6 +348,15 @@ jobs:
           find . -path '*androidTest-results*' -name 'logcat-eyeaccess.app.CameraSetupTest-step2*.txt' -print0 \
             | xargs -0 -r grep -h -i -E " [VDIWEF] [^:]*(camera|choreographer)[^:]*: " \
             | grep -v -E ":[[:space:]]+(at |\.\.\. [0-9]+ more)" | sed 's#^#| #' | head -150 || true
+
+      # An app crash ends the instrumentation run before the reports can say why; the crash's own
+      # lines in the per-test logcat files do. Emulator runs hold test data only, never a user's.
+      - name: App crashes during the 16 KB emulator tests
+        if: ${{ !cancelled() }}
+        run: |
+          find . -path '*androidTest-results*' -name 'logcat-*.txt' -print0 \
+            | sort -z | xargs -0 -r grep -H -E " E AndroidRuntime: | F (DEBUG|libc) +: | ActivityManager: (Process eyeaccess.* has died|ANR in )| E chromium: .*FATAL" \
+            | sed 's#^.*/androidTest-results/#| #' | head -300 || true
 
       - name: Upload the 16 KB test reports
         if: ${{ !cancelled() }}
