@@ -368,13 +368,17 @@ jobs:
       - name: App crashes during the 16 KB emulator tests
         if: ${{ !cancelled() }}
         run: |
-          crash=" E AndroidRuntime: | F (DEBUG|libc) +: | ActivityManager: (Process eyeaccess.* has died|ANR in )| E chromium: .*FATAL|Fatal signal|dlopen failed| [EF] (cr_)?WebViewFactory"
+          crash=" E AndroidRuntime: | F (DEBUG|libc) +: |(Process|process) com\.example\.eyeaccess.*(died|crash)|ANR in |lowmemorykiller|lmkd.*(Kill|kill)|am_kill|Killing [0-9]+:com\.example\.eyeaccess| E chromium: .*FATAL|Fatal signal|dlopen failed| [EF] (cr_)?WebViewFactory|Instrumentation.*crash"
           find . -path '*androidTest-results*' -name 'logcat-*.txt' -print0 \
             | sort -z | xargs -0 -r grep -H -E "$crash" \
             | sed 's#^.*/androidTest-results/#| #' | head -300 || true
           if [ -s ci-logs/device-16k.log ]; then
             echo "Device log: $(wc -l < ci-logs/device-16k.log) lines. Crash lines:"
             grep -E "$crash" ci-logs/device-16k.log | head -300 | sed 's#^#| #' || true
+            echo "First and last lines, to show what the log covers:"
+            { head -n 2 ci-logs/device-16k.log; tail -n 2 ci-logs/device-16k.log; } | cut -c1-200 | sed 's#^#| #'
+            echo "Lines about the app's process ending:"
+            grep -E "com\.example\.eyeaccess" ci-logs/device-16k.log | grep -i -E "die|kill|crash|exit|signal|anr" | head -60 | cut -c1-300 | sed 's#^#| #' || true
           else
             echo "(no device log was recorded)"
           fi

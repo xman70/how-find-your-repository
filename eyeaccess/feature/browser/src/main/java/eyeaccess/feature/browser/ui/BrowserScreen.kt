@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -120,11 +121,22 @@ fun BrowserScreen(
                 // Both bars are always laid out and at most one is shown, so the page keeps its size
                 // when Area selection starts or a panel covers it. Otherwise the page would grow
                 // under the list, and content fixed to the bottom of a page (a cookie banner, a
-                // tab bar) would move out of the area the user chose.
-                Box(modifier = Modifier.fillMaxWidth()) {
+                // tab bar) would move out of the area the user chose. The hidden bar is measured but
+                // never placed, so it is not drawn and takes no touches: an earlier version kept it
+                // on top, transparent, and it swallowed every tap on the toolbar (TP-INST-09).
+                val toolbarShown = panel == BrowserPanel.None && !controller.areaMode
+                val areaBarShown = panel == BrowserPanel.None && controller.areaMode
+                OneOfSameSize(
+                    shown = when {
+                        toolbarShown -> 0
+                        areaBarShown -> 1
+                        else -> null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Toolbar(
                         state = tabState,
-                        shown = panel == BrowserPanel.None && !controller.areaMode,
+                        shown = toolbarShown,
                         onBack = { if (!controller.back()) onClose() },
                         onAddress = controller::editAddress,
                         onMenu = { controller.openPanel(BrowserPanel.Menu) },
@@ -134,7 +146,7 @@ fun BrowserScreen(
                         onDown = { controller.scroll(down = true) },
                     )
                     AreaBar(
-                        shown = panel == BrowserPanel.None && controller.areaMode,
+                        shown = areaBarShown,
                         onCancel = controller::cancelArea,
                     )
                 }
@@ -427,6 +439,22 @@ private fun Toolbar(
  * out of the semantics tree, so TalkBack does not offer it. Its buttons must also be disabled, so
  * that neither a touch nor a dwell selects them.
  */
+/**
+ * Lays out every child and takes the size of the largest, but places only the child at [shown]
+ * (none when null). Unplaced children are neither drawn nor touched.
+ */
+@Composable
+private fun OneOfSameSize(shown: Int?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Layout(content = content, modifier = modifier) { measurables, constraints ->
+        val placeables = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
+        val width = placeables.maxOfOrNull { it.width }?.coerceIn(constraints.minWidth, constraints.maxWidth) ?: constraints.minWidth
+        val height = placeables.maxOfOrNull { it.height }?.coerceIn(constraints.minHeight, constraints.maxHeight) ?: constraints.minHeight
+        layout(width, height) {
+            if (shown != null) placeables.getOrNull(shown)?.place(0, 0)
+        }
+    }
+}
+
 private fun Modifier.shownOnlyIf(shown: Boolean): Modifier =
     if (shown) this else this.alpha(0f).clearAndSetSemantics { }
 
