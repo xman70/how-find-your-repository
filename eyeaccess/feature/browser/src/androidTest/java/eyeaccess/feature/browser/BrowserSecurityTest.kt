@@ -7,11 +7,13 @@ import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebSettings
+import android.webkit.WebView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import androidx.webkit.WebViewMediaIntegrityApiStatusConfig
 import eyeaccess.core.engine.browser.BlockReason
 import eyeaccess.feature.browser.session.BrowserNotice
 import eyeaccess.feature.browser.session.CertificateProblem
@@ -19,6 +21,7 @@ import eyeaccess.feature.browser.web.BrowserChromeClient
 import eyeaccess.feature.browser.web.BrowserWebViewClient
 import okhttp3.tls.HeldCertificate
 import org.json.JSONObject
+import org.json.JSONArray
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -97,6 +100,14 @@ class BrowserSecurityTest {
                     } else {
                         false
                     },
+                "mediaIntegrityApiDisabled" to
+                    if (WebViewFeature.isFeatureSupported(WebViewFeature.WEBVIEW_MEDIA_INTEGRITY_API_STATUS)) {
+                        WebSettingsCompat.getWebViewMediaIntegrityApiStatus(s).defaultStatus ==
+                            WebViewMediaIntegrityApiStatusConfig.WEBVIEW_MEDIA_INTEGRITY_API_DISABLED &&
+                            WebSettingsCompat.getWebViewMediaIntegrityApiStatus(s).overrideRules.isEmpty()
+                    } else {
+                        true
+                    },
                 "acceptThirdPartyCookies" to CookieManager.getInstance().acceptThirdPartyCookies(view),
                 "autofillExcluded" to (view.importantForAutofill == View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS),
                 "browserWebViewClient" to (view.webViewClient is BrowserWebViewClient),
@@ -122,6 +133,7 @@ class BrowserSecurityTest {
             "loadWithOverviewMode" to true,
             "safeBrowsingEnabled" to false,
             "enterpriseAuthenticationAppLinkPolicyEnabled" to false,
+            "mediaIntegrityApiDisabled" to true,
             "acceptThirdPartyCookies" to false,
             "autofillExcluded" to true,
             "browserWebViewClient" to true,
@@ -138,6 +150,9 @@ class BrowserSecurityTest {
             return onMain { view.settings.safeBrowsingEnabled }
         }
         assertFalse("Safe Browsing is on by default", enabled())
+        val honoured = safeBrowsingSettingIsReported()
+        logResult("TP-SEC-07 setting reported by this WebView: $honoured")
+        assumeTrue(DEVICE_OPT_OUT, honoured)
         onMain { host.session.setSafeBrowsing(true) }
         assertTrue("The open tab did not follow the choice", enabled())
         host.openTab()
@@ -296,9 +311,44 @@ class BrowserSecurityTest {
         assertFalse("The tab shows a file address", host.state.url.orEmpty().startsWith("file:"))
     }
 
+    /**
+     * A form sent with POST never passes `shouldOverrideUrlLoading` (WebViewClient reference:
+     * "This method is not called for POST requests"), so the navigation policy cannot see it. For
+     * cleartext, WebView's network stack refuses it instead, following the network security
+     * configuration (cleartext off, as in the app): no request may reach the cleartext server.
+     */
+    @Test
+    fun aFormPostToCleartextNeverLeaves() {
+        val cleartext = server(certificate = null)
+        cleartext.page("/form", testPage("posted", "<p>Cleartext form target</p>"))
+        val site = server()
+        site.page(
+            "/",
+            testPage(
+                "form",
+                "<form id=\"f\" method=\"post\" action=\"" + cleartext.url("/form") + "\">" +
+                    "<input name=\"q\" value=\"form-value\" aria-label=\"Value\"></form>",
+            ),
+        )
+        host.openPage(site.url("/"), "form")
+        host.evaluate("document.getElementById('f').submit(); true")
+        host.awaitState(NOTICE_WAIT_MILLIS) { it.notice != null }
+        Thread.sleep(SETTLE_MILLIS)
+        val shown = host.evaluateOrNull("window.testPage")
+        logResult("TP-SEC-02 cleartext POST: notice=${host.state.notice} requests=${cleartext.requestCount} page=$shown")
+        assertEquals("A cleartext form request was made", 0, cleartext.requestCount)
+        assertNotEquals("The cleartext page is shown", "\"posted\"", shown)
+    }
+
     // TP-SEC-03
 
-    /** The code search (TP-PRIV-05) bans every bridge; this checks that pages see none of the usual names. */
+    /**
+     * The code search (TP-PRIV-05) bans every bridge; this checks that pages see none of the usual
+     * names. One is WebView's own: from some version, WebView gives pages `android.webview` for its
+     * Media Integrity API, which EyeAccess disables (ADR-030). It is accepted only with that shape,
+     * an `android` object holding only a `webview` object whose members all name Media Integrity;
+     * anything else under the name fails, and its members are logged.
+     */
     @Test
     fun pagesSeeNoBridgeObjects() {
         val site = server()
@@ -310,8 +360,26 @@ class BrowserSecurityTest {
                 "'searchBoxJavaBridge_', 'accessibility', 'accessibilityTraversal', 'HTMLOUT'];" +
                 "return names.filter(function (n) { return typeof window[n] !== 'undefined'; }); })()",
         )
-        logResult("TP-SEC-03 bridge names visible to pages: $found")
-        assertEquals("[]", found)
+        val androidShape = host.evaluate(
+            "(function () { var a = window.android; if (typeof a === 'undefined') return null;" +
+                "function members(o) { var out = []; for (var k in o) out.push(k);" +
+                "  Object.getOwnPropertyNames(o).forEach(function (k) { if (out.indexOf(k) < 0) out.push(k); }); return out.sort(); }" +
+                "var w = a && a.webview; return { android: members(a), webview: w ? members(w) : null }; })()",
+        )
+        logResult("TP-SEC-03 bridge names visible to pages: $found; android=$androidShape")
+        val names = JSONArray(found).let { array -> List(array.length()) { array.getString(it) } }
+        val unexpected = names.filterNot { it == "android" && isWebViewsOwnAndroidObject(androidShape) }
+        assertEquals("Names visible to pages: $found, android=$androidShape", emptyList<String>(), unexpected)
+    }
+
+    private fun isWebViewsOwnAndroidObject(shape: String?): Boolean {
+        if (shape == null || shape == "null") return false
+        val json = JSONObject(shape)
+        val android = json.getJSONArray("android")
+        val webview = json.optJSONArray("webview") ?: return false
+        val members = List(webview.length()) { webview.getString(it) }
+        return android.length() == 1 && android.getString(0) == "webview" &&
+            members.isNotEmpty() && members.all { it.contains("MediaIntegrity") }
     }
 
     // TP-SEC-04
@@ -528,9 +596,27 @@ class BrowserSecurityTest {
         val blocked = on.awaitState(SAFE_BROWSING_WAIT_MILLIS) { it.notice == BrowserNotice.SafeBrowsingBlocked }
         val stayed = on.awaitPage("safe", SAFE_BROWSING_WAIT_MILLIS)
         logResult("TP-SEC-07 on: started=${started.get()} blocked=$blocked notice=${on.state.notice} safePageStayed=$stayed")
-        if (started.get() == true) {
+        val honoured = safeBrowsingSettingIsReported()
+        logResult("TP-SEC-07 setting reported by this WebView: $honoured")
+        if (started.get() == true && honoured) {
             assertTrue("Safe Browsing did not block its test threat", blocked)
             assertTrue("The page before the threat is not shown", stayed)
+        }
+    }
+
+    /**
+     * Whether this WebView reports a WebView's Safe Browsing setting as set. WebView 69 (API 28's
+     * emulator) does not: its AwSettings.getSafeBrowsingEnabled returns false whenever the device's
+     * user has not opted in to Safe Browsing (Chromium 69.0.3497.100 source), whatever the app set,
+     * and then Safe Browsing does not run in the app at all.
+     */
+    private fun safeBrowsingSettingIsReported(): Boolean = onMain {
+        val probe = WebView(InstrumentationRegistry.getInstrumentation().targetContext)
+        try {
+            probe.settings.safeBrowsingEnabled = true
+            probe.settings.safeBrowsingEnabled
+        } finally {
+            probe.destroy()
         }
     }
 
@@ -644,6 +730,7 @@ class BrowserSecurityTest {
         const val SAFE_BROWSING_WAIT_MILLIS = 10_000L
 
         /** WebView's built-in Safe Browsing test address (Chromium web_ui_constants). */
+        const val DEVICE_OPT_OUT = "This WebView reports Safe Browsing off while the device's user has not opted in"
         const val SAFE_BROWSING_TEST_URL = "chrome://safe-browsing/match?type=malware"
     }
 }

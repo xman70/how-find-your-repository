@@ -1,0 +1,559 @@
+package eyeaccess.feature.browser
+
+import android.content.Context
+import android.webkit.CookieManager
+import androidx.annotation.StringRes
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.printToString
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import eyeaccess.core.model.Bookmark
+import eyeaccess.core.model.BookmarkAddResult
+import eyeaccess.core.model.BookmarkRepository
+import eyeaccess.core.model.KeyboardLanguage
+import eyeaccess.core.model.StoredBookmarks
+import eyeaccess.core.model.TextEntryRequest
+import eyeaccess.core.model.TextEntryRequester
+import eyeaccess.core.model.TextEntryResult
+import eyeaccess.core.model.TextFieldKind
+import eyeaccess.core.ui.theme.EyeAccessTheme
+import eyeaccess.feature.browser.session.BrowserSession
+import eyeaccess.feature.browser.session.BrowserTab
+import eyeaccess.feature.browser.ui.BrowserScreen
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.abs
+import eyeaccess.core.ui.R as CoreUiR
+
+/**
+ * The gaze browser's screen (ARCHITECTURE §11, TEST_PLAN TP-INST-09), operated through its own
+ * controls against a local HTTPS server: the start page, typed addresses, the links list, Area
+ * selection, scrolling, tabs, bookmarks and Clear browsing data.
+ *
+ * A click stands in for a completed dwell: a DwellButton's dwell and its click run the same
+ * action, and the dwell itself is tested by TP-UNIT-04 and GazeTargetOnDeviceTest. The gaze
+ * keyboard is replaced by [ScriptedKeyboard], which answers each text request as the keyboard
+ * would; the keyboard is tested in :app (KeyboardTest). Nobody has used this screen with their
+ * eyes yet: that is TP-UX-03.
+ */
+@RunWith(AndroidJUnit4::class)
+class BrowserScreenTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val keyboard = ScriptedKeyboard()
+    private val bookmarks = MemoryBookmarks()
+
+    // As the app's own scope does, text requests outlive the screen (ADR-027).
+    private val requestScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private lateinit var server: TestWebServer
+    private lateinit var session: BrowserSession
+    private var showBrowser by mutableStateOf(true)
+
+    @Volatile
+    private var browserLeft = false
+
+    @Volatile
+    private var closeRequests = 0
+
+    @Before
+    fun setUp() {
+        server = TestWebServer(ServerCertificates.valid())
+        server.page(
+            "/",
+            testPage(
+                "first",
+                "<h1>First page</h1><a href=\"/second\">Second page</a>" +
+                    "<button onclick=\"window.presses = (window.presses || 0) + 1\">Press me</button>" +
+                    "<input id=\"q\" type=\"search\" aria-label=\"Search words\">",
+            ),
+        )
+        server.page("/second", testPage("second", "<h1>Second page</h1><a href=\"/\">First page</a>"))
+        // A link at the top and a button fixed to the bottom of the view, as cookie banners are.
+        server.page(
+            "/areas",
+            testPage(
+                "areas",
+                "<a href=\"/second\">Top link</a>" +
+                    "<button style=\"position: fixed; left: 8px; bottom: 8px; width: 40%; margin: 0;\">Bottom button</button>",
+            ),
+        )
+        server.page("/long", testPage("long", "<a href=\"/\">Start of the long page</a><div style=\"height: 6000px\"></div><p>End</p>"))
+        server.page("/cookie", testPage("cookie", "<p>This page sets a cookie.</p>"), "Set-Cookie" to "screen=1; Max-Age=3600; Secure; Path=/")
+
+        session = onMain { BrowserSession(context) }
+        compose.setContent {
+            if (showBrowser) {
+                DisposableEffect(Unit) { onDispose { browserLeft = true } }
+                EyeAccessTheme {
+                    BrowserScreen(
+                        session = session,
+                        bookmarks = bookmarks,
+                        textEntry = keyboard,
+                        requestScope = requestScope,
+                        safeBrowsing = false,
+                        onClose = { closeRequests++ },
+                    )
+                }
+            }
+        }
+        awaitCondition("the first tab") { session.currentTab?.webView != null }
+    }
+
+    @After
+    fun tearDown() {
+        // The screen leaves first, so that it opens no new tab while the tabs are closed.
+        showBrowser = false
+        awaitCondition("the browser screen to leave") { browserLeft }
+        requestScope.cancel()
+        onMain { session.closeAllTabs() }
+        server.close()
+    }
+
+    @Test
+    fun aNewTabExplainsItselfAndOffersOnlyWhatWorksWithoutAPage() {
+        assertShown(hasText(text(R.string.browser_start_title)) and isHeading(), "The start page heading")
+        assertShown(hasText(text(R.string.browser_experimental_title)), "The experimental notice")
+        assertShown(hasText(text(R.string.browser_safe_browsing_off)), "The Safe Browsing state")
+        assertActionsLabelled("Start page")
+        for (id in PAGE_CONTROLS) control(text(id)).assertIsNotEnabled()
+        control(text(R.string.browser_address_empty)).assertIsEnabled()
+
+        click(text(R.string.browser_menu))
+        assertShown(hasText(text(R.string.browser_menu_title)) and isHeading(), "The menu heading")
+        assertActionsLabelled("Menu")
+        for (id in listOf(R.string.browser_forward, R.string.browser_reload, R.string.browser_add_bookmark)) {
+            control(text(id)).assertIsNotEnabled()
+        }
+        assertShown(hasText(text(R.string.browser_safe_browsing_off)), "The Safe Browsing state in the menu")
+        click(text(R.string.browser_close_browser))
+        assertEquals("Close the browser was not passed on", 1, closeRequests)
+
+        click(text(CoreUiR.string.core_ui_back))
+        // Back with nothing to go back to leaves the browser too.
+        click(text(R.string.browser_back))
+        assertEquals("Back on a new tab did not leave the browser", 2, closeRequests)
+    }
+
+    @Test
+    fun typedAddressesOpenOrExplainWhyNot() {
+        typeAddress("eye control")
+        assertShown(hasText(text(R.string.browser_not_address_title)), "The not-an-address notice")
+        val request = keyboard.requests.single()
+        assertEquals(text(R.string.browser_address_label), request.label)
+        assertEquals(TextFieldKind.URL, request.kind)
+        assertEquals(KeyboardLanguage.ENGLISH, request.language)
+        assertEquals("", request.initialText)
+        click(text(R.string.browser_notice_dismiss))
+
+        typeAddress("javascript:alert(1)")
+        assertShown(hasText(text(R.string.browser_blocked_unsupported_title)), "The refused-address notice")
+        click(text(R.string.browser_notice_dismiss))
+
+        val secure = server.url("/")
+        typeAddress("http" + secure.removePrefix("https"))
+        awaitPage("first")
+        assertShown(hasText(text(R.string.browser_upgraded_title)), "The opened-securely notice")
+        assertEquals(secure, tab.state.value.url)
+        click(text(R.string.browser_notice_dismiss))
+
+        // Cancel in the keyboard leaves the page as it was; the keyboard started from its address.
+        keyboard.willCancel()
+        click(secure)
+        awaitCondition("the fourth address request") { keyboard.requests.size == 4 }
+        assertEquals(secure, keyboard.requests.last().initialText)
+        assertEquals(secure, tab.state.value.url)
+        assertEquals("The page was loaded again", 1, server.requestsTo("/"))
+        logResult("TP-INST-09 addresses: requests=${keyboard.requests.size} pageLoads=${server.requestsTo("/")}")
+    }
+
+    @Test
+    fun theLinksListFollowsPressesAndTypesIntoThePage() {
+        typeAddress(server.url("/"))
+        awaitPage("first")
+        for (id in PAGE_CONTROLS) control(text(id)).assertIsEnabled()
+        assertActionsLabelled("Page")
+
+        click(text(R.string.browser_links))
+        assertShown(hasText(text(R.string.browser_links_title)) and isHeading(), "The links heading")
+        assertShown(hasText(text(R.string.browser_links_range, 1, 3, 3)), "The count of links and controls")
+        assertActionsLabelled("Links")
+        click(element(R.string.browser_kind_link, "Second page"))
+        awaitPage("second")
+
+        click(text(R.string.browser_back))
+        awaitPage("first")
+
+        click(text(R.string.browser_links))
+        click(element(R.string.browser_kind_button, "Press me"))
+        awaitCondition("the page's button to be pressed once") { evaluateOrNull("window.presses") == "1" }
+
+        keyboard.willType("eye control")
+        click(text(R.string.browser_links))
+        click(element(R.string.browser_kind_field, "Search words"))
+        awaitCondition("the typed text in the page's field") {
+            evaluateOrNull("document.getElementById('q').value") == JSONObject.quote("eye control")
+        }
+        val request = keyboard.requests.last()
+        assertEquals(text(R.string.browser_field_label, "Search words"), request.label)
+        assertEquals(TextFieldKind.SEARCH, request.kind)
+        assertNull("A search starts in the app's language", request.language)
+        logResult("TP-INST-09 links: followed, pressed and typed")
+    }
+
+    @Test
+    fun areaSelectionListsOnlyWhatIsInTheChosenArea() {
+        typeAddress(server.url("/areas"))
+        awaitPage("areas")
+        click(text(R.string.browser_select_area))
+        assertShown(hasText(text(R.string.browser_area_title)), "The area instructions")
+        assertActionsLabelled("Area selection")
+        click(text(R.string.browser_area_cell, 1))
+        assertShown(hasText(text(R.string.browser_area_links_title)) and isHeading(), "The area list heading")
+        assertShown(hasText(element(R.string.browser_kind_link, "Top link")), "The top link in area 1")
+        assertShown(hasText(text(R.string.browser_links_range, 1, 1, 1)), "One element in area 1")
+
+        click(text(CoreUiR.string.core_ui_back))
+        click(text(R.string.browser_select_area))
+        // The page keeps its size while the list covers it, so the button fixed to the bottom of
+        // the page is still where the user saw it.
+        click(text(R.string.browser_area_cell, 5))
+        assertShown(hasText(element(R.string.browser_kind_button, "Bottom button")), "The bottom button in area 5")
+        assertShown(hasText(text(R.string.browser_links_range, 1, 1, 1)), "One element in area 5")
+
+        click(text(CoreUiR.string.core_ui_back))
+        click(text(R.string.browser_select_area))
+        click(text(R.string.browser_cancel))
+        control(text(R.string.browser_links)).assertIsEnabled()
+        logResult("TP-INST-09 area selection: areas 1 and 5 listed their own elements")
+    }
+
+    @Test
+    fun upAndDownMoveThePageByHalfAView() {
+        typeAddress(server.url("/long"))
+        awaitPage("long")
+        val viewHeight = number("window.innerHeight")
+        assertEquals("The page did not start at the top", 0.0, number("window.scrollY"), 0.5)
+
+        click(text(R.string.browser_scroll_down))
+        awaitCondition("the page to scroll down") { number("window.scrollY") > 0.0 }
+        val afterDown = number("window.scrollY")
+        assertEquals("Down did not move half a view", viewHeight / 2, afterDown, 2.0)
+
+        click(text(R.string.browser_scroll_down))
+        awaitCondition("the page to scroll down again") { number("window.scrollY") > afterDown + 1 }
+        click(text(R.string.browser_scroll_up))
+        awaitCondition("the page to scroll back up half a view") { abs(number("window.scrollY") - afterDown) <= 2.0 }
+        logResult("TP-INST-09 scrolling: view=$viewHeight afterDown=$afterDown")
+    }
+
+    @Test
+    fun tabsKeepTheirPagesAndStopAtFour() {
+        typeAddress(server.url("/"))
+        awaitPage("first")
+        openTabs(count = 1)
+        assertActionsLabelled("Tabs")
+        click(text(R.string.browser_tab_new))
+        awaitCondition("a second tab") { session.tabs.value.size == 2 }
+        assertShown(hasText(text(R.string.browser_start_title)) and isHeading(), "The second tab's start page")
+        typeAddress(server.url("/second"))
+        awaitPage("second")
+
+        // The first tab still shows its page: it was kept, not loaded again.
+        openTabs(count = 2)
+        click("first")
+        awaitPage("first")
+        assertEquals("The first tab's page was loaded again", 1, server.requestsTo("/"))
+
+        openTabs(count = 2)
+        click(text(R.string.browser_tab_new))
+        openTabs(count = 3)
+        click(text(R.string.browser_tab_new))
+        awaitCondition("four tabs") { session.tabs.value.size == BrowserSession.MAX_TABS }
+        openTabs(count = 4)
+        assertShown(hasText(text(R.string.browser_tabs_full, BrowserSession.MAX_TABS)), "The tab limit")
+
+        click(hasContentDescription(text(R.string.browser_tab_close_description, "second")), "Close, for the second tab")
+        awaitCondition("three tabs") { session.tabs.value.size == 3 }
+        awaitCondition("the tab limit to go") {
+            compose.onAllNodes(hasText(text(R.string.browser_tabs_full, BrowserSession.MAX_TABS))).fetchSemanticsNodes().isEmpty()
+        }
+        logResult("TP-INST-09 tabs: four opened, the fifth refused, one closed")
+    }
+
+    @Test
+    fun bookmarksAreSavedOpenedAndRemoved() {
+        typeAddress(server.url("/"))
+        awaitPage("first")
+        click(text(R.string.browser_menu))
+        click(text(R.string.browser_add_bookmark))
+        assertShown(hasText(text(R.string.browser_bookmark_added)), "The bookmark-saved notice")
+        assertEquals(listOf(Bookmark(server.url("/"), "first")), bookmarks.items)
+        click(text(R.string.browser_notice_dismiss))
+
+        // A new tab offers the bookmark on its start page.
+        openTabs(count = 1)
+        click(text(R.string.browser_tab_new))
+        assertShown(hasText(text(R.string.browser_start_title)) and isHeading(), "The new tab's start page")
+        click("first")
+        awaitPage("first")
+
+        click(text(R.string.browser_menu))
+        click(text(R.string.browser_bookmarks))
+        assertShown(hasText(text(R.string.browser_bookmarks_title)) and isHeading(), "The bookmarks heading")
+        assertActionsLabelled("Bookmarks")
+        click(hasContentDescription(text(R.string.browser_bookmark_remove_description, "first")), "Remove, for the bookmark")
+        assertShown(hasText(text(R.string.browser_bookmarks_empty)), "The empty bookmarks list")
+        awaitCondition("the bookmark to be removed") { bookmarks.items.isEmpty() }
+        logResult("TP-INST-09 bookmarks: saved, opened from a new tab, removed")
+    }
+
+    @Test
+    fun clearBrowsingDataAsksFirstThenClosesEveryTab() {
+        typeAddress(server.url("/cookie"))
+        awaitPage("cookie")
+        val siteUrl = server.url("/")
+        awaitCondition("the page's cookie") { cookieFor(siteUrl).contains("screen=1") }
+        val tabBefore = session.currentId.value
+
+        click(text(R.string.browser_menu))
+        click(text(R.string.browser_clear_data))
+        assertShown(hasText(text(R.string.browser_clear_data_question)), "The clear-data question")
+        assertActionsLabelled("Clear browsing data")
+        click(text(R.string.browser_cancel))
+        assertEquals("Cancel changed the tab", tabBefore, session.currentId.value)
+        assertTrue("Cancel deleted the cookie", cookieFor(siteUrl).contains("screen=1"))
+
+        click(text(R.string.browser_menu))
+        click(text(R.string.browser_clear_data))
+        click(text(R.string.browser_clear_data_confirm))
+        assertShown(hasText(text(R.string.browser_clear_data_done)), "The cleared notice")
+        assertEquals("One new tab is expected after clearing", 1, session.tabs.value.size)
+        assertNotEquals("The old tab is still open", tabBefore, session.currentId.value)
+        awaitCondition("the cookie to be deleted") { !cookieFor(siteUrl).contains("screen=1") }
+        logResult("TP-INST-09 clear browsing data: asked first, closed the tab, deleted the cookie")
+    }
+
+    // Operating the screen
+
+    private val tab: BrowserTab
+        get() = checkNotNull(session.currentTab) { "No tab is open" }
+
+    /** Chooses the address field, and the keyboard returns [address] as if it had been typed. */
+    private fun typeAddress(address: String) {
+        keyboard.willType(address)
+        val shown = session.currentTab?.state?.value?.url
+        click(shown ?: text(R.string.browser_address_empty))
+    }
+
+    /** Menu, then Tabs, while [count] tabs are open. */
+    private fun openTabs(count: Int) {
+        click(text(R.string.browser_menu))
+        click(text(R.string.browser_tabs, count, BrowserSession.MAX_TABS))
+        assertShown(hasText(text(R.string.browser_tabs_title)) and isHeading(), "The tabs heading")
+    }
+
+    /** A page element as the list names it, for example "Link: Second page". */
+    private fun element(@StringRes kind: Int, name: String): String = text(R.string.browser_element, text(kind), name)
+
+    private fun text(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args)
+
+    private fun control(label: String): SemanticsNodeInteraction {
+        val matcher = hasText(label) and hasClickAction()
+        awaitNode(matcher, "Control \"$label\"")
+        return compose.onNode(matcher)
+    }
+
+    private fun click(label: String) = click(hasText(label), "Control \"$label\"")
+
+    private fun click(matcher: SemanticsMatcher, what: String) {
+        val clickable = matcher and hasClickAction()
+        awaitNode(clickable, what)
+        compose.onNode(clickable).scrollToIfScrollable().performClick()
+        compose.waitForIdle()
+    }
+
+    private fun assertShown(matcher: SemanticsMatcher, what: String) {
+        awaitNode(matcher, what)
+        try {
+            compose.onNode(matcher).scrollToIfScrollable().assertIsDisplayed()
+        } catch (failure: Throwable) {
+            throw AssertionError("$what is not displayed. Screen:\n${screen()}", failure)
+        }
+    }
+
+    /** Every node with a click action has a text or a description, as in AppNavigationTest (TP-INST-02). */
+    private fun assertActionsLabelled(screen: String) {
+        compose.waitForIdle()
+        val nodes = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()
+        assertTrue("$screen shows no actionable element", nodes.isNotEmpty())
+        for (node in nodes) {
+            val label = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }.orEmpty()
+            val description = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ").orEmpty()
+            assertTrue("$screen has an actionable element without a label: $node", label.isNotBlank() || description.isNotBlank())
+        }
+    }
+
+    private fun awaitNode(matcher: SemanticsMatcher, what: String) =
+        awaitCondition(what) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+
+    /**
+     * Waits while Compose keeps running: under the v2 test APIs, effects and recomposition run
+     * only when the test advances the clock, which [androidx.compose.ui.test.junit4.ComposeTestRule.waitUntil] does.
+     */
+    private fun awaitCondition(what: String, timeoutMillis: Long = TIMEOUT_MILLIS, condition: () -> Boolean) {
+        try {
+            compose.waitUntil(timeoutMillis) { condition() }
+        } catch (timeout: ComposeTimeoutException) {
+            throw AssertionError("Timed out after $timeoutMillis ms waiting for $what. Screen:\n${screen()}", timeout)
+        }
+    }
+
+    private fun screen(): String =
+        runCatching { compose.onAllNodes(isRoot()).printToString(maxDepth = Int.MAX_VALUE) }
+            .getOrElse { "(semantics tree unavailable: $it)" }
+
+    // The page
+
+    /** Waits until the tab shows the test page called [name], loaded completely. */
+    private fun awaitPage(name: String) = awaitCondition("the test page $name") {
+        evaluateOrNull("window.testPage === " + JSONObject.quote(name) + " && document.readyState === 'complete'") == "true" &&
+            session.currentTab?.state?.value?.loading == false
+    }
+
+    private fun number(script: String): Double = evaluateOrNull(script)?.toDoubleOrNull() ?: Double.NaN
+
+    private fun cookieFor(url: String): String = onMain { CookieManager.getInstance().getCookie(url) }.orEmpty()
+
+    private fun evaluate(script: String): String? {
+        val latch = CountDownLatch(1)
+        val result = AtomicReference<String?>(null)
+        val shown = tab
+        onMain {
+            shown.evaluate(script) { value ->
+                result.set(value)
+                latch.countDown()
+            }
+        }
+        check(latch.await(SCRIPT_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)) { "A page script did not return" }
+        return result.get()
+    }
+
+    private fun evaluateOrNull(script: String): String? = try {
+        evaluate(script)
+    } catch (_: IllegalStateException) {
+        null
+    }
+
+    private companion object {
+        const val TIMEOUT_MILLIS = 15_000L
+        const val SCRIPT_TIMEOUT_MILLIS = 5_000L
+
+        /** Up, Links, Area and Down: they need a page. */
+        val PAGE_CONTROLS = listOf(
+            R.string.browser_scroll_up,
+            R.string.browser_links,
+            R.string.browser_select_area,
+            R.string.browser_scroll_down,
+        )
+    }
+}
+
+/** Answers the browser's text requests in place of the gaze keyboard, with the answers the test queued. */
+private class ScriptedKeyboard : TextEntryRequester {
+
+    val requests = CopyOnWriteArrayList<TextEntryRequest>()
+    private val answers = ConcurrentLinkedQueue<TextEntryResult>()
+
+    fun willType(text: String) {
+        answers += TextEntryResult.Done(text)
+    }
+
+    fun willCancel() {
+        answers += TextEntryResult.Cancelled
+    }
+
+    override suspend fun requestText(request: TextEntryRequest): TextEntryResult {
+        requests += request
+        return answers.poll() ?: TextEntryResult.Cancelled
+    }
+}
+
+/** Bookmarks in memory, kept as the stored ones are: newest first, one per address (BookmarkStoreTest tests the store). */
+private class MemoryBookmarks : BookmarkRepository {
+
+    private val stored = MutableStateFlow(StoredBookmarks())
+    override val bookmarks: Flow<StoredBookmarks> = stored
+
+    val items: List<Bookmark> get() = stored.value.items
+
+    override suspend fun add(bookmark: Bookmark): BookmarkAddResult {
+        val items = stored.value.items
+        val existed = items.any { it.url == bookmark.url }
+        if (!existed && items.size >= Bookmark.MAX_BOOKMARKS) return BookmarkAddResult.FULL
+        stored.value = StoredBookmarks(listOf(bookmark) + items.filterNot { it.url == bookmark.url })
+        return if (existed) BookmarkAddResult.UPDATED else BookmarkAddResult.ADDED
+    }
+
+    override suspend fun remove(url: String) {
+        stored.value = StoredBookmarks(stored.value.items.filterNot { it.url == url })
+    }
+
+    override suspend fun clear() {
+        stored.value = StoredBookmarks()
+    }
+}
+
+/**
+ * Scrolls the node into view when it is inside scrolling content; controls outside it (the
+ * toolbar, a panel's header) are shown already.
+ */
+private fun SemanticsNodeInteraction.scrollToIfScrollable(): SemanticsNodeInteraction {
+    var parent = fetchSemanticsNode().parent
+    while (parent != null) {
+        if (parent.config.contains(SemanticsActions.ScrollBy)) return performScrollTo()
+        parent = parent.parent
+    }
+    return this
+}

@@ -1,7 +1,7 @@
-# EyeAccess: Pilot Protocol (Decision D4): Phase 3 gaze pilot and Phase 4 typing pilot
+# EyeAccess: Pilot Protocol (Decision D4): Phase 3 gaze pilot, Phase 4 typing pilot and Phase 5 browsing pilot
 
-**Status:** ready to run; **not yet run**. No participant data exists. §1 to §5 describe the Phase 3 gaze pilot; §6, added in Phase 4 (10 December 2026), describes the typing pilot.
-**Purpose:** collect the evidence for Gate G3 (PROJECT_PLAN §4): TP-ACC-01 to TP-ACC-05 and TP-UX-01 (TEST_PLAN §4.2 and §5); and for Gate G4: TP-UX-02 (§6).
+**Status:** ready to run; **not yet run**. No participant data exists. §1 to §5 describe the Phase 3 gaze pilot; §6, added in Phase 4 (10 December 2026), describes the typing pilot; §7, added in Phase 5 (11 December 2026), describes the browsing pilot.
+**Purpose:** collect the evidence for Gate G3 (PROJECT_PLAN §4): TP-ACC-01 to TP-ACC-05 and TP-UX-01 (TEST_PLAN §4.2 and §5); for Gate G4: TP-UX-02 (§6); and for Gate G5: TP-UX-03 (§7).
 **Labelling:** every result from this pilot is **non-representative** of the intended users. Pilot participants are adults without motor impairments; people with severe motor disabilities move, sit and fatigue differently (Istance et al., 2012). The pilot can show that gaze pointing fails; it cannot show that the app suits its intended users. That needs the Phase 6 studies (TEST_PLAN §8.2).
 
 ## 1. Ethics and consent
@@ -150,5 +150,85 @@ One row per phrase, and one per block; pseudonymous ID only.
 5. Report, per language and block, the medians and interquartile ranges of words per minute, selections per character, error rate and corrections, which show learning across blocks; and the medians and ranges of the NASA-TLX and SUS scores. NASA-TLX is reported as the Raw TLX, the mean of the six ratings: Hart (2006) describes this variant as dropping the weighting process, the ratings being "simply averaged or added", and it spares participants the 15 pairwise comparisons of the six subscales. Score SUS as its source describes (Brooke, 1996); its scoring rule could not be read here (feasibility report, Appendix A), so the study lead takes it from the source.
 6. Compare with published results only loosely. The phrases are EyeAccess's own, written in the form of the set published by MacKenzie and Soukoreff (2003): lower case, no punctuation, and pilot participants are not the intended users.
 7. **If G4 fails:** apply PROJECT_PLAN §4: larger groups, stronger prediction or Dasher-style entry, evaluated in Phase 6. Record the decision, the data summary and this protocol's version in DECISIONS.md.
+
+## 7. Phase 5: browsing pilot (TP-UX-03, Gate G5)
+
+The gaze pilot's labelling applies here too: the results are **non-representative** of the intended users (Istance et al., 2012). The ten tasks are those of TEST_PLAN TP-UX-03, done on Wikipedia in the participant's language, in the order below, so that each task starts where the one before ended.
+
+### 7.1 Participants and consent
+
+- §1 applies: ethics review where required, the exclusions and the consent points 1 to 5. The consent also says that:
+  6. the participant browses only the pages of the task sheet, signs in nowhere and types nothing personal;
+  7. the websites visited receive the requests as from any browser: the phone's internet address and the pages asked for. EyeAccess itself sends nothing anywhere (ADR-015) and keeps no history; the experimenter clears the browsing data and removes the bookmark after the session.
+- Each participant browses in a language they read and write fluently: English (`en.wikipedia.org`) or Greek (`el.wikipedia.org`). The phone's language, and so the app's, is set to the same language.
+- **At least 5 participants.** People from the earlier pilots may take part; record whether they did.
+
+### 7.2 Task sheet, fixed before the first session
+
+Wikipedia's articles change, so the study lead fixes the details before the first session and keeps the sheet unchanged for every participant of a language. For each language the sheet names:
+
+- **Article A**, whose title is typed in task 2: a stable article, about 10 to 20 letters long, without accents in English and with at most one in Greek;
+- **Fact F** in article A, at least two screens below the top of the article (a year, a number or a name), and the question that asks for it;
+- **Link L1** in article A, in its first screen and visible without scrolling, to another article (task 4);
+- **Link L2** in article A, to a third article (task 10).
+
+The study lead then does a **dry run** on the study phone, by gaze. A task that fails in it is a finding about EyeAccess and is recorded. Only when the cause is the site (an article or link that no longer exists, a page that differs on the phone) may the study lead change that detail; record the change. If Wikipedia changes a detail between sessions, the experimenter records the change and uses the nearest equivalent.
+
+### 7.3 Set-up
+
+- As §6.2: a mount, eyes 30 to 40 cm from the screen, ordinary indoor light, portrait, rotation locked, Wi-Fi. Eye control is on, with a calibration made in the same session.
+- **Before each session:** in the browser, *Menu*, *Clear browsing data*, *Clear*; in *Menu*, *Bookmarks*, no bookmark is listed. Google Safe Browsing stays off, the default. Close the browser.
+- Record: the device, the Android version, the version of Android System WebView (About screen), the calibration report's median error, and the keyboard level (letters on their own keys, Level A, or in groups, Level B).
+- The participant uses **gaze only**. The experimenter touches the phone only as §7.4 allows, and records every touch.
+
+### 7.4 Procedure
+
+About 45 minutes: briefing and consent (5 min); positioning and calibration (5 min, recorded as in §4 with the condition "browsing"); introduction (5 min); the ten tasks (about 20 to 25 min); debrief (5 min).
+
+**Introduction.** The experimenter opens Home, *Web browser (experimental)* and shows, on `example.com`: the toolbar (Back, the address, Menu, Up, Links, Area, Down); *Links*, the list of links and controls on the visible part of the page, five at a time; *Area*, a choice of one of six parts of the page, which lists what is in it; the menu (Forward, Reload, Tabs, Bookmarks, *Bookmark this page*, *Clear browsing data*, *Close the browser*); and how the keyboard opens for an address or a page's field. Then *Menu*, *Clear browsing data*, *Clear*. The participant tries Up and Down once.
+
+**Tasks.** For each task, the experimenter reads the task aloud from the sheet, then starts a stopwatch. The task is **completed** when the screen shows its end state below. Do not coach. If the participant asks for help, or has made no progress for 60 seconds, the experimenter may give **one hint**, naming the control to use (for example, "use Links"); record it. A task not completed within its limit (5 minutes for tasks 1 and 2, 3 minutes for the others) is ended: the experimenter brings the browser to its end state by touch, which counts against that task only, and the next task starts from there.
+
+| Order | TP-UX-03 task | What the experimenter reads (in the participant's language) | Expected steps | End state |
+|---|---|---|---|---|
+| 1 | (1) open a site by typing its address | "Open Wikipedia by typing its address." | Address; type `en.wikipedia.org` or `el.wikipedia.org`; Done | Wikipedia's main page is shown |
+| 2 | (9) type into a site's search field | "Search Wikipedia for article A, and open it." | Links (or Area); *Text field*: Wikipedia's search; type the title; Done; then Links again and the article among the suggestions, or the search button and then the article. EyeAccess has no Enter key for pages, so a page's own button sends a search | Article A is shown |
+| 3 | (3) scroll to find a fact | The sheet's question about fact F. | Down, until the fact shows | The participant says fact F correctly |
+| 4 | (2) follow a named link | "Follow the link L1, using Area." | Up to the top if needed; Area; the part of the page with L1; *Link*: L1 | The article of L1 is shown |
+| 5 | (4) go back | "Go back to article A." | Back | Article A is shown |
+| 6 | (7) add a bookmark | "Bookmark this page." | Menu; *Bookmark this page* | *Bookmark saved.* is shown |
+| 7 | (5) open a new tab | "Open a new tab." | Menu; Tabs; *New tab* | The new tab's start page is shown |
+| 8 | (8) open a bookmark | "In the new tab, open your bookmark." | Article A in the start page's bookmarks, or Menu; Bookmarks; article A | Article A is shown in the second tab |
+| 9 | (6) switch tabs | "Go back to the first tab." | Menu; Tabs; the first tab | The first tab is shown; Tabs lists it as *(shown now)* |
+| 10 | (10) use the links list to open a link | "Using Links, open the link L2." | Links; *More* until L2 shows, or Down first; *Link*: L2 | The article of L2 is shown |
+
+**Recording.** For each task: completed without touch (yes or no), time in seconds, errors, hint (yes or no), and any touch and by whom. An **error** is a selection that does not lead towards the end state by the expected steps or another route to it, as the experimenter observes: for example a wrong list item, or a page opened by mistake and left with Back. Starting a route again counts once.
+
+**After the tasks.** Debrief (comfort, eye strain, what was hardest). Then the experimenter, by touch: *Menu*, *Clear browsing data*, *Clear*; *Menu*, *Bookmarks*, *Remove* for each bookmark. Take no photographs.
+
+**Stopping rules.** §3's rules apply.
+
+### 7.5 Result templates
+
+One row per task, and one per participant; pseudonymous ID only.
+
+**TP-UX-03, per task**
+
+| ID | Language | Order | Completed without touch | Time (s) | Errors | Hint | Touch (by whom, why) | Notes, for example a site difference |
+|---|---|---|---|---|---|---|---|---|
+
+**TP-UX-03, per participant**
+
+| ID | Language | Tasks completed without touch (of 10) | Hints | Total time (min) | Calibration median error (cm) | Keyboard level (A or B) | WebView version | Took part in earlier pilots |
+|---|---|---|---|---|---|---|---|---|
+
+### 7.6 Analysis and the G5 decision
+
+1. For each participant, count the tasks completed without touch. A hint does not change this count, but hints are reported with it.
+2. **TP-UX-03 passes** if at least 70 % of the participants (at least 5) complete **at least 8 of the 10 tasks** without touch. Gate G5 asks for ≥ 8 of 10 tasks; this rule, like G4's, asks it of most participants rather than of one.
+3. This rule was proposed by the developer. The study lead may change it before the first session and records the rule used in DECISIONS.md.
+4. Report, per language and task: how many participants completed it without touch, the median and range of the time, the errors and the hints. A task that most participants failed points to the capability to fix or remove (Gate G5's fallback).
+5. **Gate G5** also needs zero failures in TP-SEC-01 to TP-SEC-09 and passes of TP-PRIV-01 to TP-PRIV-06 (TEST_PLAN §3.5 and §7). Record the decision, the data summary and this protocol's version in DECISIONS.md.
+6. **If G5 fails:** apply PROJECT_PLAN §4: fix, or remove the failing capability from the MVP.
 
 **References:** citations in this document are listed in full in the [feasibility report](FEASIBILITY_REPORT.md#references).

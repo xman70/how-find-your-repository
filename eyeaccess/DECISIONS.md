@@ -1,6 +1,6 @@
 # EyeAccess: Architecture Decision Records
 
-**Status:** Phase 0 baseline, 8 December 2026. Updated at the end of Phase 1, 9 December 2026: ADR-004, -005, -017 and -019. Updated in Phase 2, 9 December 2026: ADR-006, -014 and -015, and the new ADR-020. Updated in Phase 3, 9 December 2026: the new ADR-021 to ADR-025. Updated in Phase 4, 9 and 10 December 2026: ADR-016 (licence review outcome) and ADR-022 (eye-control switch), and the new ADR-026 to ADR-028.
+**Status:** Phase 0 baseline, 8 December 2026. Updated at the end of Phase 1, 9 December 2026: ADR-004, -005, -017 and -019. Updated in Phase 2, 9 December 2026: ADR-006, -014 and -015, and the new ADR-020. Updated in Phase 3, 9 December 2026: the new ADR-021 to ADR-025. Updated in Phase 4, 9 and 10 December 2026: ADR-016 (licence review outcome) and ADR-022 (eye-control switch), and the new ADR-026 to ADR-028. Updated in Phase 5, 10 and 11 December 2026: ADR-009 (Safe Browsing becomes opt-in) and the new ADR-029 to ADR-035.
 
 Each record states:
 
@@ -20,7 +20,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 | 006 | Camera pipeline: CameraX RGBA analysis to MediaPipe LIVE_STREAM; frames never persisted | Accepted (built in Phase 2; the device benchmark is pending) |
 | 007 | Dwell is the default selection method; blinking never is | Accepted |
 | 008 | Accuracy-adaptive UI; grouped two-step keyboard by default on phones | Accepted |
-| 009 | Browser: hardened Android System WebView | Accepted |
+| 009 | Browser: hardened Android System WebView | Accepted (amended in Phase 5 by ADR-032: Safe Browsing off unless the user turns it on) |
 | 010 | In-app first; system-wide control only as a Phase 7 experiment | Accepted |
 | 011 | No foreground service in the MVP | Accepted |
 | 012 | Persistence: DataStore and kotlinx.serialization; no Room, no history, no backup | Accepted |
@@ -41,6 +41,12 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 | 027 | Text entry: one request at a time through `TextEntryRequester`, served by a full-screen keyboard route | Accepted (Phase 4) |
 | 028 | Typing-test measures from counts and times only, shown on screen; the MSD error rate bounds the not corrected error rate | Accepted (Phase 4; awaits TP-UX-02) |
 | 029 | Page actions (risk R7): a measured finger tap for links and controls, script focus for fields; covered elements are not listed | Accepted (Phase 5) |
+| 030 | Navigation policy: https pages only, nothing opens another app, no search engine | Accepted (Phase 5) |
+| 031 | Tabs live as long as the app process; nothing about browsing is saved | Accepted (Phase 5) |
+| 032 | WebView hardening, one network security configuration, and Safe Browsing only by the user's choice | Accepted (Phase 5; amends ADR-009) |
+| 033 | No screenshot in the recent-apps overview, from Android 13 | Accepted (Phase 5; not yet checked on a device) |
+| 034 | Bookmarks: a private file of https addresses and titles, saved only on request; no history | Accepted (Phase 5; TP-PRIV-07 not yet run) |
+| 035 | A certificate authority for the browser's tests, trusted only by their test APK | Accepted (Phase 5) |
 
 ---
 
@@ -245,6 +251,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 
 ## ADR-009: Browser: hardened Android System WebView
 
+- **Status.** Accepted. Amended in Phase 5 by ADR-032: Safe Browsing is off unless the user turns it on, and a hit goes back to safety without a report. The Phase 5 details of the other items are in ADR-029 to ADR-031.
 - **Context.** The gaze UI must overlay and control the page. The brief requires WebView security and forbids disabling certificate validation.
 - **Decision.**
   - Use `WebView` with AndroidX Webkit 1.18.0, hardened as in ARCH §11:
@@ -253,7 +260,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
     - a scheme allowlist;
     - certificate errors always cancelled;
     - mixed content never allowed;
-    - Safe Browsing on, with back-to-safety;
+    - Safe Browsing with back-to-safety, **off unless the user turns it on** (ADR-032, Phase 5);
     - renderer-crash recovery;
     - no downloads or file chooser;
     - third-party cookies off;
@@ -264,7 +271,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - Custom Tabs: the content runs in another app's UI, so EyeAccess cannot overlay it or control it by gaze.
   - Embedding a third-party engine (for example GeckoView): not evaluated; larger app.
 - **Consequences.**
-  - The WebView version depends on the device and updates itself. `getCurrentWebViewPackage()` is recorded in diagnostics.
+  - The WebView version depends on the device and updates itself. The About screen shows the WebView package and version (`WebViewCompat.getCurrentWebViewPackage`, Phase 5), so device results can record it.
   - Some sites will not work well. Synthetic input reliability is risk R7.
 - **Evidence.** Android Developers (2026h, 2026m); FR §4.2.
 - **Review trigger.** The Phase 5 spike finds that WebView cannot accept reliable input; or there is a security finding.
@@ -654,3 +661,81 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 - **Alternatives.** Script `click()` for everything (fails `target="_blank"` links and pages that need trusted or pointer events, and reaches covered elements a user cannot see); a tap on fields too (wakes the system keyboard); listing covered elements and falling back to script click (surprising actions on hidden elements); direct dwell on page elements (elements are usually too small for front-camera gaze, ARCHITECTURE §9).
 - **Consequences.** Pages see trusted input as from a finger, so they behave as for touch users; pop-up blockers treat a tap as a user gesture, and the browser still opens new-window links in the same tab. A covered element is unreachable until whatever covers it is closed, as for a touch user. Custom controls whose real input is hidden (opacity 0) are not listed. Whether a phone shows its own keyboard after a tap on a non-field element is checked in TP-UX-03.
 - **Review trigger.** Any TP-UX-03 task that fails because of activation or text entry; a site whose fields reject the inserted text; a WebView release that changes gesture, popup or editing-command handling (the run's WebView versions are the only ones measured).
+
+## ADR-030: Navigation policy: https pages only, nothing opens another app, no search engine
+
+- **Status.** Accepted in Phase 5.
+- **Context.** ARCHITECTURE §11 asks for a scheme allowlist checked in `shouldOverrideUrlLoading` and before every `loadUrl`, and left open whether redirects and frames are covered. A gaze user cannot operate another app that a link opens, so such a link would strand them. Cleartext pages can be read and changed on the way. A search engine would send whatever is typed in the address field to one company by default, and the brief keeps optional third-party services off.
+- **Decision.**
+  - One pure function, `NavigationPolicy` in `:core:engine`, decides every address: what the user types (`forTypedAddress`), every load the app starts (`BrowserTab.load` checks again just before `loadUrl`), and every navigation WebView reports to `shouldOverrideUrlLoading` (links, forms sent with GET, scripts, server redirects and frames).
+  - **Pages:** `https` only, with a host, no user name or password, none of the characters the URL Standard forbids in hosts, and at most 8,192 characters. `http` is refused as not secure. A typed `http://` address or a bare host name is opened as `https://`, and the user is told when an address was changed.
+  - **Other apps:** addresses that would open another app (`intent:`, `mailto:`, `tel:`, store links and every scheme EyeAccess does not know) are refused with an explanation. The browser module never starts another app: the source audit fails on `startActivity`, `Intent.parseUri` and `PendingIntent` there (TP-PRIV-05).
+  - **Local and script content:** `file:`, `content:`, `javascript:`, `data:`, `blob:`, `chrome:`, `about:` and similar addresses are refused as pages. Frames inside a page may also use `about:blank`, `about:srcdoc`, `data:` and `blob:`, which stay inside the page; any other frame address is cancelled without a notice.
+  - **Words instead of an address** get the notice "not a web address": EyeAccess has no search engine. A search site is opened by its address or from a bookmark.
+- **Alternatives.** Allowing `http` with a warning (contrary to the brief's security rules; most sites offer https); handing `mailto:` and `tel:` to other apps (strands a gaze user); a default search engine (sends typed text to a third party without the user's choice; it could be added later as an explicit option that is off by default).
+- **Consequences.**
+  - Sites that work only over `http` cannot be opened. Links to email addresses, phone numbers and app stores only explain why nothing happens.
+  - **Forms sent with POST are not seen by the policy:** WebView does not call `shouldOverrideUrlLoading` for them ("This method is not called for POST requests", WebViewClient reference). WebView's own defences apply instead: cleartext is refused by the network security configuration (ADR-032), which Chromium's network stack enforces for apps that target Android 8.0 or later (`aw_content_browser_client.cc`: "On apps targeting API level O or later, check cleartext is enforced"; `url_request_http_job.cc` then fails the request with `ERR_CLEARTEXT_NOT_PERMITTED`); file and content access are off; and nothing in the browser opens another app. `BrowserSecurityTest.aFormPostToCleartextNeverLeaves` checks the cleartext case. A form posted to a `data:` address would be shown; that page has its own empty origin and can show only what the posting page could show itself.
+- **Evidence.** TP-UNIT-08 (unit tests of the policy, including redirect, frame, typed and malformed addresses); TP-SEC-02, -04 and -05 in CI (`BrowserSecurityTest`); the WebViewClient reference; Chromium source (`android_webview/browser/aw_content_browser_client.cc`, `aw_browser_context.cc`, `net/url_request/url_request_http_job.cc`, `net/android/.../AndroidNetworkLibrary.java`, main branch, read 11 December 2026).
+- **Review trigger.** TP-UX-03 or user feedback shows a need for `http` sites, `mailto:` links or search; a WebView change in which navigations it reports to `shouldOverrideUrlLoading`.
+
+## ADR-031: Tabs live as long as the app process; nothing about browsing is saved
+
+- **Status.** Accepted in Phase 5.
+- **Context.** The gaze keyboard is a full-screen route that covers the browser (ADR-027), and Navigation 3 removes covered entries from composition, so a WebView owned by the browser screen would be destroyed, with its page and the field being filled, whenever the keyboard opens. The brief says "Do not record user activity", and ARCHITECTURE §11 rules out saved history and session restore.
+- **Decision.**
+  - `BrowserSession` in `:feature:browser`, created by `AppContainer` the first time it is needed, owns up to 4 tabs, each with its own WebView, for the life of the app process. The browser screen shows the current tab's WebView and only detaches it when it leaves.
+  - Every WebView is created with one `MutableContextWrapper`, which wraps the activity while the browser is on screen and the application otherwise, so a tab never keeps a finished activity alive.
+  - A tab that is not on screen is paused (`WebView.onPause`); while EyeAccess is in the background, the shared JavaScript timers are paused as well (`pauseTimers`), and both resume when it returns.
+  - Nothing about the tabs is saved: no history, no session restore. When the process ends, the tabs are gone.
+  - "Clear browsing data" and Delete all data close every tab before they clear cookies, the cache and site storage.
+- **Alternatives.** A WebView per screen (lost whenever the keyboard opens); saving and restoring tabs (stores browsing activity); a foreground service to keep tabs alive (ADR-011).
+- **Consequences.** A page stays open while the user types and while other EyeAccess screens are shown, at the cost of memory: up to 4 renderers. If Android ends the process in the background, the tabs are lost without warning.
+- **Review trigger.** TP-UX-03 shows that users need tabs to survive the end of the process; memory problems on low-end devices (TP-PERF).
+
+## ADR-032: WebView hardening, one network security configuration, and Safe Browsing only by the user's choice
+
+- **Status.** Accepted in Phase 5. Amends ADR-009, which had Safe Browsing on.
+- **Context.** WebView's own default for `safeBrowsingEnabled` is on. With it on, WebView checks the pages the user opens with Google Safe Browsing, a Google service. The brief says optional cloud services must stay disabled by default and need informed consent. Several WebView defaults depend on the target SDK or the WebView version (WebSettings reference).
+- **Decision.**
+  - Every tab's WebView gets every value in ARCHITECTURE §11 set explicitly (`SecureWebSettings`); TP-INST-06 reads them back from a real tab.
+  - **Safe Browsing** is off unless the user turns on "Warn me about dangerous websites (Google Safe Browsing)" in Settings, whose text says what it does and that it is a Google service. The choice is stored with the settings and reaches open tabs at once. When it is turned on, `WebViewCompat.startSafeBrowsing` is called once, because before WebView 122 pages are not sure to be checked until it has started (WebViewCompat reference). A hit goes back to safety without a report (`backToSafety(false)`), and the user is told.
+  - **One network security configuration** for the whole app: no cleartext, and only the system's certificate authorities (not ones the user added, and no debug overrides). Certificate errors are always cancelled; there is no way to continue.
+  - Web permission requests (camera, microphone and the others) and geolocation are refused with a notice; the file chooser gets no file; downloads are refused; JavaScript dialogs appear in EyeAccess's own gaze dialog, at most 3 per page.
+  - No JavaScript bridge and no message channel between pages and app code of any kind (source audit: `addJavascriptInterface`, `addWebMessageListener`, `addDocumentStartJavaScript`, web message ports).
+  - Enterprise authentication app links off, third-party cookies off, and the autofill service asked to leave page fields alone.
+  - WebView's experimental Media Integrity API disabled for every site, where WebView supports the setting (androidx.webkit 1.10.0 and later): its tokens can name the app, and EyeAccess tells websites nothing beyond what any browser sends (ADR-015). Added after CI run 48714409984, in which pages on API 36 saw a `window.android` object.
+- **Alternatives.** Safe Browsing on by default (a Google service without consent); a blocklist from another provider (another data flow and more upkeep).
+- **Consequences.** By default nothing warns the user about a dangerous site; the Settings text offers the choice. TP-SEC-07 checks blocking with WebView's built-in test address, which needs no network lookup.
+- **Evidence.** WebSettings, WebViewCompat and WebViewClient references; the Safe Browsing test address that AndroidX's `WebViewClientCompatTest` uses (`chrome://safe-browsing/match?type=malware`); TP-INST-06 and TP-SEC-01 to TP-SEC-09 in CI.
+- **Review trigger.** The owner chooses another default; a privacy review; a change in what Safe Browsing sends.
+
+## ADR-033: No screenshot in the recent-apps overview, from Android 13
+
+- **Status.** Accepted in Phase 5; not yet checked on a device.
+- **Context.** TP-PRIV-06 left one copy of on-screen content outside the app's storage: the screenshot Android keeps to show the app in the recent-apps overview, which can show a web page, typed text or, on Camera setup, the user's face. `FLAG_SECURE` would also block the user's own screenshots and screen sharing, for example with someone helping them, so EyeAccess uses it only while the keyboard shows a password.
+- **Decision.** From API level 33, `MainActivity` calls `setRecentsScreenshotEnabled(false)`: "the system ... should never take a screenshot of the activity to be used as a representation in recents screen" (Activity reference). On Android 9 to 12 there is no equivalent short of `FLAG_SECURE`, which stays limited to password entry.
+- **Alternatives.** `FLAG_SECURE` on every screen (blocks screenshots and screen sharing the user may want); nothing (the overview can show pages and typed text).
+- **Consequences.** On Android 13 and later the overview shows the theme's window background instead of EyeAccess's content. The reference says the system may still take screenshots in other contexts, such as a screenshot of the whole screen by the user or by the active assistant. On Android 9 to 12 the overview screenshot remains, and TP-PRIV-06 says so.
+- **Review trigger.** A device check (TP-PRIV-06, manual part) shows content in the overview; a request to block screenshots altogether.
+
+## ADR-034: Bookmarks: a private file of https addresses and titles, saved only on request; no history
+
+- **Status.** Accepted in Phase 5. TP-PRIV-07, the device-transfer check that was to run before bookmarks are stored, has not been run (no Android 16 QPR2 device is available to the project).
+- **Context.** Bookmarks spare a gaze user from typing addresses. The brief: store only necessary settings, do not record user activity.
+- **Decision.**
+  - `DataStoreBookmarkRepository` in `:core:data` keeps them in `bookmarks.json` in the app's private files, which the backup and data-extraction rules exclude from cloud backup and device-to-device transfer (ARCHITECTURE §13.2).
+  - A bookmark is stored only when the user chooses "Bookmark this page": the page's https address and its title, cleaned of control characters and cut to 200 characters. At most 100; adding an existing address updates it. Nothing else: no visit history, no dates, no counts.
+  - A damaged file is replaced with an empty list and the browser says so. Delete all data erases the bookmarks; "Clear browsing data" keeps them and says so.
+- **Alternatives.** Room (ADR-012); storing visit history for suggestions (records activity).
+- **Consequences.** Bookmarks are the only browsing data EyeAccess itself stores. Whether a device-to-device transfer to an Android 16 QPR2 or later device, or to iOS, copies any EyeAccess data is still unknown (TP-PRIV-07).
+- **Review trigger.** The TP-PRIV-07 result; a request for history or synchronisation.
+
+## ADR-035: A certificate authority for the browser's tests, trusted only by their test APK
+
+- **Status.** Accepted in Phase 5.
+- **Context.** TP-SEC-01 needs certificates that are valid, expired or for another host from an authority the device trusts, served by a local server, and WebView follows the trust anchors of the app's network security configuration (TLS probe, run 48612020473).
+- **Decision.** A certificate authority made for these tests ("EyeAccess test CA - instrumented tests only"). Its certificate is in `feature/browser/src/androidTest/res/raw` and its private key in `src/androidTest/assets/testca`, so tests can issue server certificates at run time with OkHttp's test libraries. Only the network security configuration of `:feature:browser`'s test APK trusts it; the app's own configuration trusts only the system's authorities, and the manifest audit checks that the app uses that configuration. The key is public in the repository by design, so it must never be trusted anywhere else.
+- **Alternatives.** Testing only refused certificates (no expired or wrong-host case from a trusted authority); a debug-only trust override in the app (`debug-overrides`), which would ship in debug builds given to testers.
+- **Consequences.** Anyone can issue certificates from this authority; only the test APK would accept them. The OkHttp test libraries are test-only dependencies and are not in the app.
+- **Review trigger.** Any change that would put the test authority in a shipped configuration; moving the browser tests to another module.

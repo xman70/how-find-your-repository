@@ -1,7 +1,7 @@
 # EyeAccess: Device test procedures
 
-**Status:** Phase 2 procedures, written on 9 December 2026. **None has been run yet**, so no device results exist.
-**Related:** [Test plan](../TEST_PLAN.md) §3.2 and §4.3 · [Project plan](../PROJECT_PLAN.md) Gate G2 · [Architecture](../ARCHITECTURE.md) §3.4 and §18
+**Status:** D-1 to D-7 written in Phase 2 (9 December 2026); D-8 to D-10 added in Phase 5 (11 December 2026). **None has been run yet**, so no device results exist.
+**Related:** [Test plan](../TEST_PLAN.md) §3.2, §4.3 and §7 · [Project plan](../PROJECT_PLAN.md) Gates G2 and G5 · [Architecture](../ARCHITECTURE.md) §3.4, §11, §13.2 and §18 · [Decisions](../DECISIONS.md) ADR-032 and ADR-033
 
 > These procedures are for the development team's own checks of the camera pipeline on real devices. They are not a study with participants. EyeAccess has **not** been tested with people with disabilities and must not be described as ready for them.
 
@@ -11,8 +11,9 @@
 
 - **Devices.** Android 9 (API 28) or later, with a front camera. Gate G2 asks for three devices from the matrix in TEST_PLAN §9: a low-end device, a mid-range **reference device** and a flagship. The G2 thresholds apply to the reference device; the others are recorded.
 - **A stand or mount** that holds the device upright with the front camera at about eye level, and a tape measure.
-- **For D-6 (memory readings) and D-7 only:** a computer with the Android platform tools (`adb`) and USB debugging turned on in the device's developer options.
-- **The debug build**, version `0.3.0-phase3` or later, from a CI run that passed (§2).
+- **For D-6 (memory readings), D-7 and D-9:** a computer with the Android platform tools (`adb`) and USB debugging turned on in the device's developer options.
+- **For D-8:** a computer with the Android emulator and Wireshark's command-line tool `tshark`.
+- **The debug build**, from a CI run that passed (§3): version `0.3.0-phase3` or later for D-1 to D-7, and `0.5.0-phase5` or later for D-8 to D-10. The About screen shows the version and, from Phase 5, the version of Android System WebView, which shows the web pages; record both.
 
 ## 2. Privacy rules for testers
 
@@ -158,6 +159,95 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 
 **Pass:** `BUILD SUCCESSFUL`, with no failed test. The first test (`step1…`) is skipped when the camera permission was already granted at installation; that is expected.
 
+### D-8 Network audit (TP-PRIV-04; needs a computer with the emulator and `tshark`)
+
+**What it shows.** That EyeAccess makes no network connection while its browser is not used, and that while browsing it connects only to the sites opened, the hosts their pages load and services of WebView itself. The emulator's `-tcpdump` option "captures network packets and stores them in a file", every packet of the virtual device, for Wireshark to read (Android emulator command-line guide). Other apps' traffic is in the file too, so a baseline recording without EyeAccess is made first, and each recording starts from a wiped device so that the three begin alike.
+
+**Set-up.** An emulator (AVD) made from the API 36 Google APIs x86_64 image, as in CI, for example named `EyeAccess_API36`, and the debug build `app-debug.apk`.
+
+1. **Baseline, 10 minutes.** Start the emulator:
+
+   ```bash
+   emulator @EyeAccess_API36 -wipe-data -no-snapshot -tcpdump baseline.cap
+   ```
+
+   When the home screen shows, install EyeAccess but do not open it:
+
+   ```bash
+   adb install -r app-debug.apk
+   ```
+
+   Wait 10 minutes, then close the emulator.
+2. **(a) EyeAccess without the browser, 10 minutes.** Start the emulator again with `-tcpdump no-browsing.cap` and the same other options, and install the app. Open EyeAccess, finish onboarding, open Settings, Privacy and About, Camera setup (the emulator's camera) and *Try the keyboard*, and type a few words. Keep using these screens for 10 minutes, then close the emulator.
+3. **(b) Browsing.** Start the emulator with `-tcpdump browsing.cap` and install the app. Open EyeAccess, finish onboarding and open the browser. Type these addresses one after the other, and on each page choose *Links* once and wait one minute: `example.com`, `en.wikipedia.org`, `www.gov.uk`. Then choose *Menu*, *Clear browsing data*, *Clear*, which closes every tab; **note the time**; go to Home and wait 5 minutes. Close the emulator.
+4. **List the host names** that each recording asked the DNS server for, and the server names of its TLS connections:
+
+   ```bash
+   for f in baseline no-browsing browsing; do tshark -r "$f.cap" -Y "dns.flags.response == 0" -T fields -e dns.qry.name | sort -u > "$f-names.txt"; tshark -r "$f.cap" -Y "tls.handshake.type == 1" -T fields -e tls.handshake.extensions_server_name | sort -u >> "$f-names.txt"; done
+   ```
+
+   Then the names that are not in the baseline, for (a) and for (b):
+
+   ```bash
+   comm -13 <(sort -u baseline-names.txt) <(sort -u no-browsing-names.txt)
+   ```
+
+   ```bash
+   comm -13 <(sort -u baseline-names.txt) <(sort -u browsing-names.txt)
+   ```
+
+   If `tshark` reports an unknown field, look up the field's current name in Wireshark's display filter reference.
+5. **Optional, per app.** Before closing the emulator in (a) and (b), save the network statistics. The Android dumpsys guide shows per-UID statistics with `adb shell dumpsys netstats detail`, and finding the app's UID with `adb shell dumpsys package <package> | grep userId`:
+
+   ```bash
+   adb shell dumpsys package com.example.eyeaccess | grep userId
+   ```
+
+   ```bash
+   adb shell dumpsys netstats detail > netstats.txt
+   ```
+
+   The entries marked `uid=` with that number give EyeAccess's received and sent bytes. The guide's sample output includes "Pending bytes", so the most recent traffic may not be counted yet; the recordings are the main evidence.
+
+**Pass:**
+
+- **(a)** No name beyond the baseline. If one appears, repeat (a) once; a name that appears again is investigated, and the per-app statistics show whether EyeAccess made the connection. EyeAccess has no network code outside the browser (the source audit, TP-PRIV-05, checks).
+- **(b)** Every name beyond the baseline is one of the three sites, a host that their pages load (compare with the same pages in a desktop browser's developer tools, *Network* tab), or a WebView or system service, named in the results with what it does. Safe Browsing is off by default (ADR-032): no name containing `safebrowsing` beyond the baseline. After the noted time, with every tab closed, no new connection to the three sites or the hosts their pages load (Wireshark, packets after that time).
+
+### D-9 Transfer check (TP-PRIV-07; needs a computer)
+
+**What it shows.** That EyeAccess's data, including its bookmarks and WebView's cookies and site storage, is not copied to a new device. EyeAccess excludes every domain from device-to-device transfer (ARCHITECTURE §13.2). The Android guide *Test cloud backup and device-to-device transfer* simulates a transfer on one device with a script, `test_d2d.sh`: it backs the app up with the transfer service of Google Play services, uninstalls the app, then installs it again, which restores the transferred data.
+
+**Set-up.** A device with Android 12 or later and Google Play services, with the debug build installed by `adb install` (§3). Copy the script from the guide, unchanged, into a file `test_d2d.sh` and make it executable.
+
+1. Open EyeAccess, finish onboarding and change two settings: note them. In the browser, open `example.com`, then *Menu*, *Bookmark this page*. If the device has a front camera, calibrate eye control too.
+2. Run the script:
+
+   ```bash
+   ./test_d2d.sh com.example.eyeaccess
+   ```
+
+3. If the script stops with `Backup failed`, look for the guide's "no data" message:
+
+   ```bash
+   adb logcat -d | grep -F "doesn't have any backup data"
+   ```
+
+4. If the script ends with `Done`, open EyeAccess.
+5. **Transfer to an iPhone (Android 16 QPR2 and later), where the device offers it.** EyeAccess declares no counterpart iOS app, and the guide does not say what then happens to its data (ARCHITECTURE §13.2). Start the transfer on a test device, check whether EyeAccess is listed among the apps whose data would be moved, and record what the screens say. Do not continue with your own data.
+
+**Pass:** either step 3 finds the message for `com.example.eyeaccess`, or in step 4 EyeAccess starts with onboarding, the default settings, no bookmarks and no calibration. In step 5, EyeAccess is not listed. If any EyeAccess data arrives, record it: a rule or a `BackupAgent` that refuses the transfer is then added, and the check repeated.
+
+### D-10 Recents screenshot (ADR-033)
+
+**What it shows.** From Android 13 (API 33), EyeAccess asks the system not to keep a screenshot of its screen for the recents screen (`Activity.setRecentsScreenshotEnabled(false)`); the reference says the system may show the theme's window background instead. It does not stop screenshots that the user takes, and Android 9 to 12 are not covered.
+
+1. On Android 13 or later: open a web page in the EyeAccess browser, then open the recents screen (the system's overview of open apps).
+2. Repeat on Android 9 to 12 if a device is available.
+3. On any version: open *Try the keyboard*, choose the password field, and open the recents screen while the password keyboard is shown.
+
+**Pass:** on Android 13 or later, the EyeAccess entry does not show the page (step 1). Step 2 is recorded, not judged: there the entry is expected to show the last screen. In step 3 the entry shows no keys or text on every version (`FLAG_SECURE`, ADR-027). Do not photograph the screen; describe what it shows.
+
 ---
 
 ## 6. Results template
@@ -212,6 +302,23 @@ D-6 SOAK
 
 D-7 STORAGE CHECK, 10 MINUTES
   Result (BUILD SUCCESSFUL / FAILED); tests passed / failed / skipped:
+
+D-8 NETWORK AUDIT  (emulator image and WebView version from About)
+  Names in (a) beyond the baseline (each with its explanation):
+  Names in (b) beyond the baseline (each: visited site / loaded by a site / WebView or system service, what it does):
+  Any name containing "safebrowsing" beyond the baseline (yes / no):
+  New connections to the sites after all tabs were closed (yes / no):
+  EyeAccess UID; bytes in (a) and (b), if recorded:
+
+D-9 TRANSFER CHECK  (Android version; Google Play services version)
+  Script result (Backup failed + "no data" message / Done):
+  After Done: onboarding shown / settings / bookmarks / calibration restored (each yes / no):
+  Transfer to iPhone offered (yes / no); EyeAccess listed (yes / no); what the screens said:
+
+D-10 RECENTS SCREENSHOT
+  Android 13+: page shown in the recents entry (yes / no); what it showed instead:
+  Android 9-12 (if tested): what the entry showed:
+  Password keyboard: keys or text shown in the entry (yes / no):
 
 ANYTHING UNEXPECTED
 ```

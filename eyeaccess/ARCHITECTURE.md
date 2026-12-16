@@ -632,48 +632,50 @@ The plan above holds, with these refinements (ADR-026 to ADR-028).
 
 ## 11. Browser design and WebView hardening (Phase 5)
 
-**Screen layout:** large targets for:
+**Status:** built in Phase 5 and tested on emulators only (API 28 with WebView 69, API 36 with WebView 133). TP-UX-03, the browsing tasks without touch, has not been run.
 
-- Back, Forward, Reload/Stop;
-- Address, which opens the keyboard;
-- Tabs, Bookmarks, Links list, Zoom-select;
-- Scroll up/down zones, Page up/down;
-- Pause.
+**Screen layout.** The page fills the screen above a toolbar of large dwell targets in two rows:
 
-**Tabs:** up to 4, each with its own `WebView`, destroyed when the tab closes.
+- **Back**, **Address** (shows the address; choosing it opens the gaze keyboard) and **Menu**;
+- **Up**, **Links**, **Area** and **Down**.
 
-**Selecting things in a page:**
+While a panel (menu, tabs, bookmarks, the list of links) or Area selection is shown, the toolbar keeps its space, hidden, and a loading line keeps its place too, so the page never changes size: what was listed stays where it was, and content fixed to the bottom of a page stays in the area the user chose. An early build removed the toolbar instead; this was found while the browser screen test (TP-INST-09) was written, and its Area test checks the fix.
 
-1. **Links list.** An injected script, run with `evaluateJavascript` (known), collects the visible links, buttons and inputs: role, accessible name, a bounding rectangle and an opaque token. The app shows them as large paged buttons.
-2. **Zoom-to-select.** A dwell on a region shows the elements inside it as large buttons.
-3. **Direct dwell.** Allowed on large elements.
+The menu holds Forward, Reload or Stop, Tabs ("Tabs: 2 of 4"), Bookmarks, Bookmark this page, Clear browsing data, the Safe Browsing state and Close the browser. The app-wide Pause stays in the gaze overlay (ADR-023). **Deviation from the Phase 0 plan:** there are no separate scroll zones and no Page up/Page down; Up and Down move the page by half a screen (`SCROLL_FRACTION` 0.5), so the same two targets serve both.
 
-The action is a script-side `click()` or `focus()` on the token, or a synthetic touch event. The Phase 5 spike chooses the most reliable method (R7). Script results are **untrusted input**:
+**Tabs.** Up to 4, each with its own `WebView`, owned by `BrowserSession` for the life of the app process (ADR-031) and destroyed when the tab closes. A new tab shows a start page with up to 3 bookmarks and the "experimental" notice.
 
-- size-limited;
-- parsed against a schema;
-- URLs validated with the navigation policy;
-- never rendered as HTML.
+**Selecting things in a page.** Page elements are never dwell targets themselves: they are usually too small and too close together for front-camera gaze (§9). **Deviation:** the "direct dwell on large elements" planned in Phase 0 was not built.
 
-**Hardening:**
+1. **Links.** A page script, run with `evaluateJavascript`, lists the visible links, buttons, fields, lists, checkboxes and radio buttons: kind, accessible name, rectangle and an opaque token. Elements whose centre is covered by something else are not listed (ADR-029). EyeAccess shows them as large buttons, 5 to a page.
+2. **Area (zoom-to-select).** The page is divided into 6 areas (3 rows, 2 columns); a dwell on one lists only the elements inside it.
 
-| Setting or handler | Value | Status | Threat addressed (Android security risks index, verified listing) |
+**Actions (ADR-029, from the R7 spike).** Links, buttons and other controls get a finger tap at the centre of the element, measured again just before the tap. Fields are focused by script, so the system keyboard stays closed; their text (never a password's) is read, edited on the gaze keyboard, and put back with the browser's `insertText` editing command, with the value setter as fallback. The keyboard starts with English letters for the address and for a page's web or e-mail address fields, in which addresses are nearly always written, and with the app's language for other fields; its Language key still switches. There is no Enter key for pages: a form is sent with its own button (a search button, for example), chosen from Links. Lists (`<select>`) are shown as EyeAccess's own list. Script results are **untrusted input**: size-limited, parsed against a schema (`PageElementParser`, `ScriptValues`), addresses checked with the navigation policy, and never shown as HTML.
+
+**Hardening (ADR-030, ADR-032).** The test column names the CI check; "device" marks what only a device can show.
+
+| Setting or handler | Value | Checked by | Threat addressed (Android security risks index) |
 |---|---|---|---|
-| JavaScript bridge (`addJavascriptInterface`) | **Never used** | known | "WebView – Native bridges" |
-| `allowFileAccess`, `allowContentAccess` | `false`, set explicitly | known | "WebViews – Unsafe File Inclusion" |
-| Navigation policy in `shouldOverrideUrlLoading(WebView, WebResourceRequest)` and before every `loadUrl` | Allow `https` only (for cleartext, see the next row). Block `intent:`, `file:`, `content:`, `javascript:`, `data:` and app links. Block `mailto:` and `tel:` in the MVP, because opening another app would strand a gaze user. | known; exact coverage of redirects and sub-frames **to verify** | "Webviews – Unsafe URI Loading", "Intent redirection" |
-| Cleartext `http` | Typed addresses are https-first. **Cleartext navigation is blocked in the MVP**, with an explanation. Whether WebView honours the network-security-config cleartext flag is **to verify**. | to verify | "Cleartext communications" |
-| `onReceivedSslError` | `handler.cancel()`, then an error page. **Never `proceed()`**. | known | "Unsafe X509TrustManager" / "Unsafe HostnameVerifier" (the brief: never disable certificate validation) |
-| Mixed content | `MIXED_CONTENT_NEVER_ALLOW` | known | Downgrade attacks |
-| Safe Browsing | Left enabled (default true; verified). `WebViewCompat.startSafeBrowsing` when `START_SAFE_BROWSING` is supported (verified). On `onSafeBrowsingHit`, `backToSafety(true)` when `SAFE_BROWSING_RESPONSE_BACK_TO_SAFETY` is supported (verified). | verified | Phishing and malware |
-| Renderer crash or kill | `onRenderProcessGone(view, detail)`: destroy and recreate the tab's WebView; `detail.didCrash()` tells a crash from an out-of-memory kill (verified) | verified | Denial of service, app crash |
-| Multiple windows | `setSupportMultipleWindows(false)` | known | Pop-ups |
-| Web permission requests (camera, microphone, MIDI and others) | `WebChromeClient.onPermissionRequest` → `deny()` | **to verify** | Privacy |
-| Geolocation | Disabled; the prompt is answered "deny" | **to verify** | Privacy |
-| Downloads, file chooser | Not supported in the MVP (no download handler; the file chooser is refused) | known | "Unsafe Download Manager"; usability |
-| Third-party cookies | Off (`CookieManager.setAcceptThirdPartyCookies(view, false)`) | known | Tracking |
-| History and session | Back/forward list in memory only. No persisted history. Session restore off. "Clear browsing data" clears cookies, cache and web storage. | known | Privacy |
-| Diagnostics | `WebViewCompat.getCurrentWebViewPackage()` shown in the local diagnostics screen (verified) | verified | Support |
+| JavaScript bridge and message channels (`addJavascriptInterface`, `addWebMessageListener`, `addDocumentStartJavaScript`, web message ports) | **Never used** | Source audit (TP-PRIV-05); TP-SEC-03 checks that pages see no bridge object | "WebView – Native bridges" |
+| `allowFileAccess`, `allowContentAccess`, file-URL access | `false`, set explicitly | TP-INST-06; TP-SEC-04. **Note:** `file:///android_asset` and `file:///android_res` stay readable whatever `allowFileAccess` says (WebSettings reference), so the navigation policy is the only defence for app assets; TP-SEC-04 checks typed, linked and fetched asset addresses | "WebViews – Unsafe File Inclusion" |
+| Navigation policy (`NavigationPolicy`) in `shouldOverrideUrlLoading(WebView, WebResourceRequest)` and before every `loadUrl` | `https` pages only; addresses that would open another app refused; `file:`, `content:`, `javascript:`, `data:`, `blob:`, `chrome:` and `about:` refused as pages; frames may also use `about:blank`, `about:srcdoc`, `data:` and `blob:`. Redirects and frames are reported to the handler; **forms sent with POST are not** (WebViewClient reference), see the next row | TP-UNIT-08; TP-SEC-02 (links and redirects) | "Webviews – Unsafe URI Loading", "Intent redirection" |
+| Cleartext `http` | Refused by the policy, typed addresses upgraded to https. The app's network security configuration (`cleartextTrafficPermitted="false"`, system certificate authorities only) also makes WebView's network stack refuse cleartext, including form POSTs the policy cannot see (Chromium enforces it for apps targeting Android 8.0 or later, ADR-030) | TP-SEC-02 (`aFormPostToCleartextNeverLeaves`), TP-SEC-05, TP-SEC-09; manifest audit (TP-PRIV-01) | "Cleartext communications" |
+| `onReceivedSslError` | `handler.cancel()`; **never `proceed()`** (the source audit fails on it). A notice names the problem: the date (WebView reports expired and not-yet-valid certificates as one `SSL_DATE_INVALID` error), another site's certificate, or an untrusted one. The notice comes from this callback, because WebView may report no main-frame error afterwards | TP-SEC-01 | "Unsafe X509TrustManager" / "Unsafe HostnameVerifier" |
+| Mixed content | `MIXED_CONTENT_NEVER_ALLOW` | TP-INST-06; TP-SEC-05 (no request reaches the cleartext server) | Downgrade attacks |
+| Safe Browsing | **Off unless the user turns it on** in Settings (ADR-032); then `WebViewCompat.startSafeBrowsing` once; on `onSafeBrowsingHit`, `backToSafety(false)`: no report | TP-INST-06; TP-SEC-07 with WebView's built-in test address | Phishing and malware |
+| Renderer crash or kill | `onRenderProcessGone`: the tab destroys its WebView, makes a new one and explains; `detail.didCrash()` tells a crash from a kill; Reload opens the page again | TP-SEC-08 (`chrome://crash`, `chrome://kill`; skipped where WebView runs pages in the app's process) | Denial of service, app crash |
+| Multiple windows | `setSupportMultipleWindows(false)`, `javaScriptCanOpenWindowsAutomatically` false: a new-window link opens in the same tab | TP-INST-06; TP-SEC-09 | Pop-ups |
+| Web permission requests (camera, microphone and others) | `onPermissionRequest` → `deny()`, with a notice | TP-SEC-06 | Privacy |
+| Geolocation | `setGeolocationEnabled(false)`; the prompt is answered "deny, do not remember", with a notice | TP-SEC-06 | Privacy |
+| Downloads, file chooser | Downloads refused with a notice; the file chooser is answered with no file, with a notice | TP-SEC-09, TP-SEC-06 | "Unsafe Download Manager"; usability |
+| JavaScript dialogs | Shown in EyeAccess's own gaze dialog; at most 3 per page, then refused with a notice | Not tested in CI | Usability; dialog loops |
+| Third-party cookies | Off (`CookieManager.setAcceptThirdPartyCookies(view, false)`) | TP-INST-06 | Tracking |
+| Enterprise authentication app links | Off (`WebSettingsCompat`), so WebView never opens an authentication app | TP-INST-06 | Leaving the app |
+| WebView Media Integrity API | Disabled for every site (`WebSettingsCompat.setWebViewMediaIntegrityApiStatus`, where WebView supports it), so pages cannot ask for integrity tokens that can name the app. Found in CI run 48714409984: WebView 133 on API 36 gives pages a `window.android` object, which the bridge check (TP-SEC-03) reported | TP-INST-06, TP-SEC-03 | Privacy |
+| Autofill | Page fields marked not important for autofill; Android does not guarantee that services obey | TP-INST-06 | Privacy |
+| History and session | Back and forward list in memory only; no saved history, no session restore (ADR-031). "Clear browsing data" closes the tabs and clears cookies, the cache and site storage; Delete all data does the same and also deletes bookmarks | TP-INST-07 (`BrowsingDataTest`); TP-PRIV-06 (typed canary) | Privacy |
+| Recent-apps overview | `setRecentsScreenshotEnabled(false)` from Android 13 (ADR-033) | Device | Privacy |
+| Diagnostics | The About screen shows the WebView package and version (`WebViewCompat.getCurrentWebViewPackage`) | Device | Support |
 
 ---
 

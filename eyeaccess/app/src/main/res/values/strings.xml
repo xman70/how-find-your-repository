@@ -23,10 +23,12 @@
 
     <string name="about_title">About EyeAccess</string>
     <string name="about_version">Version %1$s</string>
+    <string name="about_web_engine">Web pages are shown by Android System WebView: %1$s</string>
+    <string name="about_web_engine_missing">Android System WebView is not available on this device, so the browser cannot show web pages.</string>
     <string name="about_status_title">Development version</string>
-    <string name="about_status_body">This version is Phase 4: camera setup, calibration, an experimental gaze cursor and a gaze keyboard for English and Greek, for testing. Its eye-tracking accuracy and typing speed have not been measured with participants, it has not been tested with people who have motor disabilities, and it is not ready for everyday use.</string>
+    <string name="about_status_body">This version is Phase 5: camera setup, calibration, an experimental gaze cursor, a gaze keyboard for English and Greek, and an experimental gaze web browser, for testing. Its eye-tracking accuracy, typing speed and browsing have not been measured with participants, it has not been tested with people who have motor disabilities, and it is not ready for everyday use.</string>
     <string name="about_licences_title">Open-source software</string>
-    <string name="about_licences_body">EyeAccess is built with open-source software, including AndroidX with CameraX, Jetpack Compose, the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, and Google\'s MediaPipe Tasks with its Face Landmarker model, which are distributed under the Apache License 2.0, and Protocol Buffers, which MediaPipe uses, under the BSD 3-Clause licence. When the app is built, EyeAccess changes one MediaPipe class so that MediaPipe\'s usage statistics are never collected.</string>
+    <string name="about_licences_body">EyeAccess is built with open-source software, including AndroidX with CameraX and Webkit, Jetpack Compose, the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, and Google\'s MediaPipe Tasks with its Face Landmarker model, which are distributed under the Apache License 2.0, and Protocol Buffers, which MediaPipe uses, under the BSD 3-Clause licence. When the app is built, EyeAccess changes one MediaPipe class so that MediaPipe\'s usage statistics are never collected. Web pages are shown by Android System WebView, which is part of your device, not of EyeAccess.</string>
     <string name="gaze_pause">Pause eye control</string>
     <string name="gaze_resume">Resume eye control</string>
     <string name="home_calibrate">Calibrate eye control</string>

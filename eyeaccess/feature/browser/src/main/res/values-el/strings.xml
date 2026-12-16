@@ -23,7 +23,10 @@
     <string name="browser_add_bookmark">Σελιδοδείκτης για αυτή τη σελίδα</string>
     <string name="browser_bookmark_added">Ο σελιδοδείκτης αποθηκεύτηκε.</string>
     <string name="browser_bookmark_updated">Η σελίδα υπήρχε ήδη στους σελιδοδείκτες. Ο τίτλος της ενημερώθηκε και μετακινήθηκε στην κορυφή.</string>
-    <string name="browser_bookmark_full">Έχετε %1$d σελιδοδείκτες, το μέγιστο επιτρεπτό. Αφαιρέστε πρώτα έναν.</string>
+    <plurals name="browser_bookmark_full">
+        <item quantity="one">Έχετε %1$d σελιδοδείκτη, το μέγιστο επιτρεπτό. Αφαιρέστε τον πρώτα.</item>
+        <item quantity="other">Έχετε %1$d σελιδοδείκτες, το μέγιστο επιτρεπτό. Αφαιρέστε πρώτα έναν.</item>
+    </plurals>
     <string name="browser_bookmark_not_possible">Σελιδοδείκτης αποθηκεύεται μόνο για ανοιχτή ασφαλή σελίδα (https).</string>
     <string name="browser_clear_data">Διαγραφή δεδομένων περιήγησης</string>
     <string name="browser_clear_data_question">Να κλείσουν όλες οι καρτέλες και να διαγραφούν τα cookies, η προσωρινή μνήμη και όσα αποθήκευσαν οι ιστότοποι; Θα αποσυνδεθείτε από τους ιστότοπους. Οι σελιδοδείκτες διατηρούνται.</string>

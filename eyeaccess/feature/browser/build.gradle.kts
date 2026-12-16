@@ -1,3 +1,5 @@
+import com.android.build.api.dsl.ManagedVirtualDevice
+
 // :feature:browser (Phase 5): the gaze browser (ARCHITECTURE §11). The only module that may use
 // WebView (rule R-2), which the source audit (TEST_PLAN TP-PRIV-05) checks. It never adds a
 // JavaScript bridge, and it keeps no history: tabs live in memory and end with the process.
@@ -54,6 +56,15 @@ android {
                     systemImageSource = "google"
                     testedAbi = "x86_64"
                 }
+                // As in :app: the WebView tests on the 16 KB page-size image too (TEST_PLAN
+                // TP-REL-02), since the WebView's native code runs in the app's process.
+                create("api36ps16k") {
+                    device = "Pixel 2"
+                    sdkVersion = 36
+                    systemImageSource = "google"
+                    testedAbi = "x86_64"
+                    pageAlignment = ManagedVirtualDevice.PageAlignment.FORCE_16KB_PAGES
+                }
             }
         }
     }
@@ -76,6 +87,11 @@ dependencies {
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
+    // The browser screen test (BrowserScreenTest): Compose's test rule and the empty activity it
+    // starts. As androidTest dependencies of a library they go into this module's test APK only.
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.compose.ui.test.manifest)
     // Test only, never in the app: local HTTPS servers and test certificates.
     androidTestImplementation(libs.okhttp.mockwebserver3)
     androidTestImplementation(libs.okhttp.tls)

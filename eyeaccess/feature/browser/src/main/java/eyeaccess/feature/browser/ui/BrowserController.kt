@@ -14,6 +14,7 @@ import eyeaccess.core.engine.browser.TypedAddress
 import eyeaccess.core.engine.browser.ViewRect
 import eyeaccess.core.model.Bookmark
 import eyeaccess.core.model.BookmarkRepository
+import eyeaccess.core.model.KeyboardLanguage
 import eyeaccess.core.model.TextEntryRequest
 import eyeaccess.core.model.TextEntryRequester
 import eyeaccess.core.model.TextEntryResult
@@ -119,6 +120,7 @@ internal class BrowserController(
             label = resources.getString(R.string.browser_address_label),
             initialText = if (url != null && url.length <= ADDRESS_MAX_LENGTH) url else "",
             kind = TextFieldKind.URL,
+            language = ADDRESS_LANGUAGE,
             maxLength = ADDRESS_MAX_LENGTH,
         )
         requestScope.launch {
@@ -308,6 +310,7 @@ internal class BrowserController(
             // As a tap on the field would: the page sees its field focused (no system keyboard, ADR-029).
             current.actions.focus(element)
             val initial = if (password) "" else current.actions.readText(element, maxLength).orEmpty()
+            val kind = keyboardKind(element.field)
             val request = TextEntryRequest(
                 label = if (element.name.isBlank()) {
                     resources.getString(R.string.browser_field_label_unnamed)
@@ -315,7 +318,8 @@ internal class BrowserController(
                     resources.getString(R.string.browser_field_label, element.name)
                 },
                 initialText = initial.take(maxLength),
-                kind = keyboardKind(element.field),
+                kind = kind,
+                language = if (kind == TextFieldKind.URL) ADDRESS_LANGUAGE else null,
                 maxLength = maxLength,
             )
             requestScope.launch {
@@ -371,6 +375,12 @@ internal class BrowserController(
     companion object {
         /** The longest address the keyboard accepts, as the navigation policy's own limit allows. */
         const val ADDRESS_MAX_LENGTH = 2_000
+
+        /**
+         * Web and e-mail addresses start with English letters, in which they are nearly always
+         * written; the Language key still switches. Otherwise a Greek user would first page to it.
+         */
+        val ADDRESS_LANGUAGE = KeyboardLanguage.ENGLISH
 
         /** How far Up and Down move the page: half the view, so the reader keeps their place. */
         const val SCROLL_FRACTION = 0.5

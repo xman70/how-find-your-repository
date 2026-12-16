@@ -1,6 +1,7 @@
 package eyeaccess.feature.browser.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import eyeaccess.core.engine.browser.BlockReason
 import eyeaccess.core.model.Bookmark
@@ -52,7 +53,8 @@ internal fun noticeText(notice: BrowserNotice): NoticeText = when (notice) {
         when (notice.result) {
             BookmarkAddResult.ADDED -> stringResource(R.string.browser_bookmark_added)
             BookmarkAddResult.UPDATED -> stringResource(R.string.browser_bookmark_updated)
-            BookmarkAddResult.FULL -> stringResource(R.string.browser_bookmark_full, Bookmark.MAX_BOOKMARKS)
+            BookmarkAddResult.FULL ->
+                pluralStringResource(R.plurals.browser_bookmark_full, Bookmark.MAX_BOOKMARKS, Bookmark.MAX_BOOKMARKS)
         },
     )
     BrowserNotice.BookmarkNotPossible -> text(R.string.browser_bookmarks_title, R.string.browser_bookmark_not_possible)

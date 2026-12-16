@@ -2,6 +2,9 @@ package eyeaccess.app.navigation
 
 import eyeaccess.feature.calibration.SelectionTestScreen
 import eyeaccess.feature.browser.ui.BrowserScreen
+import eyeaccess.feature.browser.WebEngineInfo
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import eyeaccess.core.model.TextEntryResult
 import eyeaccess.feature.keyboard.KeyboardPracticeScreen
@@ -258,7 +261,9 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                 }
 
                 AboutRoute -> NavEntry(key) {
-                    AboutScreen(versionName = BuildConfig.VERSION_NAME, onBack = { backStack.pop() })
+                    val context = LocalContext.current
+                    val webEngine = remember(context) { WebEngineInfo.describe(context) }
+                    AboutScreen(versionName = BuildConfig.VERSION_NAME, webEngine = webEngine, onBack = { backStack.pop() })
                 }
 
                 else -> error("No destination for $key")

@@ -47,7 +47,8 @@ class PageActionsTest {
         val button = host.element("Press me")
         assertEquals(ElementKind.BUTTON, button.kind)
         assertTrue("The tap was not delivered", runBlocking { host.tab.actions.activate(button) })
-        assertTrue("The page saw no click", waitUntil(WAIT_MILLIS) { events().contains("click:press:true") })
+        val clicked = waitUntil(WAIT_MILLIS) { events().contains("click:press:true") }
+        assertTrue("The page saw no click; events ${events()}, button $button", clicked)
         logResult("Page actions tap: ${events()}")
     }
 

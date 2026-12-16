@@ -324,6 +324,19 @@ jobs:
           (yes || true) | "$sdkmanager" --install "system-images;android-36;google_apis_ps16k;x86_64"
           ls -l "$ANDROID_HOME/system-images/android-36/google_apis_ps16k/x86_64"
 
+      # A test during which the app's process dies leaves no per-test log, so the crash's own
+      # lines would be lost. This records the whole emulator log in the background while the
+      # tests run; each managed device registers with the runner's adb server, and the loop
+      # follows one device after another. Emulator runs hold test data only, never a user's.
+      - name: Record the 16 KB emulator's log in the background
+        run: |
+          mkdir -p ci-logs
+          adb="${ANDROID_HOME:?}/platform-tools/adb"
+          "$adb" start-server
+          nohup bash -c 'while true; do "$0" wait-for-device && "$0" logcat -v threadtime -b main,system,crash >> "$1" 2>&1; sleep 2; done' \
+            "$adb" "$PWD/ci-logs/device-16k.log" > /dev/null 2>&1 &
+          echo "Recording the device log with $adb into ci-logs/device-16k.log"
+
       - name: Instrumented tests on API 36 with 16 KB pages (Gradle managed device)
         run: |
           mkdir -p ci-logs
@@ -350,13 +363,21 @@ jobs:
             | grep -v -E ":[[:space:]]+(at |\.\.\. [0-9]+ more)" | sed 's#^#| #' | head -150 || true
 
       # An app crash ends the instrumentation run before the reports can say why; the crash's own
-      # lines in the per-test logcat files do. Emulator runs hold test data only, never a user's.
+      # lines in the per-test logcat files and in the recorded device log do. Emulator runs hold
+      # test data only, never a user's.
       - name: App crashes during the 16 KB emulator tests
         if: ${{ !cancelled() }}
         run: |
+          crash=" E AndroidRuntime: | F (DEBUG|libc) +: | ActivityManager: (Process eyeaccess.* has died|ANR in )| E chromium: .*FATAL|Fatal signal|dlopen failed| [EF] (cr_)?WebViewFactory"
           find . -path '*androidTest-results*' -name 'logcat-*.txt' -print0 \
-            | sort -z | xargs -0 -r grep -H -E " E AndroidRuntime: | F (DEBUG|libc) +: | ActivityManager: (Process eyeaccess.* has died|ANR in )| E chromium: .*FATAL" \
+            | sort -z | xargs -0 -r grep -H -E "$crash" \
             | sed 's#^.*/androidTest-results/#| #' | head -300 || true
+          if [ -s ci-logs/device-16k.log ]; then
+            echo "Device log: $(wc -l < ci-logs/device-16k.log) lines. Crash lines:"
+            grep -E "$crash" ci-logs/device-16k.log | head -300 | sed 's#^#| #' || true
+          else
+            echo "(no device log was recorded)"
+          fi
 
       - name: Upload the 16 KB test reports
         if: ${{ !cancelled() }}

@@ -25,7 +25,10 @@
     <string name="browser_add_bookmark">Bookmark this page</string>
     <string name="browser_bookmark_added">Bookmark saved.</string>
     <string name="browser_bookmark_updated">This page was bookmarked already. Its title was updated and it moved to the top.</string>
-    <string name="browser_bookmark_full">You have %1$d bookmarks, the most allowed. Remove one first.</string>
+    <plurals name="browser_bookmark_full">
+        <item quantity="one">You have %1$d bookmark, the most allowed. Remove it first.</item>
+        <item quantity="other">You have %1$d bookmarks, the most allowed. Remove one first.</item>
+    </plurals>
     <string name="browser_bookmark_not_possible">Only a secure (https) page that is open can be bookmarked.</string>
     <string name="browser_clear_data">Clear browsing data</string>
     <string name="browser_clear_data_question">Close every tab and delete cookies, the cache and what websites stored? You will be signed out of websites. Bookmarks are kept.</string>

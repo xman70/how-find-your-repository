@@ -9,12 +9,26 @@ import eyeaccess.app.R
 import eyeaccess.core.ui.components.EyeAccessScreen
 import eyeaccess.core.ui.components.NoticeCard
 
-/** Version, development status and open-source notice. */
+/**
+ * Version, development status and open-source notice.
+ *
+ * @param webEngine the Android System WebView package and version that shows web pages, or null
+ *   when the device has none; device test results record it (docs/DEVICE_TESTS.md).
+ */
 @Composable
-fun AboutScreen(versionName: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun AboutScreen(versionName: String, webEngine: String?, onBack: () -> Unit, modifier: Modifier = Modifier) {
     EyeAccessScreen(title = stringResource(R.string.about_title), modifier = modifier, onBack = onBack) {
         Text(
             text = stringResource(R.string.about_version, versionName),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Text(
+            text = if (webEngine != null) {
+                stringResource(R.string.about_web_engine, webEngine)
+            } else {
+                stringResource(R.string.about_web_engine_missing)
+            },
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onBackground,
         )

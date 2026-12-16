@@ -7,6 +7,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
+import androidx.webkit.WebViewMediaIntegrityApiStatusConfig
 
 /**
  * The hardened settings every browser tab's WebView gets (ARCHITECTURE §11). Each
@@ -58,6 +59,14 @@ internal object SecureWebSettings {
             WebSettingsCompat.setEnterpriseAuthenticationAppLinkPolicyEnabled(settings, false)
         }
 
+        // WebView's experimental Media Integrity API lets page scripts ask for integrity tokens
+        // that can name the app (WebViewMediaIntegrityApiStatusConfig reference). EyeAccess shares
+        // nothing about itself or the user with websites beyond what any browser sends (ADR-015),
+        // so it is disabled for every site; pages then get an error from it.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEBVIEW_MEDIA_INTEGRITY_API_STATUS)) {
+            WebSettingsCompat.setWebViewMediaIntegrityApiStatus(settings, MEDIA_INTEGRITY_DISABLED)
+        }
+
         // No third-party cookies (the default since Android 5.0, set explicitly).
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false)
 
@@ -65,4 +74,7 @@ internal object SecureWebSettings {
         // (View.setImportantForAutofill reference), so the keyboard still never offers saved data.
         webView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
     }
+
+    private val MEDIA_INTEGRITY_DISABLED: WebViewMediaIntegrityApiStatusConfig =
+        WebViewMediaIntegrityApiStatusConfig.Builder(WebViewMediaIntegrityApiStatusConfig.WEBVIEW_MEDIA_INTEGRITY_API_DISABLED).build()
 }

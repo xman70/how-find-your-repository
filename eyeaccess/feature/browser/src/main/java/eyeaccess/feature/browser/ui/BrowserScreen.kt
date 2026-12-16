@@ -29,10 +29,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -115,21 +117,26 @@ fun BrowserScreen(
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     PageArea(controller, tab, tabState, stored, safeBrowsing, panelOpen = panel != BrowserPanel.None)
                 }
-                if (panel == BrowserPanel.None) {
-                    if (controller.areaMode) {
-                        AreaBar(onCancel = controller::cancelArea)
-                    } else {
-                        Toolbar(
-                            state = tabState,
-                            onBack = { if (!controller.back()) onClose() },
-                            onAddress = controller::editAddress,
-                            onMenu = { controller.openPanel(BrowserPanel.Menu) },
-                            onUp = { controller.scroll(down = false) },
-                            onLinks = controller::showElements,
-                            onArea = controller::startArea,
-                            onDown = { controller.scroll(down = true) },
-                        )
-                    }
+                // Both bars are always laid out and at most one is shown, so the page keeps its size
+                // when Area selection starts or a panel covers it. Otherwise the page would grow
+                // under the list, and content fixed to the bottom of a page (a cookie banner, a
+                // tab bar) would move out of the area the user chose.
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Toolbar(
+                        state = tabState,
+                        shown = panel == BrowserPanel.None && !controller.areaMode,
+                        onBack = { if (!controller.back()) onClose() },
+                        onAddress = controller::editAddress,
+                        onMenu = { controller.openPanel(BrowserPanel.Menu) },
+                        onUp = { controller.scroll(down = false) },
+                        onLinks = controller::showElements,
+                        onArea = controller::startArea,
+                        onDown = { controller.scroll(down = true) },
+                    )
+                    AreaBar(
+                        shown = panel == BrowserPanel.None && controller.areaMode,
+                        onCancel = controller::cancelArea,
+                    )
                 }
             }
             if (panel != BrowserPanel.None) {
@@ -314,9 +321,9 @@ private fun AreaGrid(onSelect: (ViewRect) -> Unit) {
 }
 
 @Composable
-private fun AreaBar(onCancel: () -> Unit) {
+private fun AreaBar(shown: Boolean, onCancel: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(8.dp),
+        modifier = Modifier.fillMaxWidth().shownOnlyIf(shown).padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(stringResource(R.string.browser_area_title), style = MaterialTheme.typography.bodyLarge)
@@ -324,15 +331,17 @@ private fun AreaBar(onCancel: () -> Unit) {
             onClick = onCancel,
             gazeId = "browser.area.cancel",
             modifier = Modifier.fillMaxWidth(),
+            enabled = shown,
             style = DwellButtonStyle.Secondary,
         ) { Text(stringResource(R.string.browser_cancel)) }
     }
 }
 
-/** Two rows of large buttons under the page. */
+/** Two rows of large buttons under the page; laid out but hidden and disabled unless [shown]. */
 @Composable
 private fun Toolbar(
     state: TabState?,
+    shown: Boolean,
     onBack: () -> Unit,
     onAddress: () -> Unit,
     onMenu: () -> Unit,
@@ -349,23 +358,30 @@ private fun Toolbar(
         stringResource(R.string.browser_address_description, address)
     }
     Column(
-        modifier = Modifier.fillMaxWidth().padding(8.dp),
+        modifier = Modifier.fillMaxWidth().shownOnlyIf(shown).padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (state != null && state.loading && hasPage) {
-            Text(
-                text = stringResource(R.string.browser_loading, state.progress),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
+        // Always one line, empty unless a page is loading, so the page does not change size
+        // when loading starts and ends.
+        Text(
+            text = if (state != null && state.loading && hasPage) stringResource(R.string.browser_loading, state.progress) else "",
+            style = MaterialTheme.typography.bodyMedium,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            DwellButton(onClick = onBack, gazeId = "browser.back", style = DwellButtonStyle.Secondary, contentPadding = Compact) {
+            DwellButton(
+                onClick = onBack,
+                gazeId = "browser.back",
+                enabled = shown,
+                style = DwellButtonStyle.Secondary,
+                contentPadding = Compact,
+            ) {
                 Text(stringResource(R.string.browser_back))
             }
             DwellButton(
                 onClick = onAddress,
                 gazeId = "browser.address",
                 modifier = Modifier.weight(1f),
+                enabled = shown,
                 style = DwellButtonStyle.Secondary,
                 contentPadding = Compact,
             ) {
@@ -376,7 +392,13 @@ private fun Toolbar(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            DwellButton(onClick = onMenu, gazeId = "browser.menu", style = DwellButtonStyle.Secondary, contentPadding = Compact) {
+            DwellButton(
+                onClick = onMenu,
+                gazeId = "browser.menu",
+                enabled = shown,
+                style = DwellButtonStyle.Secondary,
+                contentPadding = Compact,
+            ) {
                 Text(stringResource(R.string.browser_menu))
             }
         }
@@ -384,21 +406,29 @@ private fun Toolbar(
             val scrollUp = stringResource(R.string.browser_scroll_up_description)
             val scrollDown = stringResource(R.string.browser_scroll_down_description)
             val area = stringResource(R.string.browser_select_area_description)
-            DwellButton(onClick = onUp, gazeId = "browser.up", modifier = Modifier.weight(1f), enabled = hasPage, contentPadding = Compact) {
+            DwellButton(onClick = onUp, gazeId = "browser.up", modifier = Modifier.weight(1f), enabled = shown && hasPage, contentPadding = Compact) {
                 Text(stringResource(R.string.browser_scroll_up), Modifier.semantics { contentDescription = scrollUp })
             }
-            DwellButton(onClick = onLinks, gazeId = "browser.links", modifier = Modifier.weight(1f), enabled = hasPage, contentPadding = Compact) {
+            DwellButton(onClick = onLinks, gazeId = "browser.links", modifier = Modifier.weight(1f), enabled = shown && hasPage, contentPadding = Compact) {
                 Text(stringResource(R.string.browser_links))
             }
-            DwellButton(onClick = onArea, gazeId = "browser.area", modifier = Modifier.weight(1f), enabled = hasPage, contentPadding = Compact) {
+            DwellButton(onClick = onArea, gazeId = "browser.area", modifier = Modifier.weight(1f), enabled = shown && hasPage, contentPadding = Compact) {
                 Text(stringResource(R.string.browser_select_area), Modifier.semantics { contentDescription = area })
             }
-            DwellButton(onClick = onDown, gazeId = "browser.down", modifier = Modifier.weight(1f), enabled = hasPage, contentPadding = Compact) {
+            DwellButton(onClick = onDown, gazeId = "browser.down", modifier = Modifier.weight(1f), enabled = shown && hasPage, contentPadding = Compact) {
                 Text(stringResource(R.string.browser_scroll_down), Modifier.semantics { contentDescription = scrollDown })
             }
         }
     }
 }
+
+/**
+ * Keeps the element's place in the layout when it is not [shown], but draws nothing and leaves it
+ * out of the semantics tree, so TalkBack does not offer it. Its buttons must also be disabled, so
+ * that neither a touch nor a dwell selects them.
+ */
+private fun Modifier.shownOnlyIf(shown: Boolean): Modifier =
+    if (shown) this else this.alpha(0f).clearAndSetSemantics { }
 
 /**
  * Stops touches from reaching the web page under an overlay: Compose sends a touch only to the

@@ -104,13 +104,34 @@ internal class TabTestHost private constructor(
 
     /** Opens [url] and waits for the test page called [name] (see [testPage]). */
     fun openPage(url: String, name: String) {
+        // The page shown may be the same test page: unmark it first, so the wait below cannot end
+        // before the new document has loaded (run 48714409984 tapped an old page as it was replaced).
+        evaluateOrNull("window.testPage = 'replaced'")
         load(url)
         check(awaitPage(name)) { "The test page $name did not load; tab state $state" }
+        awaitDrawn()
+    }
+
+    /**
+     * Waits until the WebView has drawn the current page (WebView.postVisualStateCallback): before
+     * its first frame, a tap at an element's measured centre can reach nothing. A person cannot
+     * tap faster than that; a test can.
+     */
+    fun awaitDrawn() {
+        val view = webView()
+        val latch = CountDownLatch(1)
+        onMain {
+            view.postVisualStateCallback(0L, object : android.webkit.WebView.VisualStateCallback() {
+                override fun onComplete(requestId: Long) = latch.countDown()
+            })
+        }
+        check(latch.await(SCRIPT_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)) { "The page was not drawn" }
     }
 
     /** Waits until the page shown is the test page called [name] and has finished loading. */
     fun awaitPage(name: String, timeoutMillis: Long = TIMEOUT_MILLIS): Boolean = waitUntil(timeoutMillis) {
-        evaluateOrNull("window.testPage === " + JSONObject.quote(name) + " && document.readyState === 'complete'") == "true"
+        !tab.state.value.loading &&
+            evaluateOrNull("window.testPage === " + JSONObject.quote(name) + " && document.readyState === 'complete'") == "true"
     }
 
     /** Waits until the tab's state matches [predicate]. */
@@ -155,9 +176,14 @@ internal class TabTestHost private constructor(
 
     /** The element named [name] among the page's elements. */
     fun element(name: String): PageElement {
-        val found = elements()
+        var found = elements()
+        // The list is of what is laid out and visible: allow a just-loaded page to finish layout.
+        waitUntil(ELEMENT_WAIT_MILLIS) {
+            found = elements()
+            found.elements.any { it.name == name }
+        }
         return checkNotNull(found.elements.firstOrNull { it.name == name }) {
-            "No element named $name among ${found.elements.size}"
+            "No element named $name among ${found.elements.size}: ${found.elements.map { it.name }}"
         }
     }
 
@@ -218,6 +244,7 @@ internal class TabTestHost private constructor(
     companion object {
         const val TIMEOUT_MILLIS = 15_000L
         private const val SCRIPT_TIMEOUT_MILLIS = 5_000L
+        private const val ELEMENT_WAIT_MILLIS = 5_000L
         private const val TAP_MILLIS = 60L
 
         /** A session with one tab on screen; [safeBrowsing] is the user's Settings choice (off by default). */
