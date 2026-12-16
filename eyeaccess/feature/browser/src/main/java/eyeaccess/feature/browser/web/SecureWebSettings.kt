@@ -64,7 +64,11 @@ internal object SecureWebSettings {
         // nothing about itself or the user with websites beyond what any browser sends (ADR-015),
         // so it is disabled for every site; pages then get an error from it.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEBVIEW_MEDIA_INTEGRITY_API_STATUS)) {
-            WebSettingsCompat.setWebViewMediaIntegrityApiStatus(settings, MEDIA_INTEGRITY_DISABLED)
+            // Built only after the feature check, as the Builder requires (lint RequiresFeature).
+            val disabled = WebViewMediaIntegrityApiStatusConfig.Builder(
+                WebViewMediaIntegrityApiStatusConfig.WEBVIEW_MEDIA_INTEGRITY_API_DISABLED,
+            ).build()
+            WebSettingsCompat.setWebViewMediaIntegrityApiStatus(settings, disabled)
         }
 
         // No third-party cookies (the default since Android 5.0, set explicitly).
@@ -74,7 +78,4 @@ internal object SecureWebSettings {
         // (View.setImportantForAutofill reference), so the keyboard still never offers saved data.
         webView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
     }
-
-    private val MEDIA_INTEGRITY_DISABLED: WebViewMediaIntegrityApiStatusConfig =
-        WebViewMediaIntegrityApiStatusConfig.Builder(WebViewMediaIntegrityApiStatusConfig.WEBVIEW_MEDIA_INTEGRITY_API_DISABLED).build()
 }
