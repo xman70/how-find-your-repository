@@ -286,9 +286,12 @@ class BrowserSecurityTest {
 
         host.openPage(url, "redirects")
         assertTrue(host.activate("App redirect"))
-        val appNoticed = host.awaitState(NOTICE_WAIT_MILLIS) { it.notice != null }
-        seen["app"] = "notice=${host.state.notice} redirectRequests=${site.requestsTo("/to-app")}"
-        assertTrue("No notice for a redirect to another app", appNoticed)
+        // WebView 69 can be slow to report the redirect (one run of four timed out at 5 s).
+        val appNoticed = host.awaitState(REDIRECT_WAIT_MILLIS) { it.notice != null }
+        seen["app"] = "notice=${host.state.notice} redirectRequests=${site.requestsTo("/to-app")} " +
+            "url=${host.state.url} loading=${host.state.loading} page=${host.evaluateOrNull("window.testPage")}"
+        if (!appNoticed) logResult("TP-SEC-02 redirects (no notice): $seen")
+        assertTrue("No notice for a redirect to another app: $seen", appNoticed)
         assertEquals(BrowserNotice.Blocked(BlockReason.OPENS_ANOTHER_APP), host.state.notice)
         assertTrue("A redirect to another app left the page", host.awaitPage("redirects", NOTICE_WAIT_MILLIS))
 
@@ -726,6 +729,7 @@ class BrowserSecurityTest {
         /** Long enough for late callbacks, short enough to keep the suite quick. */
         const val SETTLE_MILLIS = 2_000L
         const val NOTICE_WAIT_MILLIS = 5_000L
+        const val REDIRECT_WAIT_MILLIS = 10_000L
         const val PERMISSION_WAIT_MILLIS = 10_000L
         const val SAFE_BROWSING_WAIT_MILLIS = 10_000L
 

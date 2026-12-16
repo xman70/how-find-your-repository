@@ -377,6 +377,9 @@ jobs:
             grep -E "$crash" ci-logs/device-16k.log | head -300 | sed 's#^#| #' || true
             echo "First and last lines, to show what the log covers:"
             { head -n 2 ci-logs/device-16k.log; tail -n 2 ci-logs/device-16k.log; } | cut -c1-200 | sed 's#^#| #'
+            echo "Emulator memory (AVD settings):"
+            find "$HOME/.android" -name config.ini 2>/dev/null | xargs -r grep -H -E "^(hw\.ramSize|hw\.device\.name|vm\.heapSize)" | sed 's#^#| #' || true
+            echo "Low-memory kills, all processes: $(grep -c "lowmemorykiller: Kill" ci-logs/device-16k.log || true)"
             echo "Lines about the app's process ending:"
             grep -E "com\.example\.eyeaccess" ci-logs/device-16k.log | grep -i -E "die|kill|crash|exit|signal|anr" | head -60 | cut -c1-300 | sed 's#^#| #' || true
           else
