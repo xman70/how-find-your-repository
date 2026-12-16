@@ -46,7 +46,7 @@ internal fun noticeText(notice: BrowserNotice): NoticeText = when (notice) {
     BrowserNotice.WebViewUnavailable -> text(R.string.browser_unavailable_title, R.string.browser_unavailable_body)
     BrowserNotice.TooManyTabs -> NoticeText(
         stringResource(R.string.browser_too_many_tabs_title),
-        stringResource(R.string.browser_tabs_full, BrowserSession.MAX_TABS),
+        pluralStringResource(R.plurals.browser_tabs_full, BrowserSession.MAX_TABS, BrowserSession.MAX_TABS),
     )
     is BrowserNotice.BookmarkSaved -> NoticeText(
         stringResource(R.string.browser_bookmarks_title),

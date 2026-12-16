@@ -47,7 +47,10 @@
     <string name="browser_tab_current">%1$s (shown now)</string>
     <string name="browser_tab_close">Close</string>
     <string name="browser_tab_close_description">Close tab: %1$s</string>
-    <string name="browser_tabs_full">At most %1$d tabs can be open. Close one first.</string>
+    <plurals name="browser_tabs_full">
+        <item quantity="one">Only %1$d tab can be open. Close it first.</item>
+        <item quantity="other">At most %1$d tabs can be open. Close one first.</item>
+    </plurals>
 
     <!-- The bookmarks panel -->
     <string name="browser_bookmarks_title">Bookmarks</string>

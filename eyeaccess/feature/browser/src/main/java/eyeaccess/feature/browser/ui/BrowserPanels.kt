@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -166,7 +167,7 @@ private fun TabsPanel(controller: BrowserController, tabs: List<BrowserTab>, cur
             ) { Text(stringResource(R.string.browser_tab_new)) }
         } else {
             Text(
-                text = stringResource(R.string.browser_tabs_full, BrowserSession.MAX_TABS),
+                text = pluralStringResource(R.plurals.browser_tabs_full, BrowserSession.MAX_TABS, BrowserSession.MAX_TABS),
                 style = MaterialTheme.typography.bodyLarge,
             )
         }

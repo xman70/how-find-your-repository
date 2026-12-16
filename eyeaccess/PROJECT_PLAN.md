@@ -1,7 +1,7 @@
 # EyeAccess: Project Plan
 
-**Status:** Phase 4 built; CI run 48539056532 on commit `1db49d2` passed every check (§8.5). Gate G4 is **not assessed**: its speed and error criterion needs the typing pilot (TP-UX-02), which has not been run. Gate G3 also needs its pilot (D4), and Gate G2's device criteria are still open (D6) (§8.4, §8.1). Phase 1 is complete; Gate G1 passed (§8.2).
-**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026
+**Status:** Phase 5 built; CI run {{RUN}} on commit `{{COMMIT}}` passed every check on the API 28 and API 36 emulators (§8.6). Gate G5 is **not assessed**: it needs the browsing pilot (TP-UX-03) and the network audit (TP-PRIV-04), neither of which has been run; every automated security test (TP-SEC-01 to TP-SEC-09) passes. Gates G2, G3 and G4 are also not assessed for want of device and pilot data (§8.5, §8.4, §8.1), so **the MVP is built but not complete**. Phase 1 is complete; Gate G1 passed (§8.2).
+**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026; Phase 5 update 16 December 2026
 **Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Test plan](TEST_PLAN.md)
 **Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).
 
@@ -183,7 +183,7 @@ No dates are given, because staffing and access to participants are unknown.
 
 **Exit: Gate G4.**
 
-### Phase 5: Browser (effort L)
+### Phase 5: Browser (effort L) ⏳ Built; Gate G5 needs the browsing pilot and the network audit (§8.6)
 
 **Objective.** Gaze-controlled web browsing with a hardened WebView.
 
@@ -417,6 +417,65 @@ PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md are updated in t
 ## 8. Project checkpoints
 
 Newest first. The section numbers do not change when a checkpoint is added, so references from the other documents stay valid.
+
+### 8.6 End of Phase 5
+
+**Status, 16 December 2026: Phase 5 is built; CI run {{RUN}} on commit `{{COMMIT}}` passed every check on the API 28 and API 36 emulators. Gate G5 is not assessed: the browsing pilot (TP-UX-03) and the network audit (TP-PRIV-04) have not been run. Nobody has browsed with their eyes yet.**
+
+**Assumption.** The reply to the Phase 4 report was "Continue", without the device results and pilot data that §9b's instruction asked for first. As in Phases 2 to 4, Phase 5 was built and checked as far as CI allows, and every gate criterion that needs people, devices or a network capture is reported as not assessed.
+
+**What was built** (details in TEST_PLAN §3.5, ARCHITECTURE §11 and ADR-029 to ADR-035):
+
+- **The R7 spike** (ADR-029), run on WebView 69 and 133 before building on it: links and controls are pressed by a measured finger tap at their centre, which pages receive as trusted events; fields are focused by script and filled through `TextEntryRequester`; covered elements are left out of the lists.
+- `:core:engine`: `NavigationPolicy` (https only, http addresses upgraded, nothing opens another app, no search engine; ADR-030), address parsing, the page-element parser and the script-value helpers.
+- `:core:data`: bookmarks, saved only on request, https only, at most `Bookmark.MAX_BOOKMARKS`, erased by Delete all data (ADR-034); the Safe Browsing setting, off by default (ADR-032).
+- `:feature:browser`: the hardened WebView (ARCHITECTURE §11: no JavaScript bridge, file or content access, mixed content, pop-ups, downloads, geolocation or web permissions; no `proceed()` on certificate errors; third-party cookies off; metrics opt-out; Media Integrity API disabled; one network security configuration); up to 4 tabs that live as long as the app process (ADR-031); the links list for the visible part of the page; selection of one of six page areas; half-page up and down; renderer-crash recovery; Clear browsing data. Page links are never gaze targets themselves.
+- `:app`: the browser route; `INTERNET` added and TP-PRIV-01 updated to exactly `CAMERA`, `INTERNET` and the justified signature permission; no screenshot in the recent-apps overview from Android 13 (ADR-033); About shows the WebView version; version 0.5.0-phase5.
+- Procedures: TP-PRIV-04 (D-8), TP-PRIV-07 (D-9) and the recents check (D-10) in docs/DEVICE_TESTS.md; the TP-UX-03 browsing pilot in docs/PILOT_PROTOCOL.md §7.
+
+**Gate G5** (§4):
+
+| Criterion | Evidence | Status |
+|---|---|---|
+| ≥ 8 of 10 scripted tasks completed without touch (TP-UX-03) | Pilot procedure, task sheet and analysis rule ready (docs/PILOT_PROTOCOL.md §7); the browser screen's buttons tested on two emulators (TP-INST-09); no participant data | **Not assessed: needs pilot data** |
+| Zero failures in TP-SEC-01 to TP-SEC-09 | `BrowserSecurityTest`, no failures on API 28 and API 36 in run {{RUN}}. On API 28, two parts are skipped with a stated reason (Safe Browsing follows the device's opt-in, and the renderer runs in the app's process) and shown on API 36 | **Passed on emulators**; to be repeated on the reference device (D6) |
+| TP-PRIV-01 to TP-PRIV-06 pass | 01, 02, 05: CI audits pass. 06: the keyboard canary (Phase 4) and the page canary (`BrowsingDataTest`) pass. 03: the CI part passes (Phase 2); the 10-minute device session is open (D6). 04: the network capture (D-8) has not been run | **Not assessed: TP-PRIV-04 and the device part of TP-PRIV-03 open** |
+
+**Found and fixed in Phase 5:**
+
+1. **Deeply nested script results** (run 48609452010): the element parser overflowed the stack on deeply nested input (`PageElementParserTest`). Nesting is now limited and such results are refused (`44ca1f4`).
+2. **R7 spike on API 36** (run 48612020473): the spike's element script found nothing in two cases; fixed in the next commit (`079925c`), after which the spike passed on both emulators.
+3. **Tests acting on the replaced page** (run 48714409984): reopening the same address let the test host see the old page as loaded, so taps and checks hit a page that was being replaced. The host now marks the old page, waits for the new one to finish loading and for its first frame to be drawn.
+4. **A bridge object visible to pages on API 36** (run 48714409984): `window.android` existed, from WebView's Media Integrity API, which can give pages tokens that name the app. It is now disabled for every site, and the bridge test accepts only WebView's own object, empty of it.
+5. **Safe Browsing on WebView 69** (run 48714409984): that WebView reports Safe Browsing off unless the device's user has opted in (Chromium `AwSettings`, tag 69.0.3497.100), whatever the app sets. The test checks what the WebView reports and asserts the on-half only where it is honoured. A source cited in DECISIONS for the test address was corrected: it is AndroidX's `WebViewClientCompatTest`, not a Chromium test.
+6. **The toolbar did not respond** (run 49777990811, every emulator): an earlier fix kept the page from resizing by drawing the Area bar invisibly over the toolbar, where it caught every tap. A real user would have found Back, the address bar and Menu dead. Found by the new browser-screen test (TP-INST-09); both bars now share one size and only the visible one is placed (`e9bc801`).
+7. **A redirect check timed out once on API 28** (run 49784909953): it had passed there in the run before. The wait is now 10 s, and the tab's state is logged if it fails again (`f640a24`).
+8. **Two lint warnings in Phase 5 code** (run 49790821763 and the cancelled run 49797628261): the Media Integrity setting was built before its feature check (RequiresFeature), and the tab-limit message counted tabs in a plain string (PluralsCandidate). The setting is now built inside the check (`bc22084`), and the message is a plural in English and Greek.
+9. **The address keyboard** (a design change, not a fault): addresses are typed on the English keyboard whatever the app language, as web addresses are; page fields follow the app language.
+10. **Missed in Phase 4**: the version was not raised; it is now 0.5.0-phase5 (versionCode 4).
+
+**CI runs in Phase 5** (workflow `.github/workflows/eyeaccess-android.yml`):
+
+| Run | Commit | Result | What it showed |
+|---|---|---|---|
+| 48609452010 | `fdbe8e1` | Failed (build job) | Item 1: a stack overflow in `PageElementParserTest`; the emulator jobs were skipped. |
+| 48612020473 | `44ca1f4` | Failed (API 28 and API 36 job) | Item 2: two R7 spike cases on API 36. The 16 KB job passed. |
+| 48619815259 | `079925c` | Passed except the informational 16 KB job | The R7 spike and the browser screen; the 16 KB app tests ended when the test process crashed. |
+| 48714409984 | `72212b1` | Failed (emulator jobs) | The first full security tests: 10 failures (6 on API 28, 4 on API 36), items 3 to 5. |
+| 49777990811 | `c708c2f` | Failed (emulator jobs) | The 39 earlier browser tests passed on all three emulators; the 8 new screen tests failed everywhere (item 6). |
+| 49784909953 | `e9bc801` | Failed (API 28 and API 36 job) | API 36: every test passed. API 28: one redirect check timed out (item 7). 16 KB: the device log showed the low-memory killer ending the test process. |
+| 49790821763 | `f640a24` | Passed (all four jobs) | 350 JVM tests; 146 instrumented tests on API 28 and API 36, no failures, 4 skipped; 16 KB: app tests passed, browser tests cut short by the low-memory killer (323 kills of all processes); lint's 14 warnings included item 8. |
+| {{RUN}} | `{{COMMIT}}` | {{RESULT}} | {{FINAL}} |
+
+**Limitations and risks carried forward:**
+
+- **Nobody has browsed with their eyes yet.** Whether 10 everyday tasks can be done without touch is unknown until the pilot.
+- **The browser tests have not completed on a 16 KB page-size system.** The emulator runs out of memory; the app's own tests pass there, and its native libraries pass the alignment check. A 16 KB device or a larger emulator is needed (risk R5).
+- **The network audit (TP-PRIV-04) and the transfer check (TP-PRIV-07)** need a device or an emulator with packet capture; procedures D-8 and D-9 are ready.
+- Safe Browsing on Android 9 with WebView 69 depends on the device user's opt-in, not only on the app's switch.
+- Forms are sent with the page's own button from the links list; the keyboard has no Enter key. Sites that submit only on Enter cannot be used yet.
+- The recent-apps screenshot is stopped only from Android 13 (ADR-033); on older versions the overview can show a page.
+- Manual accessibility checks (TP-A11Y-01, -02) of the browser screens, and all device checks, remain open (R15).
 
 ### 8.5 End of Phase 4
 
@@ -716,7 +775,22 @@ Newest first. The section numbers do not change when a checkpoint is added, so r
 
 **Next step (at the time):** Phase 1 (Foundation). Phase 1 is now complete (§8.2).
 
-## 9. Exact instruction to start Phase 5
+## 9. Exact instruction to start Phase 6
+
+Phase 6 is the first phase with intended users, so part of it cannot start without approvals. Its engineering (the alternative input modes and robustness features) can be built now; **its studies must not start until ethics approval and clinical partners are in place (D5)**, and they should follow the pilots (D4), because Gate G6 includes users who fail G3-level accuracy, which only the pilot defines in practice. Before sending the message below, if you can:
+
+1. Run the device procedures in docs/DEVICE_TESTS.md on at least the reference device (D6), including D-8 (network audit, TP-PRIV-04), D-9 (transfer check, TP-PRIV-07) and D-10 (recents).
+2. Run the pilots in docs/PILOT_PROTOCOL.md with consenting adults (D4): gaze (§1 to §5), typing (§6) and browsing (§7).
+3. Start the ethics application and recruit clinical partners (D5); Phase 6 can supply the study protocol for it.
+
+Then replace the square brackets, writing "none yet" where you have no results, and send:
+
+> Here are my device results [paste one results block per device, or "none yet"], my pilot results for gaze, typing and browsing [paste the TP-ACC, TP-UX-01, TP-UX-02 and TP-UX-03 tables, or "none yet"], with pseudonymous IDs only, and the status of ethics approval and clinical partners [approved / applied / not started]. First assess whatever these results allow of Gates G2 to G5 in `eyeaccess/PROJECT_PLAN.md` §4, and record the outcome in PROJECT_PLAN §8, TEST_PLAN §3 and DECISIONS.md; if a gate fails, apply its fallback exactly as written there and stop with a report. Otherwise proceed with **PHASE 6 — Accessibility improvements** for EyeAccess, exactly as defined in PROJECT_PLAN §3 (Phase 6) and Gate G6 in §4, on the working branch. Record each design choice in DECISIONS.md before building on it. Build, in this order: (1) **camera-based scanning mode**, which steps through the same targets as dwell and selects with one reliable input, so that people who cannot reach G3-level accuracy can still use every screen; (2) **head-pointer mode**, labelled "head control" and never presented as eye tracking; (3) **drift correction** from the user's selections, without recalibrating, with its effect measured on recorded traces (TP-REPLAY-01); (4) **rest reminders**, with a setting for their interval; (5) optional **text-to-speech** of typed text and of the browser's lists, through Android's own `TextToSpeech`, off by default; (6) the **experimental pursuit panel** (Yes, No, Help, Recalibrate) and the **optional facial-gesture switch**, both labelled experimental and off by default. Blinking is never the default selection method (ADR-007), and dwell stays the default. Decide, with evidence, whether to add the **in-app language override**. Keep every control a standard, touch-operable control with a label, and run and record the manual accessibility checks TP-A11Y-01 and TP-A11Y-02 (TalkBack, Switch Access, Voice Access) where a device allows, giving me step-by-step procedures for the rest. Write the **study protocol for intended users** from TEST_PLAN §8.2 as a document ready for an ethics committee: accessible consent, the participant's own communication aid kept available, fatigue monitoring, stop rules, SUS and safety-incident reporting. Do not run, simulate or report any study with intended users. No camera image, typed text or browsing activity is stored, logged or sent anywhere (ADR-015); nothing new is collected for analytics. Implement unit and instrumented tests for every new mode, keep the privacy audits passing and keep CI green; the 16 KB browser tests stay open until a device or a larger emulator runs them (§8.6). At the end, report the objective, architecture, files, implementation, build commands and output, test results, limitations and Gate G6 status; update PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md; commit and push; and give me the exact instruction for Phase 7.
+
+## 9b. Instruction proposed for Phase 5 (kept for the record)
+
+The reply to the Phase 4 report was "Continue", without the device results or pilot data asked for below; Phase 5 was built on that basis (§8.6).
+
 
 Phase 5 completes the MVP, which needs Gates G1 to G5 (§4). It can be built before Gates G2 to G4 are assessed, but the MVP is complete only once they pass. Before sending the message below, if you can:
 

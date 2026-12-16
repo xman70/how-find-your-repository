@@ -44,7 +44,10 @@
     <string name="browser_tab_current">%1$s (εμφανίζεται τώρα)</string>
     <string name="browser_tab_close">Κλείσιμο</string>
     <string name="browser_tab_close_description">Κλείσιμο καρτέλας: %1$s</string>
-    <string name="browser_tabs_full">Μπορούν να είναι ανοιχτές έως %1$d καρτέλες. Κλείστε πρώτα μία.</string>
+    <plurals name="browser_tabs_full">
+        <item quantity="one">Μπορεί να είναι ανοιχτή μόνο %1$d καρτέλα. Κλείστε την πρώτα.</item>
+        <item quantity="other">Μπορούν να είναι ανοιχτές έως %1$d καρτέλες. Κλείστε πρώτα μία.</item>
+    </plurals>
 
     <string name="browser_bookmarks_title">Σελιδοδείκτες</string>
     <string name="browser_bookmarks_empty">Δεν υπάρχουν ακόμα σελιδοδείκτες. Ανοίξτε μια σελίδα και επιλέξτε Μενού και Σελιδοδείκτης για αυτή τη σελίδα.</string>

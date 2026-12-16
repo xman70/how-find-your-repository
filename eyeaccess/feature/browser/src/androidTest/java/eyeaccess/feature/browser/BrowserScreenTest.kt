@@ -312,12 +312,12 @@ class BrowserScreenTest {
         click(text(R.string.browser_tab_new))
         awaitCondition("four tabs") { session.tabs.value.size == BrowserSession.MAX_TABS }
         openTabs(count = 4)
-        assertShown(hasText(text(R.string.browser_tabs_full, BrowserSession.MAX_TABS)), "The tab limit")
+        assertShown(hasText(tabLimitText()), "The tab limit")
 
         click(hasContentDescription(text(R.string.browser_tab_close_description, "second")), "Close, for the second tab")
         awaitCondition("three tabs") { session.tabs.value.size == 3 }
         awaitCondition("the tab limit to go") {
-            compose.onAllNodes(hasText(text(R.string.browser_tabs_full, BrowserSession.MAX_TABS))).fetchSemanticsNodes().isEmpty()
+            compose.onAllNodes(hasText(tabLimitText())).fetchSemanticsNodes().isEmpty()
         }
         logResult("TP-INST-09 tabs: four opened, the fifth refused, one closed")
     }
@@ -398,6 +398,9 @@ class BrowserScreenTest {
     private fun element(@StringRes kind: Int, name: String): String = text(R.string.browser_element, text(kind), name)
 
     private fun text(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args)
+
+    private fun tabLimitText(): String =
+        context.resources.getQuantityString(R.plurals.browser_tabs_full, BrowserSession.MAX_TABS, BrowserSession.MAX_TABS)
 
     private fun control(label: String): SemanticsNodeInteraction {
         val matcher = hasText(label) and hasClickAction()

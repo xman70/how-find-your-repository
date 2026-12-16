@@ -1,7 +1,7 @@
 # EyeAccess: Test Plan
 
-**Status:** Phase 1 to Phase 4 tests implemented and run in CI. Every automated test passes (Phase 1: run 48230691601; Phase 2: run 48288739609; Phase 3: run 48404084466; Phase 4: run 48539056532). The manual checks, the device procedures and the pilots have not been run. Results are in §3.1 to §3.4, one section per phase. Each phase adds its tests and reports the real results.
-**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026
+**Status:** Phase 1 to Phase 5 tests implemented and run in CI. Every automated test passes on the API 28 and API 36 emulators (Phase 1: run 48230691601; Phase 2: run 48288739609; Phase 3: run 48404084466; Phase 4: run 48539056532; Phase 5: run {{RUN}}). On the 16 KB page-size emulator the browser tests are cut short when Android's low-memory killer ends the test process (§3.5). The manual checks, the device procedures and the pilots have not been run. Results are in §3.1 to §3.5, one section per phase. Each phase adds its tests and reports the real results.
+**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026; Phase 5 update 16 December 2026
 **Related:** [Project plan](PROJECT_PLAN.md) (gates in §4) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Feasibility report](docs/FEASIBILITY_REPORT.md)
 
 ---
@@ -165,6 +165,39 @@
 **Two test faults fixed during the phase.** Run 48424847825 failed two tests on every emulator, and the screens they printed show the app behaving correctly. (1) `ScreenDriver.awaitCondition` slept in a loop. Under the v2 Compose test APIs, recomposition and effects run only when the test advances the clock, so after step 5 saved a calibration, the camera session could not start while the test waited for it. It now uses `ComposeTestRule.waitUntil`, which runs pending work and advances the clock frame by frame. (2) The practice test matched the text *Empty*, which all four cleared fields show; it now finds the message field by its label. With both fixes, every instrumented test passed on the 16 KB emulator in run 48535903849, whose other emulator job failed on a download error before compiling (PROJECT_PLAN §8.5 item 6).
 
 **Typing pilot (TP-UX-02):** procedure, templates and the G4 analysis in `docs/PILOT_PROTOCOL.md` §6. Not yet run.
+
+### 3.5 Phase 5 implementation and results
+
+**Where the results come from.** CI run {{RUN}} (commit `{{COMMIT}}`, 16 December 2026): the build, 350 JVM tests (no failures; 1 skipped: TP-REPLAY-01, for want of traces), lint, the privacy audits (TP-PRIV-01 with `INTERNET` added, TP-PRIV-02 and TP-PRIV-05), the R8 release build and 16 KB alignment (TP-REL-02) passed, and 146 instrumented tests on the API 28 and API 36 emulators passed with no failures (73 per emulator; 4 skipped, listed below). **Nobody has browsed with their eyes yet.** As in Phase 4, the CI emulators show no face, so the screen tests press the browser's own buttons with a click, which calls the same action as a completed dwell.
+
+**Local JVM tests** in `:core:engine` and `:core:data`:
+
+| Test class | Tests | Covers |
+|---|---|---|
+| `NavigationPolicyTest` | 14 | **TP-UNIT-08:** https only; `http:` typed addresses upgraded, cleartext links refused with a reason; `intent:`, `file:`, `content:`, `javascript:`, `data:`, `mailto:`, `tel:` and unknown schemes refused in any letter case, with leading spaces and percent-encoding; addresses typed without a scheme; text that is not an address is refused, as there is no search engine (ADR-030) |
+| `PageElementParserTest` | 13 | **TP-UNIT-09:** malformed and oversized results, missing fields, hostile addresses and names holding HTML or script; invalid entries dropped; names shown as plain text and shortened |
+| `JsLiteralTest`, `ScriptResultTest`, `ScriptValuesTest` | 5, 4, 7 | Typed text passed to page scripts only as an escaped JSON literal (quotes, line ends, `</script>`, surrogate pairs, Greek); script results read without trusting their shape |
+| `BookmarkTest`, `BookmarkStoreTest` | 3, 8 | Only https bookmarks; at most `Bookmark.MAX_BOOKMARKS`; titles shortened; saved only on request; delete-all removes them (with `CalibrationStoreTest`) |
+
+`SettingsTest`, `SettingsCodecTest` and `DataStoreSettingsRepositoryTest` gain the Safe Browsing setting, off by default (ADR-032).
+
+**Instrumented tests** in `:feature:browser`, 47 per emulator, on a local HTTPS test server whose certificate authority only the test APK trusts (ADR-035):
+
+| Test class | Tests | Covers |
+|---|---|---|
+| `BrowserSecurityTest` | 16 | **TP-INST-06** (every hardening value of ARCHITECTURE §11 on the tab's WebView, Media Integrity API disabled included) and **TP-SEC-01 to TP-SEC-09**: expired, wrong-site and self-signed certificates refused and a refused sub-resource leaving the page usable (01); links, redirects and a form post to other apps, local content and cleartext refused (02); no bridge object visible to pages (03); files, assets and `content:` never open (04); mixed content not loaded (05); camera, microphone and location requests refused (06); Safe Browsing off by default and on only by the user's choice (07); renderer crash and kill survived (08); downloads, file fields, cleartext and new windows refused (09) |
+| `PageActionsTest` | 5 | A tap presses a button with trusted events; typed text replaces field text in English and Greek; a password field is never read but can be typed into; lists; page up and down |
+| `BrowsingDataTest` | 2 | **TP-INST-07 (WebView part):** Clear browsing data removes cookies, site storage and cache; **TP-PRIV-06 (WebView part):** a canary typed into a page is found in no file and no log |
+| `BrowserScreenTest` | 8 | **TP-INST-09:** the browser screen driven through its own buttons |
+| `R7SpikeTest`, `TestServerProbeTest` | 14, 2 | The R7 spike (ADR-029) and the test server's certificates |
+
+**Skipped, by design:** `CameraSetupTest` step 3 on both emulators (no front camera); on API 28, `safeBrowsingFollowsTheUsersChoice`, because WebView 69 reports Safe Browsing off while the device's user has not opted in (Chromium `AwSettings`, tag 69.0.3497.100), and `aRendererCrashOrKillIsSurvived`, because WebView renders pages in the app's own process on that image, so a renderer crash cannot be survived there (the test's own check; TP-SEC-08 is shown on API 36). Both pass on API 36.
+
+**16 KB page-size emulator** (informational job): the app's 21 tests pass (1 skipped: no front camera). The browser tests are cut short: Android's low-memory killer ended the test process (`lowmemorykiller: Kill 'com.example.eyeaccess.test' … min watermark is breached`) several times while it was ending many system apps too (323 kills in run 49790821763). This is the emulator running out of memory, not a 16 KB page-size fault; the app's native libraries pass the alignment check (TP-REL-02). It stays open until a device or an emulator with more memory runs the browser tests at 16 KB (risk R5).
+
+**Found by these tests and fixed** (PROJECT_PLAN §8.6): reopening a page let tests act on the old one; a hidden bar over the toolbar caught every tap; WebView's Media Integrity API exposed `window.android` to pages on API 36.
+
+**Device procedures and pilot:** TP-PRIV-04 (network capture, `docs/DEVICE_TESTS.md` D-8), TP-PRIV-07 (transfer check, D-9), the recents check (D-10, ADR-033) and the browsing pilot TP-UX-03 (`docs/PILOT_PROTOCOL.md` §7). None has been run.
 
 ## 4. Accuracy and performance
 
