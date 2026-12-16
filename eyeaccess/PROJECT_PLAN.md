@@ -1,6 +1,6 @@
 # EyeAccess: Project Plan
 
-**Status:** Phase 5 built; CI run {{RUN}} on commit `{{COMMIT}}` passed every check on the API 28 and API 36 emulators (§8.6). Gate G5 is **not assessed**: it needs the browsing pilot (TP-UX-03) and the network audit (TP-PRIV-04), neither of which has been run; every automated security test (TP-SEC-01 to TP-SEC-09) passes. Gates G2, G3 and G4 are also not assessed for want of device and pilot data (§8.5, §8.4, §8.1), so **the MVP is built but not complete**. Phase 1 is complete; Gate G1 passed (§8.2).
+**Status:** Phase 5 built; CI run 49802061438 on commit `ca16ab5` passed every check on the API 28 and API 36 emulators (§8.6). Gate G5 is **not assessed**: it needs the browsing pilot (TP-UX-03) and the network audit (TP-PRIV-04), neither of which has been run; every automated security test (TP-SEC-01 to TP-SEC-09) passes. Gates G2, G3 and G4 are also not assessed for want of device and pilot data (§8.5, §8.4, §8.1), so **the MVP is built but not complete**. Phase 1 is complete; Gate G1 passed (§8.2).
 **Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026; Phase 5 update 16 December 2026
 **Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Test plan](TEST_PLAN.md)
 **Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).
@@ -420,7 +420,7 @@ Newest first. The section numbers do not change when a checkpoint is added, so r
 
 ### 8.6 End of Phase 5
 
-**Status, 16 December 2026: Phase 5 is built; CI run {{RUN}} on commit `{{COMMIT}}` passed every check on the API 28 and API 36 emulators. Gate G5 is not assessed: the browsing pilot (TP-UX-03) and the network audit (TP-PRIV-04) have not been run. Nobody has browsed with their eyes yet.**
+**Status, 16 December 2026: Phase 5 is built; CI run 49802061438 on commit `ca16ab5` passed every check on the API 28 and API 36 emulators. Gate G5 is not assessed: the browsing pilot (TP-UX-03) and the network audit (TP-PRIV-04) have not been run. Nobody has browsed with their eyes yet.**
 
 **Assumption.** The reply to the Phase 4 report was "Continue", without the device results and pilot data that §9b's instruction asked for first. As in Phases 2 to 4, Phase 5 was built and checked as far as CI allows, and every gate criterion that needs people, devices or a network capture is reported as not assessed.
 
@@ -438,7 +438,7 @@ Newest first. The section numbers do not change when a checkpoint is added, so r
 | Criterion | Evidence | Status |
 |---|---|---|
 | ≥ 8 of 10 scripted tasks completed without touch (TP-UX-03) | Pilot procedure, task sheet and analysis rule ready (docs/PILOT_PROTOCOL.md §7); the browser screen's buttons tested on two emulators (TP-INST-09); no participant data | **Not assessed: needs pilot data** |
-| Zero failures in TP-SEC-01 to TP-SEC-09 | `BrowserSecurityTest`, no failures on API 28 and API 36 in run {{RUN}}. On API 28, two parts are skipped with a stated reason (Safe Browsing follows the device's opt-in, and the renderer runs in the app's process) and shown on API 36 | **Passed on emulators**; to be repeated on the reference device (D6) |
+| Zero failures in TP-SEC-01 to TP-SEC-09 | `BrowserSecurityTest`, no failures on API 28 and API 36 in run 49802061438. On API 28, two parts are skipped with a stated reason (Safe Browsing follows the device's opt-in, and the renderer runs in the app's process) and shown on API 36 | **Passed on emulators**; to be repeated on the reference device (D6) |
 | TP-PRIV-01 to TP-PRIV-06 pass | 01, 02, 05: CI audits pass. 06: the keyboard canary (Phase 4) and the page canary (`BrowsingDataTest`) pass. 03: the CI part passes (Phase 2); the 10-minute device session is open (D6). 04: the network capture (D-8) has not been run | **Not assessed: TP-PRIV-04 and the device part of TP-PRIV-03 open** |
 
 **Found and fixed in Phase 5:**
@@ -453,6 +453,7 @@ Newest first. The section numbers do not change when a checkpoint is added, so r
 8. **Two lint warnings in Phase 5 code** (run 49790821763 and the cancelled run 49797628261): the Media Integrity setting was built before its feature check (RequiresFeature), and the tab-limit message counted tabs in a plain string (PluralsCandidate). The setting is now built inside the check (`bc22084`), and the message is a plural in English and Greek.
 9. **The address keyboard** (a design change, not a fault): addresses are typed on the English keyboard whatever the app language, as web addresses are; page fields follow the app language.
 10. **Missed in Phase 4**: the version was not raised; it is now 0.5.0-phase5 (versionCode 4).
+11. **Build plugins from one repository only** (run 49800069978): the `build-logic` build looked for the `kotlin-dsl` plugin's Kotlin library only on the Gradle Plugin Portal, which did not find it, and the build stopped before compiling. Its settings now list the Portal and Maven Central (`ca16ab5`).
 
 **CI runs in Phase 5** (workflow `.github/workflows/eyeaccess-android.yml`):
 
@@ -465,12 +466,14 @@ Newest first. The section numbers do not change when a checkpoint is added, so r
 | 49777990811 | `c708c2f` | Failed (emulator jobs) | The 39 earlier browser tests passed on all three emulators; the 8 new screen tests failed everywhere (item 6). |
 | 49784909953 | `e9bc801` | Failed (API 28 and API 36 job) | API 36: every test passed. API 28: one redirect check timed out (item 7). 16 KB: the device log showed the low-memory killer ending the test process. |
 | 49790821763 | `f640a24` | Passed (all four jobs) | 350 JVM tests; 146 instrumented tests on API 28 and API 36, no failures, 4 skipped; 16 KB: app tests passed, browser tests cut short by the low-memory killer (323 kills of all processes); lint's 14 warnings included item 8. |
-| {{RUN}} | `{{COMMIT}}` | {{RESULT}} | {{FINAL}} |
+| 49797628261 | `bc22084` | Cancelled by the next push | Build job passed; lint showed the PluralsCandidate warning of item 8. |
+| 49800069978 | `edcb65a` | Failed (build job, before compiling) | Item 11: a plugin library not found on the Gradle Plugin Portal. |
+| 49802061438 | `ca16ab5` | Passed (all required jobs) | Final Phase 5 run. 350 JVM tests, no failures, 1 skipped (TP-REPLAY-01); no Kotlin compiler warnings; lint's 8 warnings are all about newer versions. Instrumented tests: 146 on API 28 and API 36, no failures, 4 skipped (`CameraSetupTest` step 3 on both; on API 28 the Safe Browsing opt-in and renderer-crash tests). Privacy audits (TP-PRIV-01 with `INTERNET`), the R8 release build and 16 KB alignment (TP-REL-02) passed. The informational 16 KB job failed: the emulator, with 2 GB of memory, ended the test process in both modules (129 low-memory kills). |
 
 **Limitations and risks carried forward:**
 
 - **Nobody has browsed with their eyes yet.** Whether 10 everyday tasks can be done without touch is unknown until the pilot.
-- **The browser tests have not completed on a 16 KB page-size system.** The emulator runs out of memory; the app's own tests pass there, and its native libraries pass the alignment check. A 16 KB device or a larger emulator is needed (risk R5).
+- **The instrumented tests have not completed on a 16 KB page-size system.** The CI emulator has 2 GB of memory and the low-memory killer ends the test process; the app's own tests passed there once (run 49790821763), and its native libraries pass the alignment check. A 16 KB device or an emulator with more memory is needed (risk R5).
 - **The network audit (TP-PRIV-04) and the transfer check (TP-PRIV-07)** need a device or an emulator with packet capture; procedures D-8 and D-9 are ready.
 - Safe Browsing on Android 9 with WebView 69 depends on the device user's opt-in, not only on the app's switch.
 - Forms are sent with the page's own button from the links list; the keyboard has no Enter key. Sites that submit only on Enter cannot be used yet.

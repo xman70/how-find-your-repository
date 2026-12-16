@@ -78,7 +78,7 @@ The second command runs the instrumented tests on Gradle-managed emulators with 
 - TP-PRIV-02: the dependency deny-list;
 - TP-PRIV-05: forbidden calls in the source code.
 
-It also builds the release APK with R8 and checks the 16 KB alignment of both APKs (TP-REL-02). The instrumented tests run on API 28 and API 36 emulators and, for information, on a 16 KB page-size emulator, where the browser tests are cut short by its low memory. The results are in [PROJECT_PLAN.md](PROJECT_PLAN.md) §8.1, §8.2, §8.4, §8.5 and §8.6, and in [TEST_PLAN.md](TEST_PLAN.md) §3.1 to §3.5.
+It also builds the release APK with R8 and checks the 16 KB alignment of both APKs (TP-REL-02). The instrumented tests run on API 28 and API 36 emulators and, for information, on a 16 KB page-size emulator, where the tests are cut short because it runs out of memory. The results are in [PROJECT_PLAN.md](PROJECT_PLAN.md) §8.1, §8.2, §8.4, §8.5 and §8.6, and in [TEST_PLAN.md](TEST_PLAN.md) §3.1 to §3.5.
 
 **Application ID.** `com.example.eyeaccess` is a placeholder and is not for publication (ADR-018).
 
