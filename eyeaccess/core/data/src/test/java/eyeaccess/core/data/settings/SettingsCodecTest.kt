@@ -2,12 +2,18 @@ package eyeaccess.core.data.settings
 
 import androidx.datastore.core.CorruptionException
 import eyeaccess.core.model.AppSettings
+import eyeaccess.core.model.FacialGesture
+import eyeaccess.core.model.GestureSensitivity
+import eyeaccess.core.model.HeadCentre
+import eyeaccess.core.model.PointerMode
+import eyeaccess.core.model.SelectionMode
 import eyeaccess.core.model.TargetScale
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -28,9 +34,72 @@ class SettingsCodecTest {
             settingsWereReset = true,
             eyeControlEnabled = false,
             safeBrowsingEnabled = true,
+            pointerMode = PointerMode.HEAD,
+            selectionMode = SelectionMode.SCANNING,
+            scanStepMillis = 2_250,
+            headRangeDegrees = 25,
+            headCentre = HeadCentre(yawRadians = 0.05, pitchRadians = -0.12),
+            driftCorrectionEnabled = true,
+            restReminderMinutes = 45,
+            speechEnabled = true,
+            gestureSwitch = FacialGesture.RAISE_EYEBROWS,
+            gestureSensitivity = GestureSensitivity.HIGH,
+            pursuitPanelEnabled = true,
         )
         val decoded = SettingsCodec.decode(SettingsCodec.encode(SettingsDocument.fromModel(settings)))
         assertEquals(settings, decoded.toModel())
+    }
+
+    @Test
+    fun aPhaseFiveDocumentKeepsDwellWithEyeGazeAndEveryNewOptionOff() {
+        val document = SettingsCodec.decode(
+            """{"schemaVersion":1,"onboardingCompleted":true,"dwellTimeMillis":1200,"targetScale":"LARGE",""" +
+                """"highContrast":true,"reducedMotion":false,"settingsWereReset":false,""" +
+                """"eyeControlEnabled":true,"safeBrowsingEnabled":false}""",
+        )
+        val settings = document.toModel()
+        // Phase 6 (ADR-036 to ADR-041): an existing user keeps eye gaze with dwell, and nothing new turns on.
+        assertEquals(PointerMode.EYES, settings.pointerMode)
+        assertEquals(SelectionMode.DWELL, settings.selectionMode)
+        assertNull(settings.headCentre)
+        assertFalse(settings.driftCorrectionEnabled)
+        assertEquals(0, settings.restReminderMinutes)
+        assertFalse(settings.speechEnabled)
+        assertEquals(FacialGesture.OFF, settings.gestureSwitch)
+        assertFalse(settings.pursuitPanelEnabled)
+        assertEquals(1_200, settings.dwellTimeMillis)
+    }
+
+    @Test
+    fun unknownPhaseSixNamesFallBackToTheDefaults() {
+        val settings = SettingsCodec.decode(
+            """{"pointerMode":"FEET","selectionMode":"TELEPATHY","gestureSwitch":"WINK","gestureSensitivity":"MAX"}""",
+        ).toModel()
+        assertEquals(PointerMode.EYES, settings.pointerMode)
+        assertEquals(SelectionMode.DWELL, settings.selectionMode)
+        assertEquals(FacialGesture.OFF, settings.gestureSwitch)
+        assertEquals(GestureSensitivity.MEDIUM, settings.gestureSensitivity)
+    }
+
+    @Test
+    fun aHeadCentreNeedsBothAngles() {
+        assertNull(SettingsCodec.decode("""{"headCentreYaw":0.1}""").toModel().headCentre)
+        assertNull(SettingsCodec.decode("""{"headCentrePitch":0.1}""").toModel().headCentre)
+        assertEquals(
+            HeadCentre(0.1, -0.2),
+            SettingsCodec.decode("""{"headCentreYaw":0.1,"headCentrePitch":-0.2}""").toModel().headCentre,
+        )
+    }
+
+    @Test
+    fun phaseSixNumbersAreNormalisedOnRead() {
+        val settings = SettingsCodec.decode(
+            """{"scanStepMillis":99999,"headRangeDegrees":17,"restReminderMinutes":5}""",
+        ).toModel()
+        assertEquals(5_000, settings.scanStepMillis)
+        assertEquals(15, settings.headRangeDegrees)
+        assertEquals(10, settings.restReminderMinutes)
+        assertEquals(0, SettingsCodec.decode("""{"restReminderMinutes":-3}""").toModel().restReminderMinutes)
     }
 
     @Test
@@ -85,6 +154,18 @@ class SettingsCodecTest {
                 "settingsWereReset",
                 "eyeControlEnabled",
                 "safeBrowsingEnabled",
+                "pointerMode",
+                "selectionMode",
+                "scanStepMillis",
+                "headRangeDegrees",
+                "headCentreYaw",
+                "headCentrePitch",
+                "driftCorrectionEnabled",
+                "restReminderMinutes",
+                "speechEnabled",
+                "gestureSwitch",
+                "gestureSensitivity",
+                "pursuitPanelEnabled",
             ),
             keys,
         )

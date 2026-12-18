@@ -1,21 +1,26 @@
 package eyeaccess.core.ui.gaze
 
 import eyeaccess.core.engine.interaction.DwellConfig
+import eyeaccess.core.engine.interaction.GazeTarget
 import eyeaccess.core.engine.interaction.InteractionEngine
 import eyeaccess.core.engine.interaction.InteractionFrame
 import eyeaccess.core.engine.interaction.ResolverConfig
+import eyeaccess.core.engine.interaction.TargetId
 import eyeaccess.core.engine.interaction.TargetRole
 import eyeaccess.core.engine.interaction.millisToNanos
+import eyeaccess.core.model.Bounds
 import eyeaccess.core.model.DwellTimeLimits
 import eyeaccess.core.model.GazeSample
+import eyeaccess.core.model.InputKind
+import eyeaccess.core.model.ScreenPoint
 
 /**
  * Connects the pure [InteractionEngine] to the targets on screen.
  *
  * For every pointer sample it resolves the target, advances the dwell and, when a dwell
- * completes on a standard target, runs that target's action, which is the same action a
- * tap performs. Plain Kotlin, so it is unit-tested on the JVM. Not thread-safe: call it
- * from the main thread.
+ * completes on a standard target or on the Select bar, runs that target's action, which is the
+ * same action a tap performs. Plain Kotlin, so it is unit-tested on the JVM. Not thread-safe:
+ * call it from the main thread.
  */
 class GazeInteractionController(
     resolverConfig: ResolverConfig,
@@ -37,26 +42,68 @@ class GazeInteractionController(
         engine.dwellTimeNanos = millisToNanos(dwellTimeMillis.toLong())
     }
 
-    val isPaused: Boolean get() = engine.isPaused
-
-    /** Pauses gaze interaction, for example after a tap on the pause control. */
-    fun pause() = engine.pause()
-
-    /** Resumes gaze interaction, for example after a tap on the resume control. */
-    fun resume() = engine.resume()
+    /**
+     * Scanning mode (ADR-036): only the Select bar ([TargetRole.SWITCH]) and the pause control
+     * respond to dwell; the screen's own controls are reached by scanning.
+     */
+    var scanning: Boolean = false
 
     /**
-     * Processes one sample and returns the resulting frame.
-     *
-     * Selecting a [TargetRole.PAUSE_TOGGLE] target changes the pause state inside the engine.
-     * Its action is not run as well, so that the state is not toggled twice.
+     * Called after a dwell selects a standard target with the eye pointer, with the mean pointer
+     * position during the dwell and the target's bounds, for drift correction (ADR-038).
      */
+    var onEyeSelection: ((pointerMean: ScreenPoint, target: Bounds) -> Unit)? = null
+
+    private var dwellTarget: TargetId? = null
+    private var sumX = 0.0
+    private var sumY = 0.0
+    private var pointCount = 0
+
+    val isPaused: Boolean get() = engine.isPaused
+
+    fun pause() = engine.pause()
+
+    fun resume() = engine.resume()
+
+    /** The targets that respond to dwell now. */
+    fun dwellTargets(): List<GazeTarget> {
+        val all = registry.targets()
+        return if (scanning) all.filter { it.role != TargetRole.STANDARD } else all
+    }
+
     fun onSample(sample: GazeSample): InteractionFrame {
-        val frame = engine.onSample(sample, registry.targets())
+        val frame = engine.onSample(sample, dwellTargets())
         val selected = frame.selected
-        if (selected != null && registry.target(selected)?.role == TargetRole.STANDARD) {
+        if (selected == null) {
+            accumulate(frame.focusedTarget, sample)
+            return frame
+        }
+        accumulate(selected, sample)
+        val target = registry.target(selected)
+        if (target != null && (target.role == TargetRole.STANDARD || target.role == TargetRole.SWITCH)) {
+            if (target.role == TargetRole.STANDARD && sample.inputKind == InputKind.EYE_GAZE && pointCount > 0) {
+                onEyeSelection?.invoke(ScreenPoint((sumX / pointCount).toFloat(), (sumY / pointCount).toFloat()), target.bounds)
+            }
             registry.actionFor(selected)?.invoke()
         }
+        clearDwellPoints(null)
         return frame
+    }
+
+    /** Sums the pointer positions of the current dwell, for its mean. */
+    private fun accumulate(focused: TargetId?, sample: GazeSample) {
+        if (focused != dwellTarget) clearDwellPoints(focused)
+        val point = sample.point ?: return
+        if (focused == null) return
+        sumX += point.x
+        sumY += point.y
+        pointCount += 1
+    }
+
+    private fun clearDwellPoints(target: TargetId?) {
+        dwellTarget = target
+        sumX = 0.0
+        sumY = 0.0
+        pointCount = 0
     }
 }

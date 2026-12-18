@@ -7,4 +7,11 @@
     <string name="core_ui_tracking_unavailable_body">Ο έλεγχος με το βλέμμα λειτουργεί μετά τη βαθμονόμηση και μόνο στον προσανατολισμό οθόνης που βαθμονομήθηκε. Δεν έχει δοκιμαστεί ακόμη με τους ανθρώπους για τους οποίους προορίζεται, οπότε η ακρίβειά του είναι άγνωστη. Κρατήστε διαθέσιμα την αφή, το TalkBack, το Switch Access ή το Voice Access.</string>
     <string name="core_ui_scroll_up">Κύλιση πάνω</string>
     <string name="core_ui_scroll_down">Κύλιση κάτω</string>
+    <string name="core_ui_scan_select">Επιλογή</string>
+    <string name="core_ui_scan_paused">Σε παύση</string>
+    <string name="core_ui_speak">Εκφώνηση</string>
+    <string name="core_ui_speech_no_engine">Αυτό το τηλέφωνο δεν έχει μηχανή μετατροπής κειμένου σε ομιλία που να μπορεί να χρησιμοποιήσει το EyeAccess.</string>
+    <string name="core_ui_speech_no_voice">Δεν είναι εγκατεστημένη φωνή για %1$s που να λειτουργεί χωρίς σύνδεση στο διαδίκτυο. Κάποιος μπορεί να την εγκαταστήσει από τις ρυθμίσεις μετατροπής κειμένου σε ομιλία του Android.</string>
+    <string name="core_ui_speech_language_en">τα Αγγλικά</string>
+    <string name="core_ui_speech_language_el">τα Ελληνικά</string>
 </resources>

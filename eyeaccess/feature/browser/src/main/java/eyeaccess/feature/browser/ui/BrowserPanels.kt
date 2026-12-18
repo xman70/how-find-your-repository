@@ -37,6 +37,9 @@ import eyeaccess.core.ui.components.DwellToggle
 import eyeaccess.core.ui.components.EyeAccessScreen
 import eyeaccess.core.ui.components.NoticeCard
 import eyeaccess.core.ui.theme.targetHeight
+import eyeaccess.core.model.SpeechOutput
+import eyeaccess.core.ui.components.SpeakButton
+import eyeaccess.core.engine.speech.VoiceChoice
 import eyeaccess.feature.browser.R
 import eyeaccess.feature.browser.session.BrowserSession
 import eyeaccess.feature.browser.session.BrowserTab
@@ -47,6 +50,7 @@ import eyeaccess.feature.browser.session.TabState
 internal fun BrowserPanelContent(
     panel: BrowserPanel,
     controller: BrowserController,
+    speech: SpeechOutput?,
     tabs: List<BrowserTab>,
     currentId: Long?,
     state: TabState?,
@@ -60,7 +64,7 @@ internal fun BrowserPanelContent(
         BrowserPanel.Tabs -> TabsPanel(controller, tabs, currentId)
         BrowserPanel.Bookmarks -> BookmarksPanel(controller, stored)
         BrowserPanel.ClearData -> ClearDataPanel(controller)
-        is BrowserPanel.Elements -> ElementsPanel(controller, panel)
+        is BrowserPanel.Elements -> ElementsPanel(controller, panel, speech)
         is BrowserPanel.Options -> OptionsPanel(controller, panel)
     }
 }
@@ -242,7 +246,7 @@ private fun ClearDataPanel(controller: BrowserController) {
 }
 
 @Composable
-private fun ElementsPanel(controller: BrowserController, panel: BrowserPanel.Elements) {
+private fun ElementsPanel(controller: BrowserController, panel: BrowserPanel.Elements, speech: SpeechOutput?) {
     val title = stringResource(if (panel.inArea) R.string.browser_area_links_title else R.string.browser_links_title)
     EyeAccessScreen(title = title, onBack = controller::closePanel) {
         val elements = panel.elements
@@ -259,6 +263,17 @@ private fun ElementsPanel(controller: BrowserController, panel: BrowserPanel.Ele
                     text = stringResource(R.string.browser_links_range, from + 1, from + shown.size, elements.size),
                     style = MaterialTheme.typography.bodyLarge,
                 )
+                if (speech != null) {
+                    // The labels of this page of the list, never the values of fields (ADR-041).
+                    val spoken = shown.map { elementLabel(it) }.joinToString(separator = ".\n")
+                    SpeakButton(
+                        text = spoken,
+                        language = VoiceChoice.languageOf(spoken),
+                        speech = speech,
+                        gazeId = "browser.speakList",
+                        label = stringResource(R.string.browser_speak_list),
+                    )
+                }
                 shown.forEachIndexed { offset, element ->
                     key(element.token) {
                         DwellButton(

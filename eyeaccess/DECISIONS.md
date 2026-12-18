@@ -1,6 +1,6 @@
 # EyeAccess: Architecture Decision Records
 
-**Status:** Phase 0 baseline, 8 December 2026. Updated at the end of Phase 1, 9 December 2026: ADR-004, -005, -017 and -019. Updated in Phase 2, 9 December 2026: ADR-006, -014 and -015, and the new ADR-020. Updated in Phase 3, 9 December 2026: the new ADR-021 to ADR-025. Updated in Phase 4, 9 and 10 December 2026: ADR-016 (licence review outcome) and ADR-022 (eye-control switch), and the new ADR-026 to ADR-028. Updated in Phase 5, 10, 11 and 16 December 2026: ADR-009 (Safe Browsing becomes opt-in) and the new ADR-029 to ADR-035; on 16 December, ADR-032 gained the Media Integrity setting and a corrected source for the Safe Browsing test address.
+**Status:** Phase 0 baseline, 8 December 2026. Updated at the end of Phase 1, 9 December 2026: ADR-004, -005, -017 and -019. Updated in Phase 2, 9 December 2026: ADR-006, -014 and -015, and the new ADR-020. Updated in Phase 3, 9 December 2026: the new ADR-021 to ADR-025. Updated in Phase 4, 9 and 10 December 2026: ADR-016 (licence review outcome) and ADR-022 (eye-control switch), and the new ADR-026 to ADR-028. Updated in Phase 5, 10, 11 and 16 December 2026: ADR-009 (Safe Browsing becomes opt-in) and the new ADR-029 to ADR-035; on 16 December, ADR-032 gained the Media Integrity setting and a corrected source for the Safe Browsing test address. Updated in Phase 6, 18 December 2026: the new ADR-036 to ADR-042, recorded before the code that depends on them.
 
 Each record states:
 
@@ -47,6 +47,13 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 | 033 | No screenshot in the recent-apps overview, from Android 13 | Accepted (Phase 5; not yet checked on a device) |
 | 034 | Bookmarks: a private file of https addresses and titles, saved only on request; no history | Accepted (Phase 5; TP-PRIV-07 not yet run) |
 | 035 | A certificate authority for the browser's tests, trusted only by their test APK | Accepted (Phase 5) |
+| 036 | Camera-based scanning: reading-order rows, then items; a Select bar, a key or a facial gesture selects | Accepted (Phase 6; awaits the intended-user study) |
+| 037 | Head control: head angles from a captured neutral pose, mapped to the screen; always called "head control" | Accepted (Phase 6; awaits the intended-user study) |
+| 038 | Drift correction from selections: an offset kept in memory, off by default until recorded traces show it helps | Accepted (Phase 6; TP-REPLAY-01 not yet run) |
+| 039 | Rest reminders: off by default, an interval the user chooses, never blocking | Accepted (Phase 6) |
+| 040 | Facial-gesture switch and pursuit panel: experimental and off by default | Accepted (Phase 6; experimental) |
+| 041 | Speech: Android `TextToSpeech` with on-device voices only, off by default | Accepted (Phase 6) |
+| 042 | Language choice inside the app on Android 13 and later; the phone's language on Android 9 to 12 | Accepted (Phase 6) |
 
 ---
 
@@ -739,3 +746,161 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 - **Alternatives.** Testing only refused certificates (no expired or wrong-host case from a trusted authority); a debug-only trust override in the app (`debug-overrides`), which would ship in debug builds given to testers.
 - **Consequences.** Anyone can issue certificates from this authority; only the test APK would accept them. The OkHttp test libraries are test-only dependencies and are not in the app.
 - **Review trigger.** Any change that would put the test authority in a shipped configuration; moving the browser tests to another module.
+
+## ADR-036: Camera-based scanning: reading-order rows, then items; a Select bar, a key or a facial gesture selects
+
+- **Status.** Accepted in Phase 6. It awaits the intended-user study (Gate G6).
+- **Context.**
+  - Some people will not reach the accuracy that dwell needs (Gate G3).
+  - Android's Camera Switches cannot run while EyeAccess uses the front camera (ARCH §9).
+  - Switch scanning is the usual access method for people with one reliable movement.
+  - A multimodal method that combined eye tracking with switch scanning was slower than eye tracking alone but produced fewer errors, and the better method differed between people (Fager et al., 2022).
+  - The ".65 rule" sets the scan period from the person's reaction time: the reaction time divided by 0.65 (Simpson, Koester and LoPresti, 2007).
+- **Decision.**
+  - `ScanningController` (pure) steps through the same visible targets as dwell, in reading order.
+    - With 6 targets or fewer it highlights them one at a time.
+    - With more, it highlights rows. A row is the targets whose vertical centres lie within the first target's height. Selecting a row then steps through its items.
+    - A row with one target is selected directly.
+    - After two passes through a row without a selection, scanning returns to the rows.
+    - After every selection it restarts at the top. The first highlight after a restart stays 1.5 steps.
+  - The step time is a setting: 1,500 ms by default, from 500 to 5,000 ms in 250 ms steps. By the .65 rule, 1,500 ms suits a reaction time of about 1 s. The person, or the clinician who sets the device up, adjusts it.
+  - Scanning advances on camera frames: it runs only while the camera does, and it needs no screen-refresh loop.
+  - The select input:
+    - Dwelling on a full-width **Select** bar at the bottom of every screen selects the highlighted row or item. The bar's height grows with the target-scale setting.
+    - While the pointer is on the bar, the highlight stays where it is, and after the pointer leaves the highlight stays a full step.
+    - While eye control is paused, the bar reads **Resume** and works as the pause control, with its 1.5 times longer dwell (ADR-023).
+    - Space or Enter from a keyboard or a switch interface also selects, in scanning mode only.
+    - So does the optional facial gesture (ADR-040).
+  - In scanning mode, the screen's own controls do not respond to dwell. Only the Select bar and the pause control do, so two selection methods never compete.
+  - Dwell stays the default selection method (ADR-007).
+- **Alternatives.**
+  - Android Switch Access with Camera Switches: cannot share the camera with EyeAccess.
+  - Linear scanning only: too slow for a keyboard with 30 or more keys.
+  - Scan-rate adaptation (Simpson et al., 2006): needs data from users first.
+  - Two-switch step scanning: needs a second reliable input.
+- **Consequences.**
+  - The Select bar takes 96 to 144 dp of every screen in scanning mode.
+  - Scanning is slower than dwell for people whose dwell works.
+  - Selecting needs the pointer to reach the bar, a key, or a gesture.
+- **Review trigger.** The intended-user study (TEST_PLAN §8.2) shows that rows, the step time or the bar do not work for the people who need scanning.
+
+## ADR-037: Head control: head angles from a captured neutral pose, mapped to the screen; always called "head control"
+
+- **Status.** Accepted in Phase 6. It awaits the intended-user study.
+- **Context.**
+  - Head pointing with a camera has given computer access to people with severe disabilities: the Camera Mouse (Betke, Gips and Fleming, 2002), which 9 of 12 people with cerebral palsy or traumatic brain injury could use in an early study (Gips, Betke and DiMattia, 2001).
+  - MediaPipe's facial transformation matrix already gives the head's yaw and pitch (ARCH §18).
+  - The brief requires that head control is never presented as eye tracking.
+- **Decision.**
+  - `HeadPointer` (pure) maps yaw and pitch, measured from a neutral pose, to the screen. A turn of the chosen range reaches the screen's edge: 15 degrees by default, with 10, 20, 25 or 30 degrees available. The point is filtered with the same One Euro settings as the gaze pointer.
+  - The neutral pose is captured on the Head control screen. `HeadCentreCapture` takes the median of 2 seconds of frames and asks the person to keep still if the angles spread by more than 2 degrees.
+  - The neutral pose (two angles) is stored with the settings. Head control needs no calibration profile.
+  - Samples carry `InputKind.HEAD_POINTER`. Every place that names the mode says "head control".
+  - Drift correction (ADR-038) does not apply to head control: the person sees the cursor and corrects it with the head.
+- **Alternatives.**
+  - A relative, velocity-based mapping, like a mouse: needs a way to re-centre while moving, and dwell makes the pointer wander.
+  - The position of the nose tip in the image: it also moves when the person moves without turning.
+- **Consequences.**
+  - The person needs about 15 degrees of head turn each way, or a narrower range with more sensitivity to tremor.
+  - The neutral pose must be captured again when the person's posture changes.
+  - The mapping assumes that camera frames are upright for the current screen rotation, which holds when the camera session starts after a rotation (ARCH §5).
+- **Review trigger.** The intended-user study, or measured head-control accuracy (TP-ACC) below that of dwell with eye gaze for the people who choose head control.
+
+## ADR-038: Drift correction from selections: an offset kept in memory, off by default until recorded traces show it helps
+
+- **Status.** Accepted in Phase 6. TP-REPLAY-01 has not run, because no recorded traces exist yet.
+- **Context.**
+  - A calibration made at the start of a session drifts as the person moves.
+  - Interactions can serve as implicit calibration data (Huang et al., 2016; Papoutsaki et al., 2016; FR §2.2 and §3.2).
+  - ARCH §8 plans a correction from confirmed selections, kept in memory.
+- **Decision.**
+  - On each dwell selection with eye gaze, the mean pointer position during the dwell is compared with the target's centre. `DriftCorrector` (pure) moves an offset 20% of the way towards that error.
+  - It learns on an axis only from targets no larger than 4 cm on that axis, and only from errors up to 3 cm. The offset is limited to 1.5 cm on each axis.
+  - The offset lives in memory. It is reset when the profile, the pointer mode or the screen changes, and lost when the app process ends. It is never stored.
+  - The setting is **off by default** and labelled experimental, until TP-REPLAY-01 shows on recorded traces that it lowers the error without adding wrong selections. Until then, only synthetic traces test it.
+- **Alternatives.**
+  - Refitting the whole model online, as WebGazer does: a larger change, with more ways to go wrong.
+  - Storing the offset: drift belongs to one session.
+- **Consequences.**
+  - It learns only from selections that happen, so it under-corrects a large drift: when selections fail, it receives no data.
+  - An unintended selection teaches a wrong offset, limited by the 20% step and the 1.5 cm limit.
+- **Review trigger.** TP-REPLAY-01 results.
+
+## ADR-039: Rest reminders: off by default, an interval the user chooses, never blocking
+
+- **Status.** Accepted in Phase 6.
+- **Context.**
+  - Digital eye strain may affect 50% or more of computer users, and reviews recommend regular screen breaks (Sheppard and Wolffsohn, 2018).
+  - The numbers in the "20-20-20" rule lack evidence. In a study of 30 young adults reading on a tablet for 40 minutes, breaks every 5, 10 or 20 minutes did not change symptoms, reading speed or accuracy compared with no break (Johnson and Rosenfield, 2022).
+  - For a person who communicates through EyeAccess, an interruption costs communication.
+- **Decision.**
+  - Off by default. The person chooses 10, 20, 30, 45 or 60 minutes of active eye or head control.
+  - Active time counts only while the pointer is tracked and control is not paused. A pause, or no face for 60 seconds, counts as a rest and starts the count again.
+  - The reminder is a banner at the top of the screen with an **OK** control. It disappears after 20 seconds. It never pauses or blocks anything.
+  - The counters live in memory only.
+- **Alternatives.**
+  - On by default, every 20 minutes: no evidence supports the number.
+  - A reminder that blocks the screen: it would interrupt communication.
+- **Consequences.** People who would benefit must turn it on, or have it turned on during setup.
+- **Review trigger.** The intended-user study's fatigue measures.
+
+## ADR-040: Facial-gesture switch and pursuit panel: experimental and off by default
+
+- **Status.** Accepted in Phase 6, as experimental features.
+- **Context.**
+  - ADR-007 makes dwell the default and keeps blinking out of it.
+  - Face Landmarker scores 52 facial blendshapes for each frame.
+  - Pursuits select a moving target by correlating eye movement with its path: Pearson correlation over about 500 ms with a threshold of about 0.8, and target speeds of about 5 to 15 degrees per second (Vidal, Bulling and Gellersen, 2013; Drewes, Khamis and Alt, 2018). Pursuits have been compared with dwell on handheld devices (Namnakani et al., 2023).
+- **Decision: facial-gesture switch.**
+  - Off by default, and only in scanning mode, where it selects the highlighted row or item.
+  - The gestures are: open the mouth, raise the eyebrows, smile, or close both eyes for at least 0.8 seconds. A natural blink is shorter.
+  - Sensitivity Low, Medium or High sets the threshold to 0.7, 0.5 or 0.35, with 0.15 of hysteresis. The gesture must last 300 ms (0.8 s for the eye close), and after a selection the switch rests for 600 ms.
+  - The settings screen shows the live gesture score, so the person or a helper can check it.
+  - The scores are used in memory and never stored.
+- **Decision: pursuit panel.**
+  - A **Quick answers** screen, off by default. Home shows it only after the person turns it on.
+  - **Yes**, **No**, **Help** and **Recalibrate** move together round one circle whose radius is 40% of the screen's shorter side, once every 3 seconds. On a phone held at 30 to 40 cm this is roughly 5 to 9 degrees per second.
+  - A target is selected when the correlation between the iris position and its path is at least 0.8 on both axes, for the same target, for 300 ms. The window holds the last second and must span at least 0.9 seconds and 10 frames: in a simulation, a 0.6-second window let a mirrored or quarter-turned camera image select a wrong target, and 0.9 seconds did not. Pursuits need no calibration.
+  - **Yes**, **No** and **Help** show the word in large letters, and speak it when speech is on. **Help** does not call anyone.
+  - With reduced motion on, the targets stand still and pursuits are off. Every target also works by dwell and by touch.
+- **Alternatives.** Blink selection: rejected by ADR-007. Gaze gestures: not planned.
+- **Consequences.** At these sizes the iris moves only about 1 to 2 pixels in the camera image, close to landmark noise, so pursuits may fail often. The pilot will tell.
+- **Review trigger.** The pilot or the intended-user study.
+
+## ADR-041: Speech: Android `TextToSpeech` with on-device voices only, off by default
+
+- **Status.** Accepted in Phase 6.
+- **Context.**
+  - The brief makes speech optional.
+  - Typed text must not leave the device (ADR-015).
+  - A text-to-speech engine is another app, which the person chooses in Android's settings.
+  - Android 11 and later need a `<queries>` entry for the `android.intent.action.TTS_SERVICE` action before an app can see the engines (Android `TextToSpeech` reference).
+- **Decision.**
+  - Speech is off by default.
+  - When it is on, EyeAccess speaks through the system's `TextToSpeech`, with a voice for the text's language that is installed and whose `isNetworkConnectionRequired()` is false. If there is no such voice, EyeAccess says on screen that no offline voice is available and speaks nothing.
+  - Speak buttons appear in the keyboard (never for password fields), in the browser's links list and on the Quick answers screen.
+  - Nothing that is spoken is stored or logged.
+- **Alternatives.**
+  - Bundling a speech engine: size, licences and the quality of Greek voices.
+  - Allowing network voices: the text would leave the device.
+- **Consequences.**
+  - Speech depends on the engine and the voices on the phone; Greek voices vary by device.
+  - EyeAccess cannot check what the engine itself does with the text. The privacy text says so.
+- **Review trigger.** A device without any offline voice for one of the two languages, or a change in the `TextToSpeech` API.
+
+## ADR-042: Language choice inside the app on Android 13 and later; the phone's language on Android 9 to 12
+
+- **Status.** Accepted in Phase 6. This settles the Phase 6 candidate "in-app UI language override".
+- **Context.**
+  - Android 13 added per-app languages: a page in the system settings and the `LocaleManager` API, which stay in step with each other (Android "Per-app language preferences" guide).
+  - The system page cannot be reached with EyeAccess's gaze control, so a person who uses only gaze cannot use it.
+  - On Android 12 and earlier, only the AndroidX backport offers per-app languages. It needs an `AppCompatActivity` and an AppCompat theme, without which the app's language does not change (same guide).
+- **Decision.**
+  - AGP generates the locale configuration (`generateLocaleConfig`), with `resources.properties` naming English as the default resource language. Android 13 and later then list English and Greek in the system's App languages page.
+  - On Android 13 and later, Settings in EyeAccess offers **Language**: the phone's language, English or Ελληνικά. It sets the choice through `LocaleManager`; the system keeps it, and EyeAccess stores nothing.
+  - On Android 9 to 12, EyeAccess follows the phone's language, and Settings says so.
+- **Alternatives.**
+  - The AppCompat backport: the whole app would move to AppCompat for one setting.
+  - Overriding the configuration by hand: unsupported and fragile.
+- **Consequences.** On Android 9 to 12, a person whose phone is in another language needs help from someone to change the phone's language.
+- **Review trigger.** minSdk rises to 33, or the owner asks for the choice on older versions.

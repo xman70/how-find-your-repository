@@ -25,9 +25,26 @@ data class AppSettings(
     // with Google Safe Browsing, a Google service, and the brief keeps optional cloud services off
     // until the user turns them on (ADR-032).
     val safeBrowsingEnabled: Boolean = false,
+    // Phase 6 (ADR-036 to ADR-041). Every new mode starts off: dwell with eye gaze stays the default.
+    val pointerMode: PointerMode = PointerMode.EYES,
+    val selectionMode: SelectionMode = SelectionMode.DWELL,
+    val scanStepMillis: Int = ScanStepLimits.DEFAULT_MILLIS,
+    val headRangeDegrees: Int = HeadRangeOptions.DEFAULT_DEGREES,
+    val headCentre: HeadCentre? = null,
+    val driftCorrectionEnabled: Boolean = false,
+    val restReminderMinutes: Int = RestReminderOptions.OFF,
+    val speechEnabled: Boolean = false,
+    val gestureSwitch: FacialGesture = FacialGesture.OFF,
+    val gestureSensitivity: GestureSensitivity = GestureSensitivity.MEDIUM,
+    val pursuitPanelEnabled: Boolean = false,
 ) {
     /** Returns a copy with every value inside its allowed range. */
-    fun normalized(): AppSettings = copy(dwellTimeMillis = DwellTimeLimits.clamp(dwellTimeMillis))
+    fun normalized(): AppSettings = copy(
+        dwellTimeMillis = DwellTimeLimits.clamp(dwellTimeMillis),
+        scanStepMillis = ScanStepLimits.normalize(scanStepMillis),
+        headRangeDegrees = HeadRangeOptions.normalize(headRangeDegrees),
+        restReminderMinutes = RestReminderOptions.normalize(restReminderMinutes),
+    )
 
     companion object {
         val DEFAULT = AppSettings()
@@ -48,4 +65,67 @@ object DwellTimeLimits {
 
     /** The next whole step below [millis], within the limits. */
     fun shorter(millis: Int): Int = clamp(((millis + STEP_MILLIS - 1) / STEP_MILLIS - 1) * STEP_MILLIS)
+}
+
+/**
+ * What moves the pointer (ADR-037). [HEAD] is "head control" everywhere in the interface and is
+ * never presented as eye tracking.
+ */
+enum class PointerMode { EYES, HEAD }
+
+/** How a target is selected: dwell, the default (ADR-007), or camera-based scanning (ADR-036). */
+enum class SelectionMode { DWELL, SCANNING }
+
+/** The optional facial-gesture switch (ADR-040). It works only in scanning mode. */
+enum class FacialGesture { OFF, OPEN_MOUTH, RAISE_EYEBROWS, SMILE, LONG_EYE_CLOSE }
+
+/** How easily the facial-gesture switch fires (ADR-040). */
+enum class GestureSensitivity { LOW, MEDIUM, HIGH }
+
+/**
+ * The neutral head pose of head control: the head angles that point at the middle of the screen,
+ * in radians, with the signs of [GazeFeatures.headYaw] and [GazeFeatures.headPitch] (ADR-037).
+ */
+data class HeadCentre(val yawRadians: Double, val pitchRadians: Double) {
+    init {
+        require(yawRadians.isFinite() && pitchRadians.isFinite()) { "Head centre angles must be finite" }
+    }
+}
+
+/** Allowed scanning step times (ADR-036): 1,500 ms by default, 500 to 5,000 ms in 250 ms steps. */
+object ScanStepLimits {
+    const val MIN_MILLIS = 500
+    const val MAX_MILLIS = 5_000
+    const val DEFAULT_MILLIS = 1_500
+    const val STEP_MILLIS = 250
+
+    /** [millis] rounded to the nearest step, within the limits. */
+    fun normalize(millis: Int): Int {
+        val clamped = millis.coerceIn(MIN_MILLIS, MAX_MILLIS)
+        val steps = (clamped - MIN_MILLIS + STEP_MILLIS / 2) / STEP_MILLIS
+        return (MIN_MILLIS + steps * STEP_MILLIS).coerceAtMost(MAX_MILLIS)
+    }
+
+    fun longer(millis: Int): Int = normalize(normalize(millis) + STEP_MILLIS)
+
+    fun shorter(millis: Int): Int = normalize(normalize(millis) - STEP_MILLIS)
+}
+
+/** Head turn, in degrees, that moves the head-control pointer from the middle to an edge (ADR-037). */
+object HeadRangeOptions {
+    val DEGREES: List<Int> = listOf(10, 15, 20, 25, 30)
+    const val DEFAULT_DEGREES = 15
+
+    /** The allowed value nearest to [degrees]. */
+    fun normalize(degrees: Int): Int = DEGREES.minBy { kotlin.math.abs(it - degrees) }
+}
+
+/** Rest-reminder intervals in minutes of active control; 0 means off, the default (ADR-039). */
+object RestReminderOptions {
+    const val OFF = 0
+    val MINUTES: List<Int> = listOf(OFF, 10, 20, 30, 45, 60)
+
+    /** The allowed value nearest to [minutes]; anything not positive is off. */
+    fun normalize(minutes: Int): Int =
+        if (minutes <= 0) OFF else MINUTES.filter { it > OFF }.minBy { kotlin.math.abs(it - minutes) }
 }

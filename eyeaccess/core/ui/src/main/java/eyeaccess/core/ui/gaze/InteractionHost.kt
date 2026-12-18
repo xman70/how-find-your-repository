@@ -16,13 +16,21 @@ import androidx.compose.ui.unit.dp
 import eyeaccess.core.engine.interaction.InteractionFrame
 import eyeaccess.core.engine.interaction.ResolverConfig
 import eyeaccess.core.engine.interaction.TargetId
+import eyeaccess.core.engine.interaction.TargetRole
+import eyeaccess.core.engine.interaction.millisToNanos
+import eyeaccess.core.engine.scanning.ScanConfig
+import eyeaccess.core.engine.scanning.ScanFocus
+import eyeaccess.core.engine.scanning.ScanningController
+import eyeaccess.core.model.Bounds
 import eyeaccess.core.model.GazeSample
+import eyeaccess.core.model.ScreenPoint
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Compose-facing state of gaze interaction: the registered targets and the latest frame.
- * Created by [InteractionHost] and read by gaze-aware components through
- * [LocalInteractionHost].
+ * Compose-facing state of gaze interaction: the registered targets, the latest frame and, in
+ * scanning mode (ADR-036), the highlighted row or item. Created by [InteractionHost] and read by
+ * gaze-aware components through [LocalInteractionHost].
  */
 @Stable
 class InteractionHostState internal constructor(private val controller: GazeInteractionController) {
@@ -37,11 +45,29 @@ class InteractionHostState internal constructor(private val controller: GazeInte
     var isPaused: Boolean by mutableStateOf(false)
         private set
 
+    /** Whether scanning mode is on (ADR-036). */
+    var isScanning: Boolean by mutableStateOf(false)
+        private set
+
+    /** The highlighted row or item in scanning mode, or null when nothing is highlighted. */
+    var scanFocus: ScanFocus? by mutableStateOf(null)
+        private set
+
     internal var dwellTimeMillis: Int
         get() = controller.dwellTimeMillis
         set(value) {
             controller.dwellTimeMillis = value
         }
+
+    internal var onEyeSelection: ((pointerMean: ScreenPoint, target: Bounds) -> Unit)?
+        get() = controller.onEyeSelection
+        set(value) {
+            controller.onEyeSelection = value
+        }
+
+    private var scanner: ScanningController? = null
+    private var scanStepMillis: Int? = null
+    private var lastSampleNanos: Long? = null
 
     /** Dwell progress of target [id], 0..1. It is 0 unless [id] is the focused target. */
     fun progressFor(id: TargetId): Float {
@@ -61,10 +87,50 @@ class InteractionHostState internal constructor(private val controller: GazeInte
         frame = null
     }
 
+    /**
+     * Turns scanning mode on with a step of [stepMillis], or off with null. Turning it on again
+     * starts at the top.
+     */
+    internal fun setScanStep(stepMillis: Int?) {
+        if (stepMillis == scanStepMillis) return
+        scanStepMillis = stepMillis
+        if (stepMillis == null) {
+            scanner = null
+            controller.scanning = false
+            isScanning = false
+            scanFocus = null
+            return
+        }
+        val config = ScanConfig(stepNanos = millisToNanos(stepMillis.toLong()))
+        val current = scanner
+        if (current == null) scanner = ScanningController(config) else current.config = config
+        controller.scanning = true
+        isScanning = true
+    }
+
+    /**
+     * The select input of scanning mode, used by the Select bar, a key and the facial-gesture
+     * switch: selects the highlighted row or item and runs the item's action, which is the same
+     * action a tap performs. Does nothing outside scanning mode or when nothing is highlighted.
+     */
+    fun selectHighlighted() {
+        val scanner = scanner ?: return
+        val now = lastSampleNanos ?: return
+        val selected = scanner.select(now)
+        scanFocus = scanner.focus
+        if (selected != null) controller.registry.actionFor(selected)?.invoke()
+    }
+
     internal fun onSample(sample: GazeSample) {
+        // Set first: a dwell on the Select bar selects through selectHighlighted() during onSample.
+        lastSampleNanos = sample.timestampNanos
         val next = controller.onSample(sample)
         frame = next
         isPaused = next.paused
+        val scanner = scanner ?: return
+        // While the pointer rests on the Select bar or the pause button, the highlight stays.
+        val holding = next.focusedTarget?.let { controller.registry.target(it)?.role } == TargetRole.SWITCH
+        scanFocus = scanner.update(controller.registry.targets(), sample.timestampNanos, hold = holding)
     }
 }
 
@@ -81,16 +147,24 @@ private val HysteresisMargin: Dp = 12.dp
  * Hosts gaze interaction for [content].
  *
  * Every sample from [samples] is passed through target resolution and the dwell engine; a
- * completed dwell runs the action of the target. Null samples are ignored.
+ * completed dwell runs the action of the target. Null samples are ignored. The samples come from
+ * the camera pipeline; EyeAccess never simulates them.
  *
- * In Phase 1 the app has no gaze source: the flow it passes never emits a sample, so gaze
- * selection is inactive, and every control works by touch and accessibility services only.
- * The camera pipeline that feeds this flow arrives in Phase 2 and Phase 3.
+ * @param scanStepMillis the scanning step (ADR-036), or null for dwell, the default. In scanning
+ *   mode the highlight moves on with the samples, and only the Select bar and the pause button
+ *   ([TargetRole.SWITCH]) respond to dwell.
+ * @param switchPresses presses of the scanning select input from outside the screen: a key or
+ *   the facial-gesture switch. Pass a remembered flow.
+ * @param onEyeSelection called after a dwell with eye gaze selects an ordinary target, with the
+ *   mean pointer position during the dwell and the target's bounds (drift correction, ADR-038).
  */
 @Composable
 fun InteractionHost(
     samples: StateFlow<GazeSample?>,
     dwellTimeMillis: Int,
+    scanStepMillis: Int? = null,
+    switchPresses: Flow<Unit>? = null,
+    onEyeSelection: ((pointerMean: ScreenPoint, target: Bounds) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -105,11 +179,16 @@ fun InteractionHost(
     }
     SideEffect {
         state.dwellTimeMillis = dwellTimeMillis
+        state.setScanStep(scanStepMillis)
+        state.onEyeSelection = onEyeSelection
     }
     LaunchedEffect(state, samples) {
         samples.collect { sample ->
             if (sample != null) state.onSample(sample)
         }
+    }
+    LaunchedEffect(state, switchPresses) {
+        switchPresses?.collect { state.selectHighlighted() }
     }
     CompositionLocalProvider(LocalInteractionHost provides state, content = content)
 }

@@ -131,4 +131,65 @@
     <string name="selection_result_time">Διάμεσος χρόνος για σωστή επιλογή: %1$s δευτ.</string>
     <string name="selection_reading_result">Επιλογές κατά την ανάγνωση: %1$d (%2$.1f ανά λεπτό). Καμία δεν ήταν ηθελημένη.</string>
     <string name="selection_reading_text">Διαβάστε αυτό το κείμενο με τον δικό σας ρυθμό μέχρι να τελειώσει η δοκιμή. Μην προσπαθήσετε να επιλέξετε τίποτα. Τα κελιά πίσω από το κείμενο μπορούν ακόμη να επιλεγούν αν τα κοιτάξετε αρκετή ώρα, και αυτό ακριβώς μετρά η δοκιμή: πόσο συχνά η ανάγνωση μόνη της επιλέγει κάτι κατά λάθος. Αφήστε τα μάτια να κινούνται στις γραμμές όπως συνήθως και ξεκινήστε πάλι από την αρχή όταν φτάσετε στο τέλος.</string>
+
+    <!-- Head control (Phase 6, ADR-037) -->
+    <string name="head_title">Έλεγχος με το κεφάλι</string>
+    <string name="head_not_eye_tracking_title">Ο έλεγχος με το κεφάλι δεν είναι παρακολούθηση του βλέμματος</string>
+    <string name="head_not_eye_tracking_body">Με τον έλεγχο με το κεφάλι, ο δείκτης ακολουθεί τις στροφές του κεφαλιού σας, όχι τα μάτια σας. Είναι πειραματικός και δεν έχει δοκιμαστεί ακόμη με τους ανθρώπους για τους οποίους προορίζεται.</string>
+    <string name="head_instructions">Καθίστε όπως θα κάθεστε όταν χρησιμοποιείτε το EyeAccess. Στραφείτε προς τη μέση της οθόνης με το κεφάλι σε άνετη θέση, επιλέξτε «Ορισμός κέντρου» και μείνετε ακίνητοι για 2 δευτερόλεπτα. Μόλις οριστεί το κέντρο, ο έλεγχος με το κεφάλι ενεργοποιείται.</string>
+    <string name="head_keep_title">Διατήρηση του ελέγχου με το κεφάλι;</string>
+    <plurals name="head_keep_body">
+        <item quantity="one">Ο έλεγχος με το κεφάλι είναι ενεργός. Μετακινήστε τον δείκτη με το κεφάλι και επιλέξτε «Διατήρηση ελέγχου με το κεφάλι» μέσα σε %1$d δευτερόλεπτο. Διαφορετικά, ή αν φύγετε από αυτή την οθόνη, το EyeAccess επιστρέφει στο βλέμμα.</item>
+        <item quantity="other">Ο έλεγχος με το κεφάλι είναι ενεργός. Μετακινήστε τον δείκτη με το κεφάλι και επιλέξτε «Διατήρηση ελέγχου με το κεφάλι» μέσα σε %1$d δευτερόλεπτα. Διαφορετικά, ή αν φύγετε από αυτή την οθόνη, το EyeAccess επιστρέφει στο βλέμμα.</item>
+    </plurals>
+    <string name="head_keep">Διατήρηση ελέγχου με το κεφάλι</string>
+    <string name="head_status_none">Το κέντρο δεν έχει οριστεί.</string>
+    <string name="head_status_set">Το κέντρο έχει οριστεί. Ορίστε το ξανά όταν κάθεστε διαφορετικά.</string>
+    <string name="head_status_capturing">Μείνετε ακίνητοι… %1$d%%</string>
+    <string name="head_status_moved">Το κεφάλι σας κινήθηκε πολύ. Μείνετε ακίνητοι και δοκιμάστε ξανά.</string>
+    <string name="head_status_done">Το κέντρο ορίστηκε και ο έλεγχος με το κεφάλι είναι ενεργός.</string>
+    <string name="head_status_reverted">Ο έλεγχος με το κεφάλι δεν διατηρήθηκε. Το EyeAccess επέστρεψε στο βλέμμα.</string>
+    <string name="head_face_not_found">Το πρόσωπό σας δεν φαίνεται στην κάμερα.</string>
+    <string name="head_capture">Ορισμός κέντρου</string>
+    <string name="head_capture_again">Νέος ορισμός κέντρου</string>
+    <string name="head_range_title">Στροφή του κεφαλιού ως την άκρη</string>
+    <string name="head_range_help">Μια μικρότερη στροφή χρειάζεται λιγότερη κίνηση, αλλά κάνει τον δείκτη πιο ευαίσθητο στο τρέμουλο.</string>
+    <plurals name="head_range_degrees">
+        <item quantity="one">%1$d μοίρα</item>
+        <item quantity="other">%1$d μοίρες</item>
+    </plurals>
+    <string name="head_close">Τέλος</string>
+
+    <!-- Facial-gesture switch (Phase 6, ADR-040) -->
+    <string name="gesture_title">Διακόπτης με κίνηση του προσώπου</string>
+    <string name="gesture_explanation">Πειραματικό. Στη λειτουργία σάρωσης, μια κίνηση του προσώπου μπορεί να επιλέξει την επισημασμένη σειρά ή το επισημασμένο στοιχείο, όπως η μπάρα «Επιλογή». Διαλέξτε μια κίνηση που μπορείτε να κάνετε σκόπιμα και που σπάνια κάνετε αλλιώς. Το ανοιγοκλείσιμο των ματιών δεν προσφέρεται: ένα φυσικό ανοιγοκλείσιμο είναι πολύ σύντομο για να μετρήσει.</string>
+    <string name="gesture_scanning_off_title">Η σάρωση είναι ανενεργή</string>
+    <string name="gesture_scanning_off_body">Ο διακόπτης με κίνηση του προσώπου λειτουργεί μόνο στη λειτουργία σάρωσης. Ενεργοποιήστε τη σάρωση στους «Τρόπους χειρισμού» των Ρυθμίσεων.</string>
+    <string name="gesture_choice_title">Κίνηση</string>
+    <string name="gesture_off">Ανενεργός</string>
+    <string name="gesture_open_mouth">Άνοιγμα του στόματος</string>
+    <string name="gesture_raise_eyebrows">Σήκωμα των φρυδιών</string>
+    <string name="gesture_smile">Χαμόγελο</string>
+    <string name="gesture_long_eye_close">Κλείσιμο και των δύο ματιών για λίγο (0,8 δευτερόλεπτα)</string>
+    <string name="gesture_sensitivity_title">Ευαισθησία</string>
+    <string name="gesture_sensitivity_low">Χαμηλή: χρειάζεται έντονη κίνηση</string>
+    <string name="gesture_sensitivity_medium">Μεσαία</string>
+    <string name="gesture_sensitivity_high">Υψηλή: αρκεί μια μικρή κίνηση</string>
+    <string name="gesture_test_title">Δοκιμή</string>
+    <string name="gesture_test_help">Όσο είναι ανοιχτή αυτή η οθόνη, η κίνηση μόνο μετριέται εδώ: δεν επιλέγει τίποτα.</string>
+    <string name="gesture_no_face">Το πρόσωπό σας δεν φαίνεται στην κάμερα.</string>
+    <string name="gesture_strength">Ένταση: %1$d%%. Επιλέγει στο %2$d%%.</string>
+    <string name="gesture_detections">Φορές που εντοπίστηκε σε αυτή την οθόνη: %1$d</string>
+    <string name="gesture_close">Τέλος</string>
+
+    <!-- Quick answers, the pursuit panel (Phase 6, ADR-040) -->
+    <string name="quick_title">Γρήγορες απαντήσεις</string>
+    <string name="quick_back">Πίσω</string>
+    <string name="quick_help_moving">Πειραματικό. Για να επιλέξετε μια απάντηση, ακολουθήστε την με τα μάτια καθώς κινείται. Μπορείτε επίσης να την κοιτάξετε μέχρι να επιλεγεί ή να την πατήσετε.</string>
+    <string name="quick_help_still">Η μειωμένη κίνηση είναι ενεργή, οπότε οι απαντήσεις μένουν ακίνητες. Κοιτάξτε μια απάντηση μέχρι να επιλεγεί ή πατήστε την.</string>
+    <string name="quick_help_note">Το «Βοήθεια» δείχνει και εκφωνεί τη λέξη. Δεν καλεί κανέναν.</string>
+    <string name="quick_yes">Ναι</string>
+    <string name="quick_no">Όχι</string>
+    <string name="quick_help">Βοήθεια</string>
+    <string name="quick_recalibrate">Νέα βαθμονόμηση</string>
 </resources>

@@ -33,6 +33,7 @@ import eyeaccess.app.R
 import eyeaccess.core.model.DisplayRotation
 import eyeaccess.core.model.GazeSample
 import eyeaccess.core.model.ScreenGeometry
+import eyeaccess.core.engine.interaction.TargetRole
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import kotlinx.coroutines.flow.StateFlow
@@ -102,16 +103,32 @@ fun GazeCursor(samples: StateFlow<GazeSample?>, modifier: Modifier = Modifier) {
 /**
  * Pause and resume for gaze control. While paused, the camera keeps running but only the
  * resume button reacts to gaze, so a user who cannot touch the screen can still resume.
- * [onBounds] reports the button's window bounds for that filter.
+ * [onBounds] reports the button's window bounds for that filter. It is a control of gaze
+ * interaction itself, so scanning skips it and it responds to dwell in scanning mode too
+ * (ADR-036).
  */
 @Composable
-fun GazePauseButton(paused: Boolean, onToggle: () -> Unit, onBounds: (Rect) -> Unit, modifier: Modifier = Modifier) {
+fun GazePauseButton(
+    paused: Boolean,
+    headControl: Boolean,
+    onToggle: () -> Unit,
+    onBounds: (Rect) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     DwellButton(
         onClick = onToggle,
         gazeId = "gaze-pause",
         modifier = modifier.onGloballyPositioned { onBounds(it.boundsInWindow()) },
         style = if (paused) DwellButtonStyle.Primary else DwellButtonStyle.Secondary,
+        gazeRole = TargetRole.SWITCH,
     ) {
-        Text(stringResource(if (paused) R.string.gaze_resume else R.string.gaze_pause))
+        // Head control is never called eye control (ADR-037).
+        val label = when {
+            headControl && paused -> R.string.gaze_resume_head
+            headControl -> R.string.gaze_pause_head
+            paused -> R.string.gaze_resume
+            else -> R.string.gaze_pause
+        }
+        Text(stringResource(label))
     }
 }

@@ -1,16 +1,18 @@
 package eyeaccess.core.engine.gaze
 
+import eyeaccess.core.model.Bounds
 import eyeaccess.core.model.DisplayRotation
 import eyeaccess.core.model.FACE_LANDMARK_COUNT
 import eyeaccess.core.model.FaceObservation
 import eyeaccess.core.model.GazeFrame
 import eyeaccess.core.model.ScreenGeometry
+import eyeaccess.core.model.ScreenPoint
 import eyeaccess.core.model.TrackingState
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * TEST_PLAN TP-REPLAY-01: replays recorded landmark traces through the real calibration path
@@ -90,6 +92,26 @@ class ReplayTest {
                 )
             }
             println("TP-REPLAY-01 ${file.name}: model ${fit.model.x.terms}/${fit.model.iris}, ${ValidationMetrics.summarise(recordings, screen)}")
+            // Drift correction (ADR-038), replayed causally: each validation target is corrected
+            // with what was learned from the targets before it, then counts as a selection of a
+            // 2 cm target at its centre, as a dwell selection would.
+            val drift = DriftCorrector(screen)
+            val correctedPointer = GazePointer(fit.model, SampleTrimming.opennessBaseline(trimmed.map { it.features })!!, screen)
+            val halfSize = screen.pixelsPerCm.toFloat()
+            val corrected = features.filter { it.first.validation }.groupBy { it.first.target }.map { (target, frames) ->
+                val centre = TargetLayouts.VALIDATION[target].on(screen)
+                val samples = frames.map { (frame, f) ->
+                    val step = correctedPointer.onFrame(GazeFrame(frame.t, if (f != null) TrackingState.TRACKING else TrackingState.FACE_LOST, f))
+                    ValidationSample(frame.t, step.raw?.let(drift::apply), step.filtered?.let(drift::apply), f?.viewingDistanceCm ?: Double.NaN)
+                }
+                val points = samples.mapNotNull { it.filtered }
+                if (points.isNotEmpty()) {
+                    val mean = ScreenPoint(points.map { it.x }.average().toFloat(), points.map { it.y }.average().toFloat())
+                    drift.onSelection(mean, Bounds(centre.x - halfSize, centre.y - halfSize, centre.x + halfSize, centre.y + halfSize))
+                }
+                ValidationRecording(target, centre, samples)
+            }
+            println("TP-REPLAY-01 ${file.name} with drift correction: ${ValidationMetrics.summarise(corrected, screen)}")
         }
     }
 }

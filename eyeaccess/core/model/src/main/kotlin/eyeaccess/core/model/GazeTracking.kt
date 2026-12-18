@@ -62,7 +62,26 @@ data class GazeFrame(
     val timestampNanos: Long,
     val state: TrackingState,
     val features: GazeFeatures?,
+    /**
+     * Scores, 0 to 1, of the few blendshape categories that the facial-gesture switch reads
+     * (ADR-040), by Face Landmarker category name; empty when no face is tracked. They are used in
+     * memory only and never stored.
+     */
+    val blendshapes: Map<String, Float> = emptyMap(),
 )
+
+/** What drives the pointer samples of a [GazeTracker] (ADR-037). */
+sealed interface PointerConfig {
+
+    /** The calibrated eye pointer: samples need an active calibration profile. */
+    data object Eyes : PointerConfig
+
+    /**
+     * Head control. Samples need a [centre]; [screen] is the window the pointer moves over and
+     * [rangeDegrees] the head turn that reaches its edge.
+     */
+    data class Head(val centre: HeadCentre?, val rangeDegrees: Int, val screen: ScreenGeometry) : PointerConfig
+}
 
 /**
  * Port for calibrated gaze (Phase 3), implemented by `:core:tracking`.
@@ -87,6 +106,22 @@ interface GazeTracker {
 
     /** Uses [profile] for [samples] from the next frame on; null stops the pointer. */
     fun setProfile(profile: CalibrationProfile?)
+
+    /** What drives [samples]: [PointerConfig.Eyes] until set. */
+    val pointerConfig: StateFlow<PointerConfig>
+
+    /** Drives [samples] with [config] from the next frame on (ADR-037). */
+    fun setPointer(config: PointerConfig)
+
+    /** Turns drift correction of the eye pointer on or off (ADR-038). Off forgets the offset. */
+    fun setDriftCorrection(enabled: Boolean)
+
+    /**
+     * Reports a dwell selection made with the eye pointer: the mean pointer position during the
+     * dwell and the selected target's bounds, both in window coordinates. Drift correction learns
+     * from it when it is on (ADR-038); nothing is stored.
+     */
+    fun reportSelection(pointerMean: ScreenPoint, target: Bounds)
 }
 
 /** Port for the stored calibration profiles, one per display rotation (ARCHITECTURE §8 and §14). */

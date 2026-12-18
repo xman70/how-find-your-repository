@@ -42,6 +42,18 @@ import androidx.compose.runtime.DisposableEffect
 import kotlinx.coroutines.flow.update
 import eyeaccess.feature.settings.PrivacyScreen
 import eyeaccess.feature.settings.SettingsScreen
+import eyeaccess.feature.settings.ControlSettingsScreen
+import eyeaccess.feature.calibration.GestureSwitchScreen
+import eyeaccess.feature.calibration.HeadControlScreen
+import eyeaccess.feature.calibration.QuickAnswersScreen
+import eyeaccess.feature.calibration.headControlKeepSeconds
+import eyeaccess.app.language.AppLanguage
+import eyeaccess.core.model.PointerMode
+import eyeaccess.core.model.SelectionMode
+import eyeaccess.core.model.SpeechOutput
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -69,6 +81,13 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
     val screen by container.screenGeometry.collectAsStateWithLifecycle()
     val activeProfile by container.gazeTracker.activeProfile.collectAsStateWithLifecycle()
     val textEntry by container.textEntry.current.collectAsStateWithLifecycle()
+
+    // Optional speech (ADR-041): the engine starts when speech is turned on and is released when
+    // it is turned off.
+    val speechEnabled = settings.speechEnabled
+    val speechOutput: SpeechOutput? = remember(speechEnabled) { if (speechEnabled) container.speech() else null }
+    LaunchedEffect(speechEnabled) { if (!speechEnabled) container.releaseSpeech() }
+    val speech by rememberUpdatedState(speechOutput)
 
     // The keyboard screen follows the open text request (TextEntryCoordinator): it opens with a
     // request and closes when the request ends, however it ends.
@@ -132,6 +151,9 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                         onOpenKeyboardPractice = { backStack.add(KeyboardPracticeRoute) },
                         onOpenTypingTest = { backStack.add(TypingTestRoute) },
                         onOpenBrowser = { backStack.add(BrowserRoute) },
+                        headControl = currentSettings.pointerMode == PointerMode.HEAD && currentSettings.headCentre != null,
+                        quickAnswers = currentSettings.pursuitPanelEnabled,
+                        onOpenQuickAnswers = { backStack.add(QuickAnswersRoute) },
                         onOpenSettings = { backStack.add(SettingsRoute) },
                         onOpenPrivacy = { backStack.add(PrivacyRoute) },
                         onOpenAbout = { backStack.add(AboutRoute) },
@@ -196,6 +218,7 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                             screen = screen,
                             pitchCm = activeProfile?.validation?.recommendedPitchCm,
                             onResult = { result -> container.textEntry.finish(pending, result) },
+                            speech = speech,
                         )
                     }
                 }
@@ -238,13 +261,24 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                         requestScope = container.uiScope,
                         safeBrowsing = currentSettings.safeBrowsingEnabled,
                         onClose = { backStack.pop() },
+                        speech = speech,
                     )
                 }
 
+                // The language is Android's (ADR-042): read when the screen opens, and read again
+                // after a change, which also makes Android show the activity again.
                 SettingsRoute -> NavEntry(key) {
+                    val context = LocalContext.current
+                    var language by remember { mutableStateOf(AppLanguage.current(context)) }
                     SettingsScreen(
                         settings = currentSettings,
                         onUpdate = updateSettings,
+                        onOpenControls = { backStack.add(ControlSettingsRoute) },
+                        language = language,
+                        onLanguageChange = { choice ->
+                            AppLanguage.set(context, choice)
+                            language = AppLanguage.current(context)
+                        },
                         onOpenPrivacy = { backStack.add(PrivacyRoute) },
                         onDeleteAllData = {
                             scope.launch {
@@ -260,6 +294,73 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                     PrivacyScreen(onBack = { backStack.pop() })
                 }
 
+                ControlSettingsRoute -> NavEntry(key) {
+                    ControlSettingsScreen(
+                        settings = currentSettings,
+                        hasEyeCalibration = activeProfile != null,
+                        onUpdate = updateSettings,
+                        onOpenHeadControl = { backStack.add(HeadControlRoute) },
+                        onOpenGestureSwitch = { backStack.add(GestureSwitchRoute) },
+                        onOpenCalibration = { backStack.add(CalibrationRoute()) },
+                        onBack = { backStack.pop() },
+                    )
+                }
+
+                // Head control (ADR-037). Going back to eye gaze is written in the app's UI scope,
+                // so that it is stored even when this screen closes with the activity.
+                HeadControlRoute -> NavEntry(key) {
+                    ExtraCameraDemand(container.extraCameraDemand)
+                    val scanning = currentSettings.selectionMode == SelectionMode.SCANNING
+                    HeadControlScreen(
+                        frames = container.gazeTracker.frames,
+                        hasCentre = currentSettings.headCentre != null,
+                        headControlOn = currentSettings.pointerMode == PointerMode.HEAD,
+                        rangeDegrees = currentSettings.headRangeDegrees,
+                        onCentreCaptured = { centre ->
+                            updateSettings { it.copy(headCentre = centre, pointerMode = PointerMode.HEAD) }
+                        },
+                        onRevert = {
+                            container.uiScope.launch {
+                                container.settingsRepository.update { it.copy(pointerMode = PointerMode.EYES) }
+                            }
+                        },
+                        onRangeChange = { degrees -> updateSettings { it.copy(headRangeDegrees = degrees) } },
+                        onBack = { backStack.pop() },
+                        keepSeconds = headControlKeepSeconds(if (scanning) currentSettings.scanStepMillis else null),
+                    )
+                }
+
+                // While this screen is open, the gesture is only counted on it (ADR-040).
+                GestureSwitchRoute -> NavEntry(key) {
+                    ExtraCameraDemand(container.extraCameraDemand)
+                    DisposableEffect(Unit) {
+                        container.gesturePractice.value = true
+                        onDispose { container.gesturePractice.value = false }
+                    }
+                    GestureSwitchScreen(
+                        frames = container.gazeTracker.frames,
+                        gesture = currentSettings.gestureSwitch,
+                        sensitivity = currentSettings.gestureSensitivity,
+                        scanningOn = currentSettings.selectionMode == SelectionMode.SCANNING,
+                        onGestureChange = { gesture -> updateSettings { it.copy(gestureSwitch = gesture) } },
+                        onSensitivityChange = { level -> updateSettings { it.copy(gestureSensitivity = level) } },
+                        onBack = { backStack.pop() },
+                    )
+                }
+
+                // Quick answers (ADR-040): pursuits need iris features, so the camera runs here
+                // whatever moves the pointer.
+                QuickAnswersRoute -> NavEntry(key) {
+                    ExtraCameraDemand(container.extraCameraDemand)
+                    QuickAnswersScreen(
+                        frames = container.gazeTracker.frames,
+                        reducedMotion = LocalReducedMotion.current,
+                        speech = speech,
+                        onRecalibrate = { backStack.add(CalibrationRoute(quick = activeProfile != null)) },
+                        onBack = { backStack.pop() },
+                    )
+                }
+
                 AboutRoute -> NavEntry(key) {
                     val context = LocalContext.current
                     val webEngine = remember(context) { WebEngineInfo.describe(context) }
@@ -270,6 +371,18 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
             }
         },
     )
+}
+
+/**
+ * Runs the camera while the calling entry is shown, leaving gaze control as it is
+ * ([AppContainer.extraCameraDemand]).
+ */
+@Composable
+private fun ExtraCameraDemand(demand: MutableStateFlow<Int>) {
+    DisposableEffect(demand) {
+        demand.update { it + 1 }
+        onDispose { demand.update { it - 1 } }
+    }
 }
 
 /** Goes back one screen. The last entry is never removed, so the back stack is never empty. */

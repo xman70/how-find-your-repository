@@ -1,5 +1,8 @@
 package eyeaccess.feature.keyboard
 
+import eyeaccess.core.engine.speech.VoiceChoice
+import eyeaccess.core.ui.components.SpeakButton
+import eyeaccess.core.model.SpeechOutput
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -54,6 +57,7 @@ fun KeyboardScreen(
     pitchCm: Double?,
     onResult: (TextEntryResult) -> Unit,
     modifier: Modifier = Modifier,
+    speech: SpeechOutput? = null,
 ) {
     val state = rememberKeyboardState(
         key = request,
@@ -98,6 +102,12 @@ fun KeyboardScreen(
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground,
         )
+        // Optional speech (ADR-041), never for a password. The text goes only to the speech
+        // engine and is not kept.
+        if (speech != null && request.kind != TextFieldKind.PASSWORD) {
+            val text = state.snapshot.visibleText
+            SpeakButton(text = text, language = VoiceChoice.languageOf(text), speech = speech, gazeId = "keyboard.speak")
+        }
     }
 }
 

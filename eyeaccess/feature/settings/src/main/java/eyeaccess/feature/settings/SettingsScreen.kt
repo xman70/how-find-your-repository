@@ -30,15 +30,25 @@ import eyeaccess.core.ui.components.DwellToggle
 import eyeaccess.core.ui.components.EyeAccessScreen
 import eyeaccess.core.ui.components.NoticeCard
 
+/** The interface language offered on Android 13 and later (ADR-042). */
+enum class LanguageChoice { PHONE, ENGLISH, GREEK }
+
 /**
- * Settings: eye control on or off, dwell time, target size, high contrast, reduced motion, the
- * privacy explanation and delete-all-data. Stateless: [settings] comes from the repository and every
- * change goes through [onUpdate].
+ * Settings: eye control on or off, the way to Control methods (Phase 6), dwell time, target size,
+ * high contrast, reduced motion, speech (ADR-041), the interface language (ADR-042), Safe Browsing,
+ * the privacy explanation and delete-all-data. Stateless: [settings] comes from the repository and
+ * every change goes through [onUpdate].
+ *
+ * @param language the interface language chosen in EyeAccess, or null on Android 12 and earlier,
+ *   where EyeAccess follows the phone's language.
  */
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
+    onOpenControls: () -> Unit,
+    language: LanguageChoice?,
+    onLanguageChange: (LanguageChoice) -> Unit,
     onOpenPrivacy: () -> Unit,
     onDeleteAllData: () -> Unit,
     onBack: () -> Unit,
@@ -52,6 +62,18 @@ fun SettingsScreen(
         EyeControlSection(
             enabled = settings.eyeControlEnabled,
             onChange = { value -> onUpdate { it.copy(eyeControlEnabled = value) } },
+        )
+        DwellButton(
+            onClick = onOpenControls,
+            gazeId = "settings.controls",
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(R.string.settings_controls))
+        }
+        Text(
+            text = stringResource(R.string.settings_controls_help),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onBackground,
         )
 
         DwellTimeSection(
@@ -88,6 +110,21 @@ fun SettingsScreen(
             gazeId = "settings.reducedMotion",
         )
 
+        SectionHeading(stringResource(R.string.settings_speech_title))
+        Text(
+            text = stringResource(R.string.settings_speech_help),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        DwellToggle(
+            checked = settings.speechEnabled,
+            onCheckedChange = { value -> onUpdate { it.copy(speechEnabled = value) } },
+            label = stringResource(R.string.settings_speech),
+            gazeId = "settings.speech",
+        )
+
+        LanguageSection(language = language, onChange = onLanguageChange)
+
         SafeBrowsingSection(
             enabled = settings.safeBrowsingEnabled,
             onChange = { value -> onUpdate { it.copy(safeBrowsingEnabled = value) } },
@@ -104,6 +141,42 @@ fun SettingsScreen(
         }
         DeleteAllDataSection(onDeleteAllData = onDeleteAllData)
     }
+}
+
+/**
+ * The interface language (ADR-042). On Android 13 and later the choice goes to Android, which keeps
+ * it; Android then shows EyeAccess again in the new language. On earlier versions there is nothing
+ * to choose, and the section says that EyeAccess follows the phone.
+ */
+@Composable
+private fun LanguageSection(language: LanguageChoice?, onChange: (LanguageChoice) -> Unit) {
+    SectionHeading(stringResource(R.string.settings_language_title))
+    if (language == null) {
+        Text(
+            text = stringResource(R.string.settings_language_follows_phone),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        return
+    }
+    Column(
+        modifier = Modifier.selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        LanguageChoice.entries.forEach { choice ->
+            DwellOption(
+                selected = language == choice,
+                onSelect = { if (choice != language) onChange(choice) },
+                label = stringResource(choice.labelRes()),
+                gazeId = "settings.language.${choice.name}",
+            )
+        }
+    }
+    Text(
+        text = stringResource(R.string.settings_language_help),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onBackground,
+    )
 }
 
 /**
@@ -262,13 +335,19 @@ private fun DeleteAllDataSection(onDeleteAllData: () -> Unit) {
 }
 
 @Composable
-private fun SectionHeading(text: String) {
+internal fun SectionHeading(text: String) {
     Text(
         text = text,
         modifier = Modifier.semantics { heading() },
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onBackground,
     )
+}
+
+private fun LanguageChoice.labelRes(): Int = when (this) {
+    LanguageChoice.PHONE -> R.string.settings_language_phone
+    LanguageChoice.ENGLISH -> R.string.settings_language_english
+    LanguageChoice.GREEK -> R.string.settings_language_greek
 }
 
 private fun TargetScale.labelRes(): Int = when (this) {

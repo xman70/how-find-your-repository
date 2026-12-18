@@ -7,4 +7,11 @@
     <string name="core_ui_tracking_unavailable_body">Eye control works after you calibrate it, and only in the screen orientation you calibrated. It has not yet been tested with the people it is meant for, so its accuracy is unknown. Keep touch, TalkBack, Switch Access or Voice Access available.</string>
     <string name="core_ui_scroll_up">Scroll up</string>
     <string name="core_ui_scroll_down">Scroll down</string>
+    <string name="core_ui_scan_select">Select</string>
+    <string name="core_ui_scan_paused">Paused</string>
+    <string name="core_ui_speak">Speak</string>
+    <string name="core_ui_speech_no_engine">This phone has no text-to-speech engine that EyeAccess can use.</string>
+    <string name="core_ui_speech_no_voice">No voice for %1$s that works without the internet is installed. Someone can install one in Android’s text-to-speech settings.</string>
+    <string name="core_ui_speech_language_en">English</string>
+    <string name="core_ui_speech_language_el">Greek</string>
 </resources>

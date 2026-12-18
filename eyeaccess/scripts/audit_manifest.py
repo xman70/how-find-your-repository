@@ -14,7 +14,10 @@ Checks, for every merged manifest of the chosen variant found under the build di
     application with exactly the listed value (for example the WebView metrics opt-out);
   * every application attribute under "requiredApplicationAttributes" has exactly the listed
     value (for example the network security configuration);
-  * a release manifest is not debuggable.
+  * a release manifest is not debuggable;
+  * every <queries> entry is an <intent> with a single action listed under
+    "allowedQueryActions" and nothing else, so EyeAccess can see no other apps (package
+    visibility, Android 11 and later), and every action under "requiredQueryActions" is there.
 
 Usage:
   python3 -I scripts/audit_manifest.py --build-dir app/build --variant debug \
@@ -153,6 +156,26 @@ def audit(manifest_path, config, variant, blame_file):
             problems.append(f"Application attribute android:{attribute} must be {entry.get('value')!r}, found {actual!r}")
         else:
             notes.append(f"android:{attribute} = {actual}: {entry.get('reason', '')}")
+    allowed_queries = config.get("allowedQueryActions", {})
+    queried = []
+    for queries in manifest.findall("queries"):
+        for child in queries:
+            if child.tag != "intent":
+                problems.append(f"<queries> entry not allowed in phase {config.get('phase')}: <{child.tag}> {dict(child.attrib)}")
+                continue
+            actions = [element.get(ANDROID + "name") for element in child.findall("action")]
+            others = [element.tag for element in child if element.tag != "action"]
+            if len(actions) != 1 or others or actions[0] not in allowed_queries:
+                problems.append(f"<queries> intent not allowed in phase {config.get('phase')}: actions {actions}, other elements {others}")
+                continue
+            queried.append(actions[0])
+            notes.append(f"Query for intent action {actions[0]}: {allowed_queries[actions[0]]}")
+    for action in config.get("requiredQueryActions", []):
+        if action not in allowed_queries:
+            problems.append(f"Configuration error: required query action {action} has no reason under \"allowedQueryActions\"")
+        elif action not in queried:
+            problems.append(f"Required <queries> intent action missing in phase {config.get('phase')}: {action}")
+
     if variant.lower() == "release" and application.get(ANDROID + "debuggable") == "true":
         problems.append("The release manifest is debuggable")
 

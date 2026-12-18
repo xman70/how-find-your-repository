@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eyeaccess.core.engine.browser.DisplayText
 import eyeaccess.core.engine.browser.ViewRect
+import eyeaccess.core.model.SpeechOutput
 import eyeaccess.core.model.BookmarkRepository
 import eyeaccess.core.model.StoredBookmarks
 import eyeaccess.core.model.TextEntryRequester
@@ -70,6 +71,8 @@ import kotlinx.coroutines.CoroutineScope
  * @param session the open tabs, which outlive this screen (ADR-031).
  * @param safeBrowsing the user's Safe Browsing choice, off by default (ADR-032).
  * @param onClose leaves the browser; the tabs stay open until the app ends.
+ * @param speech the optional speech output (ADR-041); null while speech is off. It adds a Speak
+ *   button to the links list.
  */
 @Composable
 fun BrowserScreen(
@@ -80,6 +83,7 @@ fun BrowserScreen(
     safeBrowsing: Boolean,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    speech: SpeechOutput? = null,
 ) {
     val activity = LocalActivity.current
     val resources = LocalResources.current
@@ -156,6 +160,7 @@ fun BrowserScreen(
                     BrowserPanelContent(
                         panel = panel,
                         controller = controller,
+                        speech = speech,
                         tabs = tabs,
                         currentId = currentId,
                         state = tabState,

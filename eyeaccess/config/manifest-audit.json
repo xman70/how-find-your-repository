@@ -1,6 +1,6 @@
 {
-  "_comment": "TEST_PLAN TP-PRIV-01. Everything the merged manifest may request or export in the current phase. Any other permission or exported component fails the audit. Each entry needs a reason; library entries also cite the manifest-merger blame report that showed where they came from. requiredPermissions must all be requested, so the requested set is exactly the listed one apart from library entries justified here.",
-  "phase": 5,
+  "_comment": "TEST_PLAN TP-PRIV-01. Everything the merged manifest may request or export in the current phase. Any other permission, exported component or package-visibility query fails the audit. Each entry needs a reason; library entries also cite the manifest-merger blame report that showed where they came from. requiredPermissions must all be requested, so the requested set is exactly the listed one apart from library entries justified here.",
+  "phase": 6,
   "permissions": {
     "android.permission.CAMERA": "Phase 2: the front camera for face and eye tracking (ARCHITECTURE §5). Declared by :core:tracking. Frames are analysed in memory and never saved, logged or sent (TEST_PLAN TP-PRIV-03 and TP-PRIV-05). Requested at run time only on the Camera setup screen, which explains why first.",
     "android.permission.INTERNET": "Phase 5: web pages for the gaze browser (ARCHITECTURE §11). Declared by :feature:browser, the only module that may use WebView (rule R-2, checked by TP-PRIV-05). It is a normal, install-time permission with no runtime prompt. Nothing else in EyeAccess opens a network connection: no analytics, no crash reporting, no downloads; the face model ships in the APK (ADR-015). WebView's metrics upload is opted out (requiredMetaData) and Google Safe Browsing is off until the user turns it on (ADR-032).",
@@ -30,5 +30,11 @@
       "value": "@xml/network_security_config",
       "reason": "https only and system certificate authorities only, for the browser and everything else (ADR-032)."
     }
-  }
+  },
+  "allowedQueryActions": {
+    "android.intent.action.TTS_SERVICE": "Phase 6: the optional speech output (ADR-041). Android 11 and later show an app only the text-to-speech engines it declares this query for (TextToSpeech reference). It lets EyeAccess see the installed engines, not other apps, and sends nothing."
+  },
+  "requiredQueryActions": [
+    "android.intent.action.TTS_SERVICE"
+  ]
 }

@@ -6,9 +6,9 @@
     <string name="onboarding_title">Welcome to EyeAccess</string>
     <string name="onboarding_intro">EyeAccess is being built so that people can use a phone or tablet with their eyes: move a pointer, type and browse the web without touching the screen.</string>
     <string name="onboarding_status_title">What works in this version</string>
-    <string name="onboarding_status_body">This is an early development version. Eye control is experimental: after Camera setup and calibration, a gaze cursor follows your eyes and you can select buttons by looking at them, but its accuracy has not yet been measured with real users. Every screen can also be used by touch, and is built to work with TalkBack, Switch Access and Voice Access, although testing with them is still to come.</string>
+    <string name="onboarding_status_body">This is an early development version. Eye control is experimental: after Camera setup and calibration, a gaze cursor follows your eyes and you can select buttons by looking at them, but its accuracy has not yet been measured with real users. Head control, scanning and the other methods in Settings, under Control methods, are experimental too. Every screen can also be used by touch, and is built to work with TalkBack, Switch Access and Voice Access, although testing with them is still to come.</string>
     <string name="onboarding_caregiver_title">For caregivers and helpers</string>
-    <string name="onboarding_caregiver_body">You can set up EyeAccess for someone else by touch. In Settings you can choose the dwell time, target size, contrast and motion.</string>
+    <string name="onboarding_caregiver_body">You can set up EyeAccess for someone else by touch. In Settings you can choose the dwell time, target size, contrast, motion, speech and the control methods, such as head control or scanning.</string>
     <string name="onboarding_safety_title">Not a medical or emergency device</string>
     <string name="onboarding_safety_body">EyeAccess is not a medical device. Do not rely on it in an emergency or as the only way to communicate. Always keep another way to call for help.</string>
     <string name="onboarding_continue">Continue</string>
@@ -26,7 +26,7 @@
     <string name="about_web_engine">Web pages are shown by Android System WebView: %1$s</string>
     <string name="about_web_engine_missing">Android System WebView is not available on this device, so the browser cannot show web pages.</string>
     <string name="about_status_title">Development version</string>
-    <string name="about_status_body">This version is Phase 5: camera setup, calibration, an experimental gaze cursor, a gaze keyboard for English and Greek, and an experimental gaze web browser, for testing. Its eye-tracking accuracy, typing speed and browsing have not been measured with participants, it has not been tested with people who have motor disabilities, and it is not ready for everyday use.</string>
+    <string name="about_status_body">This version is Phase 6: camera setup, calibration, an experimental gaze cursor, a gaze keyboard for English and Greek, an experimental gaze web browser and, as experimental control methods, head control, scanning, a facial gesture switch, drift correction, rest reminders, Quick answers and optional speech, for testing. Its eye-tracking accuracy, typing speed, browsing and control methods have not been measured with participants, it has not been tested with people who have motor disabilities, and it is not ready for everyday use.</string>
     <string name="about_licences_title">Open-source software</string>
     <string name="about_licences_body">EyeAccess is built with open-source software, including AndroidX with CameraX and Webkit, Jetpack Compose, the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, and Google\'s MediaPipe Tasks with its Face Landmarker model, which are distributed under the Apache License 2.0, and Protocol Buffers, which MediaPipe uses, under the BSD 3-Clause licence. When the app is built, EyeAccess changes one MediaPipe class so that MediaPipe\'s usage statistics are never collected. Web pages are shown by Android System WebView, which is part of your device, not of EyeAccess.</string>
     <string name="gaze_pause">Pause eye control</string>
@@ -40,4 +40,14 @@
     <string name="home_browser">Web browser (experimental)</string>
     <string name="about_word_lists_title">Word lists</string>
     <string name="about_word_lists_body">Word suggestions come from the 2018 word-frequency lists of FrequencyWords by Hermit Dave (github.com/hermitdave/FrequencyWords), made from subtitles of OpenSubtitles.org (www.opensubtitles.org) in the OPUS OpenSubtitles2018 collection (Lison and Tiedemann, 2016). The lists are licensed under the Creative Commons Attribution-ShareAlike 4.0 International licence (creativecommons.org/licenses/by-sa/4.0) and are included unchanged, without warranty; the app only chooses which of their words to suggest.</string>
+
+    <!-- Phase 6 -->
+    <string name="gaze_pause_head">Pause head control</string>
+    <string name="gaze_resume_head">Resume head control</string>
+    <string name="home_head_control_title">Head control is on</string>
+    <string name="home_head_control_body">The pointer follows the turns of your head, not your eyes. Head control is experimental and has not yet been tested with the people it is meant for. You can change it in Settings, under Control methods.</string>
+    <string name="home_quick_answers">Quick answers (experimental)</string>
+    <string name="rest_reminder_title">Time for a short rest</string>
+    <string name="rest_reminder_body">Look away from the screen, at something far away, for a moment. This reminder goes away by itself.</string>
+    <string name="rest_reminder_ok">OK</string>
 </resources>

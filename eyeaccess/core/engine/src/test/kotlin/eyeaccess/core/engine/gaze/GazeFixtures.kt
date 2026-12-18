@@ -58,7 +58,7 @@ internal object GazeFixtures {
     }
 
     /** A face whose eyes are 64 px wide in a 640 × 480 image, irises 0.1 eye widths right and 0.075 down. */
-    fun face(swapCorners: Boolean = false, matrix: FloatArray? = null): FaceObservation {
+    fun face(swapCorners: Boolean = false, matrix: FloatArray? = null, blendshapes: Map<String, Float> = emptyMap()): FaceObservation {
         val values = FloatArray(FACE_LANDMARK_COUNT * 3) { 0.5f }
         fun set(index: Int, x: Double, y: Double) {
             values[3 * index] = x.toFloat()
@@ -76,6 +76,6 @@ internal object GazeFixtures {
         }
         eye(T.RIGHT_EYE_OUTER_CORNER, T.RIGHT_EYE_INNER_CORNER, T.RIGHT_IRIS_CENTRE, T.RIGHT_IRIS_RING, T.RIGHT_EYE_LID_PAIRS, 0.3)
         eye(T.LEFT_EYE_INNER_CORNER, T.LEFT_EYE_OUTER_CORNER, T.LEFT_IRIS_CENTRE, T.LEFT_IRIS_RING, T.LEFT_EYE_LID_PAIRS, 0.6)
-        return FaceObservation(values, emptyMap(), matrix)
+        return FaceObservation(values, blendshapes, matrix)
     }
 }

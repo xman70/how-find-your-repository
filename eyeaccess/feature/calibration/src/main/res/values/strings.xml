@@ -131,4 +131,65 @@
     <string name="selection_result_time">Median time to a correct selection: %1$s s.</string>
     <string name="selection_reading_result">Selections while reading: %1$d (%2$.1f per minute). Every one of them was unintended.</string>
     <string name="selection_reading_text">Read this passage at your own pace until the test ends. Do not try to select anything. The cells behind the text can still be selected by looking at them for long enough, which is what this test measures: how often reading alone selects something by mistake. Let your eyes move across the lines as you normally would, and start again at the top when you reach the end.</string>
+
+    <!-- Head control (Phase 6, ADR-037) -->
+    <string name="head_title">Head control</string>
+    <string name="head_not_eye_tracking_title">Head control is not eye tracking</string>
+    <string name="head_not_eye_tracking_body">With head control, the pointer follows the turns of your head, not your eyes. It is experimental and has not yet been tested with the people it is meant for.</string>
+    <string name="head_instructions">Sit as you will sit while using EyeAccess. Face the middle of the screen with your head in a comfortable position, then select Set the centre and keep still for 2 seconds. When the centre is set, head control is turned on.</string>
+    <string name="head_keep_title">Keep head control?</string>
+    <plurals name="head_keep_body">
+        <item quantity="one">Head control is on. Move the pointer with your head and select Keep head control within %1$d second. Otherwise, or if you leave this screen, EyeAccess goes back to eye gaze.</item>
+        <item quantity="other">Head control is on. Move the pointer with your head and select Keep head control within %1$d seconds. Otherwise, or if you leave this screen, EyeAccess goes back to eye gaze.</item>
+    </plurals>
+    <string name="head_keep">Keep head control</string>
+    <string name="head_status_none">The centre has not been set.</string>
+    <string name="head_status_set">The centre is set. Set it again when you sit differently.</string>
+    <string name="head_status_capturing">Keep still… %1$d%%</string>
+    <string name="head_status_moved">Your head moved too much. Keep still and try again.</string>
+    <string name="head_status_done">The centre is set and head control is on.</string>
+    <string name="head_status_reverted">Head control was not kept. EyeAccess is back to eye gaze.</string>
+    <string name="head_face_not_found">Your face is not in view of the camera.</string>
+    <string name="head_capture">Set the centre</string>
+    <string name="head_capture_again">Set the centre again</string>
+    <string name="head_range_title">Head turn to reach the edge</string>
+    <string name="head_range_help">A smaller turn needs less movement, but it makes the pointer more sensitive to tremor.</string>
+    <plurals name="head_range_degrees">
+        <item quantity="one">%1$d degree</item>
+        <item quantity="other">%1$d degrees</item>
+    </plurals>
+    <string name="head_close">Done</string>
+
+    <!-- Facial-gesture switch (Phase 6, ADR-040) -->
+    <string name="gesture_title">Facial gesture switch</string>
+    <string name="gesture_explanation">Experimental. In scanning mode, a facial gesture can select the highlighted row or item, as the Select bar does. Choose a gesture that you can make on purpose and that you rarely make otherwise. Blinking is not offered: a natural blink is too short to count.</string>
+    <string name="gesture_scanning_off_title">Scanning is off</string>
+    <string name="gesture_scanning_off_body">The gesture switch works only in scanning mode. Turn on scanning under Control methods in Settings.</string>
+    <string name="gesture_choice_title">Gesture</string>
+    <string name="gesture_off">Off</string>
+    <string name="gesture_open_mouth">Open the mouth</string>
+    <string name="gesture_raise_eyebrows">Raise the eyebrows</string>
+    <string name="gesture_smile">Smile</string>
+    <string name="gesture_long_eye_close">Close both eyes for a moment (0.8 seconds)</string>
+    <string name="gesture_sensitivity_title">Sensitivity</string>
+    <string name="gesture_sensitivity_low">Low: a strong gesture is needed</string>
+    <string name="gesture_sensitivity_medium">Medium</string>
+    <string name="gesture_sensitivity_high">High: a small gesture is enough</string>
+    <string name="gesture_test_title">Try it</string>
+    <string name="gesture_test_help">While this screen is open, the gesture is only counted here: it selects nothing.</string>
+    <string name="gesture_no_face">Your face is not in view of the camera.</string>
+    <string name="gesture_strength">Strength: %1$d%%. It selects at %2$d%%.</string>
+    <string name="gesture_detections">Times detected on this screen: %1$d</string>
+    <string name="gesture_close">Done</string>
+
+    <!-- Quick answers, the pursuit panel (Phase 6, ADR-040) -->
+    <string name="quick_title">Quick answers</string>
+    <string name="quick_back">Back</string>
+    <string name="quick_help_moving">Experimental. To choose an answer, follow it with your eyes as it moves. You can also look at it until it is selected, or tap it.</string>
+    <string name="quick_help_still">Reduced motion is on, so the answers stand still. Look at an answer until it is selected, or tap it.</string>
+    <string name="quick_help_note">Help shows and speaks the word. It does not call anyone.</string>
+    <string name="quick_yes">Yes</string>
+    <string name="quick_no">No</string>
+    <string name="quick_help">Help</string>
+    <string name="quick_recalibrate">Recalibrate</string>
 </resources>

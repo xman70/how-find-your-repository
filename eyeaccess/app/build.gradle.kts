@@ -25,8 +25,8 @@ android {
         applicationId = "com.example.eyeaccess"
         minSdk = 28
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.5.0-phase5"
+        versionCode = 5
+        versionName = "0.6.0-phase6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -55,6 +55,12 @@ android {
         // The face model (a .task bundle, itself a zip archive) is stored uncompressed, so
         // that MediaPipe can read it from the APK without first inflating a copy in memory.
         noCompress += "task"
+        // ADR-042: Android 13 and later list the app's languages (English, the default in
+        // res/resources.properties, and Greek) on the system's per-app language page and accept
+        // them from the in-app choice. Resources for other locales, which some libraries carry,
+        // are left out, so that no screen mixes a third language with English.
+        generateLocaleConfig = true
+        localeFilters += listOf("en", "el")
     }
 
     lint {

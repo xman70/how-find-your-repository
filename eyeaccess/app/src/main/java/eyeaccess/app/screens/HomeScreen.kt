@@ -14,10 +14,11 @@ import eyeaccess.core.ui.components.NoticeCard
 import eyeaccess.core.ui.components.TrackingUnavailableNotice
 
 /**
- * Start screen. It states that eye control is experimental and leads to Camera setup,
- * calibration (and, once a calibration exists, quick calibration, the accuracy check and the
- * selection test), keyboard practice and the typing test (Phase 4), Settings, Privacy and
- * About. The browser (Phase 5) is added here when it exists; no placeholder button is shown.
+ * Start screen. It states that eye control is experimental (and, while head control is on, that
+ * the pointer follows the head, not the eyes, ADR-037) and leads to Camera setup, calibration
+ * (and, once a calibration exists, quick calibration, the accuracy check and the selection test),
+ * keyboard practice and the typing test (Phase 4), the browser (Phase 5), Quick answers once they
+ * are turned on (Phase 6, ADR-040), Settings, Privacy and About.
  */
 @Composable
 fun HomeScreen(
@@ -30,6 +31,9 @@ fun HomeScreen(
     onOpenKeyboardPractice: () -> Unit,
     onOpenTypingTest: () -> Unit,
     onOpenBrowser: () -> Unit,
+    headControl: Boolean,
+    quickAnswers: Boolean,
+    onOpenQuickAnswers: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onOpenAbout: () -> Unit,
@@ -47,6 +51,17 @@ fun HomeScreen(
             }
         }
         TrackingUnavailableNotice()
+        if (headControl) {
+            NoticeCard(
+                title = stringResource(R.string.home_head_control_title),
+                body = stringResource(R.string.home_head_control_body),
+            )
+        }
+        if (quickAnswers) {
+            DwellButton(onClick = onOpenQuickAnswers, gazeId = "home.quickAnswers", modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.home_quick_answers))
+            }
+        }
         DwellButton(onClick = onOpenCameraSetup, gazeId = "home.cameraSetup", modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.home_camera_setup))
         }

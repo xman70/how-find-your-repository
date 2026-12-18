@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eyeaccess.core.engine.interaction.TargetId
+import eyeaccess.core.engine.interaction.TargetRole
 import eyeaccess.core.ui.R
 import eyeaccess.core.ui.gaze.InteractionHostState
 import eyeaccess.core.ui.gaze.LocalInteractionHost
@@ -56,6 +57,9 @@ private val DefaultContentPadding = PaddingValues(horizontal = 24.dp, vertical =
  * @param gazeId unique among the gaze targets on screen.
  * @param contentPadding the space around the label; toolbars with several buttons in a row
  *   pass a smaller one, so the labels fit (the browser, Phase 5).
+ * @param gazeRole [TargetRole.SWITCH] for the controls of gaze interaction itself (the Select bar
+ *   and the pause button), which scanning skips and which still respond to dwell in scanning mode
+ *   (ADR-036).
  */
 @Composable
 fun DwellButton(
@@ -65,6 +69,7 @@ fun DwellButton(
     enabled: Boolean = true,
     style: DwellButtonStyle = DwellButtonStyle.Primary,
     contentPadding: PaddingValues = DefaultContentPadding,
+    gazeRole: TargetRole = TargetRole.STANDARD,
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -73,7 +78,7 @@ fun DwellButton(
     val id = remember(gazeId) { TargetId(gazeId) }
     val padding = contentPadding
     val buttonModifier = modifier
-        .gazeTargetIfHosted(host, id, enabled, onClick)
+        .gazeTargetIfHosted(host, id, enabled, onClick, gazeRole)
         .heightIn(min = targetHeight())
         .dwellProgress(
             host = host,
@@ -193,7 +198,8 @@ private fun Modifier.gazeTargetIfHosted(
     id: TargetId,
     enabled: Boolean,
     onSelect: () -> Unit,
-): Modifier = if (host == null) this else gazeTarget(host, id, onSelect = onSelect, enabled = enabled)
+    role: TargetRole = TargetRole.STANDARD,
+): Modifier = if (host == null) this else gazeTarget(host, id, onSelect = onSelect, role = role, enabled = enabled)
 
 /** Draws the dwell progress of [id] when an interaction host is present. */
 private fun Modifier.dwellProgress(host: InteractionHostState?, id: TargetId, color: Color, shape: Shape): Modifier =

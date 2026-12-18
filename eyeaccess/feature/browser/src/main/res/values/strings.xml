@@ -150,4 +150,6 @@
     <string name="browser_start_body">Choose the address at the bottom to type a web address, or open a bookmark here.</string>
     <string name="browser_experimental_title">Experimental</string>
     <string name="browser_experimental_body">The gaze browser has been tested only on emulators, not yet by people who use eye control every day. Some pages may not work with it.</string>
+    <!-- Phase 6: optional speech (ADR-041). -->
+    <string name="browser_speak_list">Speak this list</string>
 </resources>

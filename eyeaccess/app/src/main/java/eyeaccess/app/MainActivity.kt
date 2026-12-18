@@ -2,6 +2,7 @@ package eyeaccess.app
 
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -25,6 +26,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * In scanning mode (ADR-036), Space and Enter from a keyboard or a switch interface select the
+     * highlighted row or item. They are taken before any control sees them, so a key never acts
+     * twice. Outside scanning mode every key goes on as usual.
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (container.scanningActive.value && event.keyCode in SwitchKeys) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) container.switchKeyPresses.tryEmit(Unit)
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onStart() {
         super.onStart()
         container.browserSessionIfStarted()?.onAppShown()
@@ -34,5 +48,10 @@ class MainActivity : ComponentActivity() {
         // Web pages stop running while EyeAccess is not visible (ARCHITECTURE §11).
         container.browserSessionIfStarted()?.onAppHidden()
         super.onStop()
+    }
+
+    private companion object {
+        /** The keys that switch interfaces commonly send (ADR-036). */
+        val SwitchKeys = setOf(KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER)
     }
 }

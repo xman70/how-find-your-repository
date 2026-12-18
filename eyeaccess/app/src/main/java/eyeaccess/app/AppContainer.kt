@@ -1,5 +1,8 @@
 package eyeaccess.app
 
+import eyeaccess.app.language.AppLanguage
+import eyeaccess.app.speech.AndroidSpeechOutput
+import eyeaccess.feature.settings.LanguageChoice
 import eyeaccess.app.textentry.TextEntryCoordinator
 import eyeaccess.core.model.ScreenGeometry
 import eyeaccess.core.model.TextEntryRequester
@@ -19,11 +22,13 @@ import eyeaccess.core.engine.gaze.FaceGazeTracker
 import eyeaccess.core.model.GazeSample
 import eyeaccess.core.model.GazeTracker
 import eyeaccess.core.model.SettingsRepository
+import eyeaccess.core.model.SpeechOutput
 import eyeaccess.core.tracking.CameraFaceTracker
 import eyeaccess.feature.browser.session.BrowserSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -65,12 +70,16 @@ class AppContainer(context: Context) {
 
     /**
      * Delete all data (TEST_PLAN TP-PRIV-06): the browser closes its tabs and clears WebView's
-     * cookies, cache and site storage, then the app's own files are reset and emptied.
+     * cookies, cache and site storage, then the app's own files are reset and emptied. Last, a
+     * language chosen in EyeAccess goes back to the phone's language (ADR-042): Android keeps that
+     * choice, not EyeAccess, and changing it recreates the activity, so it comes after the rest.
      */
     val dataEraser: DataEraser = object : DataEraser {
         override suspend fun deleteAllData() {
             browserSession.clearBrowsingData()
             localDataEraser.deleteAllData()
+            val language = AppLanguage.current(applicationContext)
+            if (language != null && language != LanguageChoice.PHONE) AppLanguage.set(applicationContext, LanguageChoice.PHONE)
         }
     }
 
@@ -101,8 +110,46 @@ class AppContainer(context: Context) {
     /** The window's geometry, published by the gaze root once measured; null before that. */
     val screenGeometry = MutableStateFlow<ScreenGeometry?>(null)
 
-    /** Screens that need the camera for gaze without a preview (calibration) add 1 while shown. */
+    /**
+     * Calibration adds 1 while shown: it needs the camera for gaze without a preview, and the gaze
+     * cursor, pause button and scanning are hidden meanwhile.
+     */
     val gazeCameraDemand = MutableStateFlow(0)
+
+    /**
+     * Screens that need the camera while gaze control stays as it is (head-control setup, the
+     * facial-gesture switch and Quick answers) add 1 while shown.
+     */
+    val extraCameraDemand = MutableStateFlow(0)
+
+    /**
+     * True while the facial-gesture screen is open: the gesture is then only counted there and
+     * selects nothing (ADR-040).
+     */
+    val gesturePractice = MutableStateFlow(false)
+
+    /**
+     * Whether scanning mode is running now (ADR-036). While it is, MainActivity turns Space and
+     * Enter from a keyboard or a switch interface into the scanning select input.
+     */
+    val scanningActive = MutableStateFlow(false)
+
+    /** Space or Enter presses while scanning; the gaze root passes them to the interaction host. */
+    val switchKeyPresses = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
+
+    private var speechOutput: AndroidSpeechOutput? = null
+
+    /**
+     * The speech output (ADR-041), started on first use while speech is on. Main thread only.
+     * Nothing it speaks is kept.
+     */
+    fun speech(): SpeechOutput = speechOutput ?: AndroidSpeechOutput(applicationContext).also { speechOutput = it }
+
+    /** Releases the speech engine when speech is turned off. Main thread only. */
+    fun releaseSpeech() {
+        speechOutput?.shutdown()
+        speechOutput = null
+    }
 
     /** Pointer samples for gaze interaction, from [gazeTracker]. */
     val gazeSamples: StateFlow<GazeSample?> get() = gazeTracker.samples

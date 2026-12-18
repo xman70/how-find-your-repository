@@ -142,4 +142,6 @@
     <string name="browser_start_body">Επιλέξτε τη διεύθυνση στο κάτω μέρος για να πληκτρολογήσετε διεύθυνση ιστού ή ανοίξτε εδώ έναν σελιδοδείκτη.</string>
     <string name="browser_experimental_title">Πειραματικό</string>
     <string name="browser_experimental_body">Ο περιηγητής με το βλέμμα έχει δοκιμαστεί μόνο σε εξομοιωτές, όχι ακόμα από ανθρώπους που χρησιμοποιούν καθημερινά έλεγχο με το βλέμμα. Ορισμένες σελίδες μπορεί να μη λειτουργούν.</string>
+    <!-- Phase 6: optional speech (ADR-041). -->
+    <string name="browser_speak_list">Εκφώνηση της λίστας</string>
 </resources>

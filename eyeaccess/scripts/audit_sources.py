@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TEST_PLAN TP-PRIV-05 (code-search rules), Phase 5.
+"""TEST_PLAN TP-PRIV-05 (code-search rules), Phase 6.
 
 Scans the production Kotlin sources (src/main of every app module) for calls that could log,
 print, store or send user content, or expose the app to web content.
@@ -32,6 +32,14 @@ Phase 5 rules (ARCHITECTURE §11, the browser):
   * :feature:browser may name android.graphics.Bitmap only for the favicon parameter of
     WebViewClient.onPageStarted, which the browser's own method signature requires and ignores.
 
+Phase 6 rules (ADR-041, speech):
+  * Android's text-to-speech API appears only in the app's speech output, so spoken text has one
+    way out of EyeAccess, the speech engine the user chose;
+  * nothing writes speech to a file (synthesizeToFile), and nothing uses speech recognition
+    (EyeAccess has no microphone access);
+  * the speech output, the engine's speech package and the Speak button receive typed text, so
+    the typed-text rules apply to them too.
+
 Later phases relax a rule only for the module that owns the capability and record the change
 in TEST_PLAN.md.
 
@@ -47,6 +55,7 @@ import sys
 
 TRACKING = "core/tracking/"
 BROWSER = "feature/browser/"
+SPEECH = "app/src/main/java/eyeaccess/app/speech/"
 
 # Code that holds typed text (ADR-015).
 TYPED_TEXT = (
@@ -54,6 +63,9 @@ TYPED_TEXT = (
     "core/engine/src/main/kotlin/eyeaccess/core/engine/keyboard/",
     "app/src/main/java/eyeaccess/app/textentry/",
     BROWSER,
+    SPEECH,
+    "core/engine/src/main/kotlin/eyeaccess/core/engine/speech/",
+    "core/ui/src/main/java/eyeaccess/core/ui/components/SpeakButton.kt",
 )
 
 FILE_ACCESS = (
@@ -100,6 +112,9 @@ RULES = [
     (re.compile(r"\bsetGeolocationEnabled\(\s*true\b"), "geolocation for web pages", ()),
     (re.compile(r"\b(backToSafety|showInterstitial|proceed)\(\s*true\b"), "Safe Browsing report sent to Google", ()),
     (re.compile(r"\bMediaStore\b"), "shared media storage (never allowed)", ()),
+    (re.compile(r"\bandroid\.speech\.tts\b|\bTextToSpeech\b"), "text-to-speech outside the app's speech output (ADR-041)", (SPEECH,)),
+    (re.compile(r"\bsynthesizeToFile\b"), "speech written to a file (spoken text is never stored, ADR-041)", ()),
+    (re.compile(r"\bSpeechRecognizer\b|\bRecognizerIntent\b"), "speech recognition (EyeAccess has no microphone access)", ()),
     (re.compile(r"\bClipboardManager\b|\bLocalClipboard(Manager)?\b|\bsetPrimaryClip\b"), "clipboard (typed text is never copied off its field)", ()),
     (
         re.compile(
@@ -174,11 +189,13 @@ def main():
     tracking_files = 0
     typed_text_files = 0
     browser_files = 0
+    speech_files = 0
     for path in files:
         relative = path.relative_to(root).as_posix()
         in_tracking = relative.startswith(TRACKING)
         tracking_files += in_tracking
         browser_files += relative.startswith(BROWSER)
+        speech_files += relative.startswith(SPEECH)
         rules = [(pattern, reason) for pattern, reason, allowed in RULES if not any(relative.startswith(a) for a in allowed)]
         if in_tracking:
             rules += TRACKING_RULES
@@ -211,15 +228,19 @@ def main():
     if browser_files == 0:
         print("::error title=TP-PRIV-05 source audit::" + escape_data("No :feature:browser sources found; the Phase 5 rules checked nothing"))
         return 1
+    if speech_files == 0:
+        print("::error title=TP-PRIV-05 source audit::" + escape_data("No speech-output sources found; the Phase 6 rules checked nothing"))
+        return 1
     print(
         "::notice title=TP-PRIV-05 source audit passed::"
         + escape_data(
             f"{len(files)} production Kotlin files checked ({tracking_files} in :core:tracking, {browser_files} in "
-            f":feature:browser, {typed_text_files} holding typed text). No logging, printing, network, JavaScript-bridge, "
+            f":feature:browser, {speech_files} in the speech output, {typed_text_files} holding typed text). No logging, printing, network, JavaScript-bridge, "
             "message-channel, image-encoding, shared-media or clipboard calls; WebView only in :feature:browser, with no "
             "proceed() call, remote debugging, mixed content, file access, pop-ups, geolocation or Safe Browsing reports, "
             "and no other app, download or window opened from it; camera, "
-            "MediaPipe and image data only in :core:tracking, which has no file access; no saved state, storage or file "
+            "MediaPipe and image data only in :core:tracking, which has no file access; text-to-speech only in the "
+            "speech output, with no speech file and no speech recognition; no saved state, storage or file "
             "access where typed text is held."
         )
     )

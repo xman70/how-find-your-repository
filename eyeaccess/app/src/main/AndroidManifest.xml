@@ -9,9 +9,19 @@
   - Backup is off, and the data-extraction rules exclude all app data from cloud backup and
     from device-to-device transfer (ARCHITECTURE.md §13.2).
   - Only the launcher activity is exported.
+  - Package visibility: EyeAccess asks to see only text-to-speech engines, for the optional
+    speech output (ADR-041). The audit allows no other <queries> entry.
+  - The interface languages for Android 13 and later come from the generated locale
+    configuration (androidResources.generateLocaleConfig, ADR-042).
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
 
     <application
         android:name=".EyeAccessApplication"

@@ -1,12 +1,17 @@
 package eyeaccess.core.engine.gaze
 
 import eyeaccess.core.model.AxisModel
+import eyeaccess.core.model.Bounds
 import eyeaccess.core.model.CalibrationProfile
 import eyeaccess.core.model.FaceTracker
 import eyeaccess.core.model.GazeModel
+import eyeaccess.core.model.HeadCentre
+import eyeaccess.core.model.InputKind
 import eyeaccess.core.model.IrisPoint
 import eyeaccess.core.model.ModelTerms
+import eyeaccess.core.model.PointerConfig
 import eyeaccess.core.model.ProcessingDelegate
+import eyeaccess.core.model.ScreenPoint
 import eyeaccess.core.model.TrackedFrame
 import eyeaccess.core.model.TrackingDiagnostics
 import eyeaccess.core.model.TrackingState
@@ -91,6 +96,63 @@ class FaceGazeTrackerTest {
         val stopped = await(tracker.samples) { it?.state == TrackingState.STOPPED }!!
         assertNull(stopped.point)
         assertTrue(tracker.activeProfile.value === profile)
+    }
+
+    /** A face looking straight at the camera from 50 cm: yaw and pitch 0. */
+    private val straightAhead = FloatArray(16).also { m ->
+        m[0] = 1f
+        m[5] = 1f
+        m[10] = 1f
+        m[14] = -50f
+        m[15] = 1f
+    }
+
+    @Test
+    fun headControlNeedsANeutralPoseAndIsNeverEyeGaze() {
+        tracker.setProfile(profile)
+        tracker.setPointer(PointerConfig.Head(centre = null, rangeDegrees = 15, screen = GazeFixtures.SCREEN))
+        faces.frames.value = TrackedFrame(7_000, 640, 480, 0.5f, null, GazeFixtures.face(matrix = straightAhead))
+        await(tracker.frames) { it?.timestampNanos == 7_000L }
+        assertNull(tracker.samples.value)
+
+        // The neutral pose is 0.1 rad to the image's right, so looking straight ahead points right of the middle.
+        tracker.setPointer(PointerConfig.Head(HeadCentre(0.1, 0.0), rangeDegrees = 15, screen = GazeFixtures.SCREEN))
+        faces.frames.value = TrackedFrame(8_000, 640, 480, 0.5f, null, GazeFixtures.face(matrix = straightAhead))
+        val sample = await(tracker.samples) { it?.timestampNanos == 8_000L }!!
+        assertEquals(InputKind.HEAD_POINTER, sample.inputKind)
+        assertEquals(1000f * (0.5f + 0.5f * 0.1f / Math.toRadians(15.0).toFloat()), sample.point!!.x, 1f)
+        assertEquals(1000f, sample.point!!.y, 1f)
+    }
+
+    @Test
+    fun framesKeepOnlyTheGestureBlendshapes() {
+        val scores = mapOf("jawOpen" to 0.8f, "eyeBlinkLeft" to 0.1f, "cheekPuff" to 0.4f, "_neutral" to 0.2f)
+        faces.frames.value = TrackedFrame(9_000, 640, 480, 0.5f, null, GazeFixtures.face(blendshapes = scores))
+        val frame = await(tracker.frames) { it?.timestampNanos == 9_000L }!!
+        assertEquals(mapOf("jawOpen" to 0.8f, "eyeBlinkLeft" to 0.1f), frame.blendshapes)
+    }
+
+    @Test
+    fun driftCorrectionMovesTheEyePointerOnlyWhileOn() {
+        tracker.setProfile(profile)
+        faces.frames.value = frame(10_000)
+        assertEquals(600f, await(tracker.samples) { it?.timestampNanos == 10_000L }!!.point!!.x, 0.5f)
+        // A selection of a 1 cm target 1 cm to the right of the pointer, while correction is off: ignored.
+        val pxPerCm = GazeFixtures.SCREEN.pixelsPerCm.toFloat()
+        val target = Bounds(600f + pxPerCm / 2, 1075f - pxPerCm / 2, 600f + 1.5f * pxPerCm, 1075f + pxPerCm / 2)
+        tracker.reportSelection(ScreenPoint(600f, 1075f), target)
+        faces.frames.value = frame(11_000)
+        assertEquals(600f, await(tracker.samples) { it?.timestampNanos == 11_000L }!!.point!!.x, 0.5f)
+
+        tracker.setDriftCorrection(true)
+        tracker.reportSelection(ScreenPoint(600f, 1075f), target)
+        faces.frames.value = frame(12_000)
+        // 20% of the 1 cm error.
+        assertEquals(600f + 0.2f * pxPerCm, await(tracker.samples) { it?.timestampNanos == 12_000L }!!.point!!.x, 0.5f)
+
+        tracker.setDriftCorrection(false)
+        faces.frames.value = frame(13_000)
+        assertEquals(600f, await(tracker.samples) { it?.timestampNanos == 13_000L }!!.point!!.x, 0.5f)
     }
 
     @Test

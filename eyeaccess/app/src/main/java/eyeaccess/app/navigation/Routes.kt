@@ -57,3 +57,19 @@ data object TypingTestRoute : NavKey
  */
 @Serializable
 data object BrowserRoute : NavKey
+
+/** Control methods (Phase 6): pointer, selection, drift, rest reminders and Quick answers. */
+@Serializable
+data object ControlSettingsRoute : NavKey
+
+/** Head-control setup (ADR-037): the centre and the range. */
+@Serializable
+data object HeadControlRoute : NavKey
+
+/** The facial-gesture switch: choice, sensitivity and a place to try it (ADR-040). */
+@Serializable
+data object GestureSwitchRoute : NavKey
+
+/** Quick answers, the experimental pursuit panel (ADR-040). */
+@Serializable
+data object QuickAnswersRoute : NavKey
