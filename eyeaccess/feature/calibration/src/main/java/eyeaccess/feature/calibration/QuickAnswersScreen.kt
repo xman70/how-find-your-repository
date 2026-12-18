@@ -1,5 +1,6 @@
 package eyeaccess.feature.calibration
 
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -110,11 +110,13 @@ fun QuickAnswersScreen(
     }
 
     // The answers move with the screen's frames, timed by the clock that stamps camera frames.
+    // The motion never ends, so it is declared as an infinite animation: an InfiniteAnimationPolicy
+    // can then stop it, as the Compose test rule does, and the answers stand at their start.
     var now by remember { mutableLongStateOf(0L) }
     LaunchedEffect(reducedMotion) {
         if (reducedMotion) return@LaunchedEffect
         while (true) {
-            withFrameNanos { now = System.nanoTime() }
+            withInfiniteAnimationFrameNanos { now = System.nanoTime() }
         }
     }
     LaunchedEffect(orbits, reducedMotion) {

@@ -1,5 +1,6 @@
 package eyeaccess.app
 
+import android.annotation.SuppressLint
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
@@ -30,7 +31,13 @@ class MainActivity : ComponentActivity() {
      * In scanning mode (ADR-036), Space and Enter from a keyboard or a switch interface select the
      * highlighted row or item. They are taken before any control sees them, so a key never acts
      * twice. Outside scanning mode every key goes on as usual.
+     *
+     * The method is the public Activity.dispatchKeyEvent of the Android SDK. Lint reports it as
+     * RestrictedApi because androidx.core's ComponentActivity, which sits between Activity and
+     * androidx.activity's ComponentActivity, overrides it and restricts its override to the
+     * AndroidX libraries; the super call still runs that override, as it would without this one.
      */
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (container.scanningActive.value && event.keyCode in SwitchKeys) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) container.switchKeyPresses.tryEmit(Unit)
