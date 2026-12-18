@@ -126,7 +126,7 @@ fun DwellToggle(
     val id = remember(gazeId) { TargetId(gazeId) }
     Row(
         modifier = modifier
-            .gazeTargetIfHosted(host, id, enabled = true) { onCheckedChange(!checked) }
+            .gazeTargetIfHosted(host, id, enabled = true, onSelect = { onCheckedChange(!checked) })
             .fillMaxWidth()
             .heightIn(min = targetHeight())
             .choiceFrame(host, id, selected = checked, shape = shape, colors = colors)
