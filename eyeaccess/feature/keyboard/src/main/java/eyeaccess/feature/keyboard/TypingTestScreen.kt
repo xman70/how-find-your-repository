@@ -39,6 +39,12 @@ import java.util.Locale
  * typed, the results hold no text, and both are gone when the screen closes (ADR-015). Phrases
  * are typed in a search-type field, so no capital is added at the start and no measure depends on
  * the Shift key.
+ *
+ * @param pitchCm the validated target pitch of the eye-gaze calibration, or null without one; the
+ *   keys then use the smallest pitch, and the menu says so.
+ * @param headControl whether head control moves the pointer (ADR-037). The caller then passes no
+ *   [pitchCm], because the calibration measured the eyes, and the menu says why the keys use the
+ *   smallest pitch.
  */
 @Composable
 fun TypingTestScreen(
@@ -47,6 +53,7 @@ fun TypingTestScreen(
     pitchCm: Double?,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    headControl: Boolean = false,
 ) {
     var stage by remember { mutableStateOf<TypingStage>(TypingStage.Menu) }
     val appLanguage = appKeyboardLanguage()
@@ -70,6 +77,7 @@ fun TypingTestScreen(
         TypingStage.Menu -> TypingMenu(
             language = language,
             calibrated = pitchCm != null,
+            headControl = headControl,
             onLanguage = { language = it },
             onStart = { block -> stage = TypingStage.Running(TypingSession(language, block, wordLists)) },
             onBack = onBack,
@@ -145,6 +153,7 @@ fun TypingTestScreen(
 private fun TypingMenu(
     language: KeyboardLanguage,
     calibrated: Boolean,
+    headControl: Boolean,
     onLanguage: (KeyboardLanguage) -> Unit,
     onStart: (TypingPhrases.Block) -> Unit,
     onBack: () -> Unit,
@@ -152,7 +161,9 @@ private fun TypingMenu(
 ) {
     EyeAccessScreen(title = stringResource(R.string.typing_title), modifier = modifier, onBack = onBack) {
         Text(stringResource(R.string.typing_intro), style = MaterialTheme.typography.bodyLarge)
-        if (!calibrated) {
+        if (headControl) {
+            Text(stringResource(R.string.typing_head_control), style = MaterialTheme.typography.bodyLarge)
+        } else if (!calibrated) {
             Text(stringResource(R.string.typing_no_calibration), style = MaterialTheme.typography.bodyLarge)
         }
         Column(modifier = Modifier.selectableGroup()) {

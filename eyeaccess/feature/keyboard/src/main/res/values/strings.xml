@@ -65,6 +65,7 @@
     <string name="typing_title">Typing test</string>
     <string name="typing_intro">For the typing study. In each block, copy the phrase shown above the keys as quickly and accurately as you can, then select Done. Correct a mistake only if you notice it. The results are shown on screen for the study notes; they are not saved or sent.</string>
     <string name="typing_no_calibration">Eye control is not calibrated, so the keys have the smallest size, 1.2 cm. Results typed by touch are not study results.</string>
+    <string name="typing_head_control">Head control is in use. Key sizes come from the eye-gaze calibration, which does not apply to head control, so the keys use the smallest size, 1.2 cm.</string>
     <string name="typing_language_english">English phrases</string>
     <string name="typing_language_greek">Greek phrases</string>
     <plurals name="typing_practice">

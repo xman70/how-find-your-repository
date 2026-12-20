@@ -80,6 +80,13 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
     }
     val screen by container.screenGeometry.collectAsStateWithLifecycle()
     val activeProfile by container.gazeTracker.activeProfile.collectAsStateWithLifecycle()
+
+    // Sizes that come from the eye-gaze calibration apply to the eye pointer only (ADR-037). With
+    // head control the selection test leaves out its calibration-sized grid, and the keyboard and
+    // the typing test use the smallest key pitch, because the calibration measured the eyes, not
+    // the head.
+    fun headPointer(): Boolean = currentSettings.pointerMode == PointerMode.HEAD && currentSettings.headCentre != null
+    fun gazePitchCm(): Double? = if (headPointer()) null else activeProfile?.validation?.recommendedPitchCm
     val textEntry by container.textEntry.current.collectAsStateWithLifecycle()
 
     // Optional speech (ADR-041): the engine starts when speech is turned on and is released when
@@ -151,7 +158,7 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                         onOpenKeyboardPractice = { backStack.add(KeyboardPracticeRoute) },
                         onOpenTypingTest = { backStack.add(TypingTestRoute) },
                         onOpenBrowser = { backStack.add(BrowserRoute) },
-                        headControl = currentSettings.pointerMode == PointerMode.HEAD && currentSettings.headCentre != null,
+                        headControl = headPointer(),
                         quickAnswers = currentSettings.pursuitPanelEnabled,
                         onOpenQuickAnswers = { backStack.add(QuickAnswersRoute) },
                         onOpenSettings = { backStack.add(SettingsRoute) },
@@ -200,13 +207,11 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                 }
 
                 SelectionTestRoute -> NavEntry(key) {
-                    // With head control, the grid sized from the eye-gaze calibration is not offered:
-                    // that size comes from gaze accuracy, not from the head pointer.
-                    val headPointer = currentSettings.pointerMode == PointerMode.HEAD && currentSettings.headCentre != null
+                    // With head control, the grid sized from the eye-gaze calibration is not offered.
                     SelectionTestScreen(
                         screen = screen,
-                        pitchCm = if (headPointer) null else activeProfile?.validation?.recommendedPitchCm,
-                        headControl = headPointer,
+                        pitchCm = gazePitchCm(),
+                        headControl = headPointer(),
                         onBack = { backStack.pop() },
                     )
                 }
@@ -220,7 +225,7 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                             request = pending.request,
                             wordLists = container.wordLists,
                             screen = screen,
-                            pitchCm = activeProfile?.validation?.recommendedPitchCm,
+                            pitchCm = gazePitchCm(),
                             onResult = { result -> container.textEntry.finish(pending, result) },
                             speech = speech,
                         )
@@ -250,8 +255,9 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                     TypingTestScreen(
                         wordLists = container.wordLists,
                         screen = screen,
-                        pitchCm = activeProfile?.validation?.recommendedPitchCm,
+                        pitchCm = gazePitchCm(),
                         onBack = { backStack.pop() },
+                        headControl = headPointer(),
                     )
                 }
 

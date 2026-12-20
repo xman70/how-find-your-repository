@@ -44,6 +44,7 @@ import java.text.NumberFormat
 import java.util.Locale
 import eyeaccess.core.ui.R as CoreUiR
 import eyeaccess.feature.calibration.R as CalibrationR
+import eyeaccess.feature.keyboard.R as KeyboardR
 import eyeaccess.feature.settings.R as SettingsR
 
 /**
@@ -230,6 +231,23 @@ class ControlMethodsTest {
         assertTrue(
             "\"$adaptive\" is offered with head control. Screen:\n${driver.screen()}",
             compose.onAllNodes(hasText(adaptive)).fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    @Test
+    fun theTypingTestWithHeadControlSaysWhyItsKeysUseTheSmallestSize() {
+        completeOnboarding()
+        store { it.copy(pointerMode = PointerMode.HEAD, headCentre = HeadCentre(yawRadians = 0.0, pitchRadians = 0.0)) }
+
+        driver.click(driver.text(R.string.home_typing_test))
+        driver.assertHeading(KeyboardR.string.typing_title)
+        val headNote = driver.text(KeyboardR.string.typing_head_control)
+        driver.assertShown(hasText(headNote), "The head-control note on key size")
+        // The note for a missing eye-gaze calibration would be wrong here: head control is the pointer.
+        val noCalibration = driver.text(KeyboardR.string.typing_no_calibration)
+        assertTrue(
+            "\"$noCalibration\" is shown with head control. Screen:\n${driver.screen()}",
+            compose.onAllNodes(hasText(noCalibration)).fetchSemanticsNodes().isEmpty(),
         )
     }
 
