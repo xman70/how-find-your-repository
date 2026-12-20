@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isOff
@@ -51,7 +52,10 @@ import eyeaccess.feature.settings.R as SettingsR
  *   shown, and Quick answers then appear on Home.
  * - Head control is labelled as head control on Home and on its own screen, and choosing eye
  *   gaze without a calibration keeps head control and offers calibration (ADR-037).
- * - Quick answers stand still when reduced motion is on, and a chosen answer is shown.
+ * - The selection test is offered with head control and no calibration, without the grid that
+ *   is sized from a calibration.
+ * - Quick answers stand still when reduced motion is on, say that no answer is chosen yet, and
+ *   show a chosen answer.
  * - Speech can be turned on and off; the speech engine answers either way (ADR-041).
  * - The interface language can be chosen on Android 13 and later (ADR-042).
  * - Every actionable element on the new screens has a label (TP-INST-02).
@@ -207,6 +211,29 @@ class ControlMethodsTest {
     }
 
     @Test
+    fun theSelectionTestWorksWithHeadControlWithoutTheCalibrationSizedGrid() {
+        completeOnboarding()
+        store { it.copy(pointerMode = PointerMode.HEAD, headCentre = HeadCentre(yawRadians = 0.0, pitchRadians = 0.0)) }
+
+        // No eye-gaze calibration exists, but head control gives a pointer: Home offers the test.
+        val selectionTest = driver.text(R.string.home_selection_test)
+        driver.awaitNode(hasText(selectionTest) and hasClickAction(), "Home control \"$selectionTest\"")
+        driver.click(selectionTest)
+        driver.assertHeading(CalibrationR.string.selection_title)
+        val intro = driver.text(CalibrationR.string.selection_intro_head)
+        driver.assertShown(hasText(intro), "The head-control introduction")
+        for (grid in listOf(CalibrationR.string.selection_grid_3x6, CalibrationR.string.selection_grid_2x4)) {
+            val label = driver.text(grid)
+            driver.assertShown(hasText(label) and hasClickAction(), "Grid \"$label\"")
+        }
+        val adaptive = driver.text(CalibrationR.string.selection_grid_adaptive)
+        assertTrue(
+            "\"$adaptive\" is offered with head control. Screen:\n${driver.screen()}",
+            compose.onAllNodes(hasText(adaptive)).fetchSemanticsNodes().isEmpty(),
+        )
+    }
+
+    @Test
     fun quickAnswersStandStillWithReducedMotionAndShowTheChosenAnswer() {
         completeOnboarding()
         store { it.copy(pursuitPanelEnabled = true, reducedMotion = true) }
@@ -214,6 +241,9 @@ class ControlMethodsTest {
         driver.assertHeading(CalibrationR.string.quick_title)
         val still = driver.text(CalibrationR.string.quick_help_still)
         driver.assertShown(hasText(still, substring = true), "Help for answers that stand still")
+
+        val none = driver.text(CalibrationR.string.quick_answer_none)
+        driver.assertShown(hasContentDescription(none), "The answer display before any answer: \"$none\"")
 
         val yes = driver.text(CalibrationR.string.quick_yes)
         driver.awaitNode(hasText(yes) and hasClickAction(), "Answer \"$yes\"")

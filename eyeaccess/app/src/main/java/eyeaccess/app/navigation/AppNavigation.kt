@@ -200,9 +200,13 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                 }
 
                 SelectionTestRoute -> NavEntry(key) {
+                    // With head control, the grid sized from the eye-gaze calibration is not offered:
+                    // that size comes from gaze accuracy, not from the head pointer.
+                    val headPointer = currentSettings.pointerMode == PointerMode.HEAD && currentSettings.headCentre != null
                     SelectionTestScreen(
                         screen = screen,
-                        pitchCm = activeProfile?.validation?.recommendedPitchCm,
+                        pitchCm = if (headPointer) null else activeProfile?.validation?.recommendedPitchCm,
+                        headControl = headPointer,
                         onBack = { backStack.pop() },
                     )
                 }

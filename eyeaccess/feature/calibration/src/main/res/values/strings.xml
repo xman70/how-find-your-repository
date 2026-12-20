@@ -119,8 +119,9 @@
     <string name="calibration_save">Save and use</string>
     <string name="calibration_repeat">Calibrate again</string>
     <string name="selection_title">Selection test</string>
-    <string name="selection_needs_calibration">The selection test needs eye control: calibrate first.</string>
+    <string name="selection_needs_calibration">The selection test needs a pointer: calibrate eye control, or set up head control.</string>
     <string name="selection_intro">For the pilot study (TP-UX-01). One cell at a time says Look here: select it with your eyes. There are 30 targets per grid; a target is skipped after 10 seconds. The results are shown at the end and are not saved.</string>
+    <string name="selection_intro_head">For the pilot study (TP-UX-01), with head control. One cell at a time says Look here: point at it with your head and select it. There are 30 targets per grid; a target is skipped after 10 seconds. The grid sized from a calibration is not offered, because its size comes from eye-gaze accuracy. The results are shown at the end and are not saved.</string>
     <string name="selection_grid_3x6">3 × 6 grid</string>
     <string name="selection_grid_2x4">2 × 4 grid</string>
     <string name="selection_grid_adaptive">Grid sized from your calibration</string>
@@ -188,6 +189,7 @@
     <string name="quick_help_moving">Experimental. To choose an answer, follow it with your eyes as it moves. You can also look at it until it is selected, or tap it.</string>
     <string name="quick_help_still">Reduced motion is on, so the answers stand still. Look at an answer until it is selected, or tap it.</string>
     <string name="quick_help_note">Help shows and speaks the word. It does not call anyone.</string>
+    <string name="quick_answer_none">Chosen answer: none yet</string>
     <string name="quick_yes">Yes</string>
     <string name="quick_no">No</string>
     <string name="quick_help">Help</string>

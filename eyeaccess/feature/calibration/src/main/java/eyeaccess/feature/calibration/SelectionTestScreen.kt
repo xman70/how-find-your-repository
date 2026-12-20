@@ -55,23 +55,34 @@ private sealed interface TestStage {
  * two-minute reading passage over unprompted targets to count false activations.
  *
  * Results are shown on screen for the experimenter to write down. Nothing is stored or sent.
- * Needs an active calibration: without one there is no gaze pointer to test.
+ * Needs a pointer: an eye-gaze calibration, or head control ([headControl]). The adaptive grid is
+ * sized from the calibration's recommended target size ([pitchCm]), so it is offered only with
+ * eye gaze; with head control the 3 × 6 and 2 × 4 grids and the reading passage remain.
  */
 @Composable
-fun SelectionTestScreen(screen: ScreenGeometry?, pitchCm: Double?, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun SelectionTestScreen(
+    screen: ScreenGeometry?,
+    pitchCm: Double?,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    headControl: Boolean = false,
+) {
     var stage by remember { mutableStateOf<TestStage>(TestStage.Menu) }
     when (val current = stage) {
         TestStage.Menu -> EyeAccessScreen(title = stringResource(R.string.selection_title), modifier = modifier, onBack = onBack) {
-            if (screen == null || pitchCm == null) {
+            if (screen == null || (pitchCm == null && !headControl)) {
                 Text(stringResource(R.string.selection_needs_calibration), style = MaterialTheme.typography.bodyLarge)
                 return@EyeAccessScreen
             }
-            Text(stringResource(R.string.selection_intro), style = MaterialTheme.typography.bodyLarge)
-            listOf(
-                TestGrid.PHONE_3X6 to R.string.selection_grid_3x6,
-                TestGrid.PHONE_2X4 to R.string.selection_grid_2x4,
-                TestGrid.ADAPTIVE to R.string.selection_grid_adaptive,
-            ).forEach { (grid, label) ->
+            Text(
+                stringResource(if (headControl) R.string.selection_intro_head else R.string.selection_intro),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            buildList {
+                add(TestGrid.PHONE_3X6 to R.string.selection_grid_3x6)
+                add(TestGrid.PHONE_2X4 to R.string.selection_grid_2x4)
+                if (!headControl && pitchCm != null) add(TestGrid.ADAPTIVE to R.string.selection_grid_adaptive)
+            }.forEach { (grid, label) ->
                 DwellButton(onClick = { stage = TestStage.Running(grid) }, gazeId = "selection.${grid.name}", modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(label))
                 }
@@ -80,7 +91,7 @@ fun SelectionTestScreen(screen: ScreenGeometry?, pitchCm: Double?, onBack: () ->
                 Text(stringResource(R.string.selection_reading))
             }
         }
-        is TestStage.Running -> PromptedRun(current.grid, screen!!, pitchCm!!) { outcome -> stage = TestStage.Result(current.grid, outcome) }
+        is TestStage.Running -> PromptedRun(current.grid, screen!!, pitchCm) { outcome -> stage = TestStage.Result(current.grid, outcome) }
         is TestStage.Result -> EyeAccessScreen(title = stringResource(R.string.selection_title), modifier = modifier, onBack = { stage = TestStage.Menu }) {
             val o = current.outcome
             val total = o.correct + o.wrong + o.timeouts
@@ -115,12 +126,12 @@ private fun promptOrder(cells: Int): List<Int> {
 private const val SEED = 20_261_209
 
 @Composable
-private fun PromptedRun(grid: TestGrid, screen: ScreenGeometry, pitchCm: Double, onDone: (SelectionOutcome) -> Unit) {
+private fun PromptedRun(grid: TestGrid, screen: ScreenGeometry, pitchCm: Double?, onDone: (SelectionOutcome) -> Unit) {
     var area by remember { mutableStateOf(IntSize.Zero) }
     val size = remember(grid, area) {
         when {
             grid != TestGrid.ADAPTIVE -> grid.columns to grid.rows
-            area == IntSize.Zero -> null
+            area == IntSize.Zero || pitchCm == null -> null
             else -> AdaptiveGrid.layout(area.width.toFloat(), area.height.toFloat(), screen.pixelsPerCm, pitchCm, maxColumns = 6, maxRows = 10)
                 ?.let { it.columns to it.rows }
         }

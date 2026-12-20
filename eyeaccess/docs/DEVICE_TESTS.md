@@ -1,7 +1,7 @@
 # EyeAccess: Device test procedures
 
-**Status:** D-1 to D-7 written in Phase 2 (9 December 2026); D-8 to D-10 added in Phase 5 (11 December 2026). **None has been run yet**, so no device results exist.
-**Related:** [Test plan](../TEST_PLAN.md) §3.2, §4.3 and §7 · [Project plan](../PROJECT_PLAN.md) Gates G2 and G5 · [Architecture](../ARCHITECTURE.md) §3.4, §11, §13.2 and §18 · [Decisions](../DECISIONS.md) ADR-032 and ADR-033
+**Status:** D-1 to D-7 written in Phase 2 (9 December 2026); D-8 to D-10 added in Phase 5 (11 December 2026); D-11 to D-13 added in Phase 6 (18 December 2026). **None has been run yet**, so no device results exist.
+**Related:** [Test plan](../TEST_PLAN.md) §3.2, §4.3 and §7 · [Project plan](../PROJECT_PLAN.md) Gates G2 and G5 · [Architecture](../ARCHITECTURE.md) §3.4, §11, §13.2 and §18 · [Decisions](../DECISIONS.md) ADR-032, ADR-033 and ADR-036 to ADR-042 · [Study protocol](STUDY_PROTOCOL.md), which needs D-1 to D-3 and D-11 to D-13 first
 
 > These procedures are for the development team's own checks of the camera pipeline on real devices. They are not a study with participants. EyeAccess has **not** been tested with people with disabilities and must not be described as ready for them.
 
@@ -13,7 +13,7 @@
 - **A stand or mount** that holds the device upright with the front camera at about eye level, and a tape measure.
 - **For D-6 (memory readings), D-7 and D-9:** a computer with the Android platform tools (`adb`) and USB debugging turned on in the device's developer options.
 - **For D-8:** a computer with the Android emulator and Wireshark's command-line tool `tshark`.
-- **The debug build**, from a CI run that passed (§3): version `0.3.0-phase3` or later for D-1 to D-7, and `0.5.0-phase5` or later for D-8 to D-10. The About screen shows the version and, from Phase 5, the version of Android System WebView, which shows the web pages; record both.
+- **The debug build**, from a CI run that passed (§3): version `0.3.0-phase3` or later for D-1 to D-7, `0.5.0-phase5` or later for D-8 to D-10, and `0.6.0-phase6` or later for D-11 to D-13. The About screen shows the version and, from Phase 5, the version of Android System WebView, which shows the web pages; record both.
 
 ## 2. Privacy rules for testers
 
@@ -248,6 +248,98 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 
 **Pass:** on Android 13 or later, the EyeAccess entry does not show the page (step 1). Step 2 is recorded, not judged: there the entry is expected to show the last screen. In step 3 the entry shows no keys or text on every version (`FLAG_SECURE`, ADR-027). Do not photograph the screen; describe what it shows.
 
+### D-11 Accessibility Scanner, TalkBack and large text (TP-A11Y-01, manual part)
+
+**What it shows.** CI checks most screens with the Accessibility Test Framework on the API 36 emulators (TEST_PLAN TP-A11Y-01, automated part), but it cannot reach screens that need a camera, a typed text field or an open web page, and it cannot judge spoken feedback or large text. Accessibility Scanner uses the same framework on a device and suggests fixes for content labels, clickable items, contrast and more (Android "Test your app's accessibility" guide). Android's targets: text contrast of at least 4.5:1 for text smaller than 18sp (14sp bold), otherwise at least 3:1; touch targets of at least 48dp × 48dp ("Make apps more accessible" guide). Android 14 and later scale fonts up to 200%, non-linearly (Android 14 features).
+
+**Set-up.** Install Accessibility Scanner from Google Play and follow its own instructions to turn it on (its help is on Google's support site). Use version `0.6.0-phase6` or later. Run the steps in English, then repeat steps 1 and 3 in Greek (*Settings*, *Language*, *Ελληνικά* on Android 13 or later; the phone's language on Android 9 to 12).
+
+1. **Scanner on the screens CI cannot reach.** With the camera allowed and a face in view, run a Scanner check on each of:
+   - *Camera setup* with the camera picture shown (do not photograph it; the Scanner's own report may include a screenshot, so delete each Scanner result after copying its findings);
+   - *Calibrate eye control*: a calibration point, then the report;
+   - *Check eye-control accuracy*: the report;
+   - *Selection test (pilot)*: the 3 × 6 grid while running, then its results;
+   - *Head control* while setting the centre;
+   - *Facial gesture switch* with the live strength shown;
+   - *Quick answers* (turn it on under *Control methods*);
+   - the keyboard: *Try the keyboard*, a text field, then the password field (letters, then *More*);
+   - *Typing test (pilot)*: a practice phrase, then the results;
+   - the browser with `example.com` open: the toolbar, *Links*, *Area*, *Menu*, *Tabs*, *Bookmarks*;
+   - the scanning **Select** bar and the paused bar (*Control methods*, *Scanning*).
+   For each finding, record the screen, the control, the type (content label, touch target, contrast, other) and the suggestion. Findings on the web page's own content belong to the site; record them separately.
+2. **TalkBack.** Turn on TalkBack (*Settings*, *Accessibility*, *TalkBack*). Turn eye control off first (*Settings*, *Use eye control*) so that only TalkBack acts. Then:
+   - swipe through every screen of step 1 (except those that need the camera) and *Home*, *Settings*, *Control methods*, *Privacy* and *About*: every control is reached by swiping, in a sensible order, and its spoken label says what it does, briefly;
+   - complete these workflows: onboarding to *Home* (after *Delete all data*); change the dwell time; open *Privacy*, then *Delete all data*, then cancel; type `hello` on *Try the keyboard* and select *Done*; in the browser, type `example.com`, open *Links*, follow the link, go *Back*;
+   - check that notices are read aloud: the confirmation of *Delete all data*, and the rest reminder (set *Rest reminders* to 10 minutes and keep eye control on for 10 minutes, with TalkBack on, in a separate run).
+3. **Largest text.** On Android 14 or later: *Settings*, *Accessibility*, *Display size and text*, *Font size*, to the largest. Open every screen of steps 1 and 2. Text is not cut off or overlapped, every control can still be reached (by scrolling if needed), and the keyboard's keys still show their letters.
+4. **Contrast in use.** With eye control on, look at the gaze pointer, the dwell progress ring and the scanning highlight on light and dark parts of the screens (including a web page). Note any place where they are hard to see.
+
+**Pass:** no Scanner finding of type content label, touch target or contrast on an EyeAccess control remains without either a fix or a recorded reason; every TalkBack workflow is completed and every control is reached and named; no text is cut off at the largest font size. Record every finding even when it passes.
+
+### D-12 Switch Access and Voice Access (TP-A11Y-02)
+
+**What it shows.** Every EyeAccess control is a standard control, so Android's own switch and voice tools should be able to use the whole app, including the first-run route, without EyeAccess's gaze control. The Android guide describes testing with Switch Access using two switches: the volume-down key as *Next* and the volume-up key as *Select*, with auto-scan and TalkBack off, and asks whether only actionable items are highlighted, whether each is highlighted once, whether every touch gesture is available as a selectable control, whether text can be entered, and, with group selection, whether the groups are sensible (Android "Test your app's accessibility" guide). Voice Access is available from Android 5.0; its set-up is in Google's help.
+
+**Set-up.** Turn eye control off (*Settings*, *Use eye control*). Turn on Switch Access (*Settings*, *Accessibility*, *Switch Access*), assign volume down to *Next* and volume up to *Select*, and turn auto-scan off. Keep TalkBack off.
+
+**Flows.** Run each flow with Switch Access, then with Voice Access:
+
+| Flow | Steps | End |
+|---|---|---|
+| F1 First run | *Delete all data* (by touch), restart EyeAccess, go through onboarding | *Home* |
+| F2 Settings | Open *Settings*; change the dwell time; turn on *Reduced motion*; back | *Home* |
+| F3 Camera permission | Open *Camera setup*; allow the camera in Android's dialog; back | *Home* |
+| F4 Calibration route | Open *Calibrate eye control*; start; leave with *Back* | *Home* |
+| F5 Typing | *Try the keyboard*: type `hi` in English, then switch to Greek and type `γεια`; delete one letter; *Done* | Text shown on the practice screen |
+| F6 Browser | *Web browser (experimental)*: type `example.com`; *Links*; follow the link; *Back*; *Menu*, *Clear browsing data*, *Clear* | The cleared browser |
+| F7 Control methods | *Settings*, *Control methods*: set *Rest reminders* to 10 minutes and back to *Off*; open *Head control* and close it with *Done* | *Control methods* |
+| F8 Privacy | *Privacy*; *Delete all data*; cancel | *Privacy* |
+
+1. **Switch Access, item by item.** Run F1 to F8. At each screen, count the highlights: only actionable items, each once. Note any action that needs a touch gesture not offered as a control.
+2. **Switch Access, group selection** (if the device offers it in Switch Access's settings): repeat F2 and F5. Note whether the groups are sensible, and whether the keyboard's keys can be reached in a reasonable number of steps.
+3. **Coexistence.** Turn eye control on (with a calibration or head control) and repeat F2 with Switch Access. Both work, and one selection never selects twice.
+4. **Voice Access.** Turn on Voice Access as Google's help describes. Run F1, F2, F5 and F6 by voice, using the names or numbers that Voice Access shows. Repeat F2 with EyeAccess in Greek; record whether Voice Access understood the Greek labels, and which language Voice Access was set to.
+
+**Pass:** F1 to F8 are completed with Switch Access with no touch; only actionable items are highlighted, each once; every control can be selected by voice by its name or number in English. The Greek results of step 4 are recorded, not judged: Voice Access's support for Greek was not confirmed when this procedure was written.
+
+### D-13 Phase 6 control methods (ADR-036 to ADR-042)
+
+**What it shows.** The Phase 6 modes work on a real device with a real face, as the emulator tests cannot show: CI's emulators have no front camera, so ScanningOnDeviceTest and ControlMethodsTest drive the screens without camera frames. This is a team check, not a study with participants.
+
+**Set-up.** Version `0.6.0-phase6` or later; the mount at 35 cm (§4); a calibration made for this orientation. For step 1 you also need a Bluetooth or USB keyboard, or a switch interface that sends the Space or Enter key.
+
+1. **Scanning** (ADR-036). *Settings*, *Control methods*, *Scanning*.
+   1. Rows are highlighted in reading order, then the items of the chosen row; each stays for the scanning step (1.5 s by default). Change the step to 3.0 s and back.
+   2. Select with each input: look at the **Select** bar; press Space; press Enter.
+   3. While scanning, look at an ordinary control: it is not selected by dwell. Only the **Select** bar and the pause control respond.
+   4. Pause control: the bar reads *Paused* and nothing is highlighted or selected until you resume.
+   5. Open *Settings*, *Control methods* and turn scanning off with scanning itself.
+2. **Head control** (ADR-037). *Control methods*, *Set up head control*.
+   1. The screen says head control is not eye tracking. *Set the centre*; move your head during the capture once: it asks you to keep still.
+   2. With a 15-degree range, reach each corner of the screen and select a control there by dwell.
+   3. Change the range to 10 and 30 degrees; note how the pointer feels.
+   4. After the centre is set, head control is on and *Keep head control?* asks you to select *Keep head control* within 20 seconds (in scanning mode, within 12 scanning steps if that is longer). Do nothing: EyeAccess goes back to eye gaze. Set the centre again and select *Keep head control*.
+   5. *Home* shows *Head control is on*, and the pause control reads *Pause head control*.
+3. **Facial gesture switch** (ADR-040). Scanning on; *Control methods*, the gesture switch.
+   1. For each gesture (open the mouth, raise the eyebrows, smile, close both eyes for 0.8 s): *Try it* shows the strength and counts each deliberate gesture.
+   2. Choose *Close both eyes*. Blink naturally for 60 seconds while watching the screen: record the count, which should stay at 0.
+   3. Leave the screen; in scanning mode, the chosen gesture selects the highlighted row or item.
+4. **Quick answers** (ADR-040). *Control methods*, *Show Quick answers on the home screen*; open *Quick answers*.
+   1. Follow *Yes* with your eyes as it moves: it is selected and shown in large letters. Repeat for *No* and *Help*: *Help* shows the word (and speaks it if speech is on, step 6) and calls no one.
+   2. Select *Recalibrate*: the calibration opens.
+   3. Turn on *Reduced motion*: the answers stand still and work by dwell and touch.
+5. **Rest reminders** (ADR-039). Set 10 minutes. Use eye control for 10 minutes: the banner appears at the top, blocks nothing and disappears after 20 seconds. Then pause for a minute and resume: the count starts again.
+6. **Speech** (ADR-041). *Settings*, *Speak text aloud*.
+   1. With an offline voice installed for English and for Greek (in the phone's text-to-speech settings), *Speak* in the keyboard, in the browser's *Links* list and in *Quick answers* speaks in the language of the text.
+   2. Put the phone in airplane mode and repeat: speech still works.
+   3. Remove or disable the offline voice of one language: EyeAccess says that no offline voice is available and speaks nothing.
+   4. The password field shows no *Speak* button.
+7. **Language** (ADR-042). On Android 13 or later: *Settings*, *Language*, *Ελληνικά*: EyeAccess shows itself again in Greek; the phone's *App languages* page for EyeAccess shows Greek. Then *Delete all data*: EyeAccess returns to the phone's language. On Android 9 to 12: the *Language* section says that EyeAccess follows the phone's language.
+8. **Drift correction** (ADR-038). Turn on *Correct drift from my selections*. Use eye gaze for 5 minutes: selection still works. Switch to head control: the setting has no effect (it is for eye gaze only).
+9. **Storage after Phase 6.** Run D-7 again with these settings on: no new file holds camera images, typed text or browsing activity.
+
+**Pass:** every step behaves as written. For step 3.2, record the count; any natural blink counted is a finding for ADR-040. Record every step that does not behave as written, with what happened.
+
 ---
 
 ## 6. Results template
@@ -319,6 +411,34 @@ D-10 RECENTS SCREENSHOT
   Android 13+: page shown in the recents entry (yes / no); what it showed instead:
   Android 9-12 (if tested): what the entry showed:
   Password keyboard: keys or text shown in the entry (yes / no):
+
+D-11 SCANNER, TALKBACK, LARGE TEXT  (language: English / Greek)
+  Scanner findings (screen; control; type; suggestion; fixed or reason):
+  TalkBack: controls not reached or not named (screen; control):
+  TalkBack workflows completed (onboarding / dwell time / delete-cancel / keyboard / browser):
+  Notices read aloud (delete confirmation / rest reminder) (yes / no):
+  Largest font: text cut off or overlapped (screen; where):
+  Pointer, dwell ring or scanning highlight hard to see (where):
+
+D-12 SWITCH ACCESS AND VOICE ACCESS
+  Switch Access, flows completed without touch (F1 to F8, each yes / no + note):
+  Non-actionable items highlighted, or items highlighted twice (screen; item):
+  Gestures not offered as controls (screen; what):
+  Group selection: groups sensible (yes / no + note); steps to reach a keyboard key:
+  Eye control on at the same time: double selections (yes / no):
+  Voice Access, flows completed (F1 / F2 / F5 / F6) and controls it could not select:
+  Voice Access language; Greek labels understood (yes / no / partly):
+
+D-13 PHASE 6 CONTROL METHODS  (step: as written yes / no + note)
+  1 Scanning:  1.1:  1.2 bar / Space / Enter:  1.3:  1.4:  1.5:
+  2 Head control:  2.1:  2.2 corners reached:  2.3 note:  2.4:  2.5:
+  3 Gesture switch:  3.1 each gesture:  3.2 natural blinks counted in 60 s:  3.3:
+  4 Quick answers:  4.1 Yes / No / Help by following:  4.2:  4.3:
+  5 Rest reminder:
+  6 Speech:  6.1 English / Greek:  6.2 airplane mode:  6.3 message:  6.4:
+  7 Language:
+  8 Drift correction:
+  9 Storage check result:
 
 ANYTHING UNEXPECTED
 ```

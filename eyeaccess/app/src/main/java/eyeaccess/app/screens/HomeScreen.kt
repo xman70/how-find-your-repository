@@ -75,6 +75,9 @@ fun HomeScreen(
             DwellButton(onClick = { onOpenCalibration(CalibrationMode.CHECK) }, gazeId = "home.checkAccuracy", modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.home_check_accuracy))
             }
+        }
+        // The selection test needs a pointer: an eye-gaze calibration, or head control.
+        if (hasCalibration || headControl) {
             DwellButton(onClick = onOpenSelectionTest, gazeId = "home.selectionTest", modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.home_selection_test))
             }

@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -148,10 +149,17 @@ fun QuickAnswersScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onBackground,
             )
+            // The chosen answer, in large type for the person's communication partner, and a live
+            // region for a screen reader. Before any answer it says so in words, so that a screen
+            // reader never focuses an element with nothing to read (TP-A11Y-01).
             val answer = shown
+            val noAnswer = stringResource(R.string.quick_answer_none)
             Text(
                 text = if (answer == null) "" else words.getValue(answer),
-                modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Assertive },
+                modifier = Modifier.fillMaxWidth().semantics {
+                    liveRegion = LiveRegionMode.Assertive
+                    if (answer == null) contentDescription = noAnswer
+                },
                 style = MaterialTheme.typography.displayMedium,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onBackground,
