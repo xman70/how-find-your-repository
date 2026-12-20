@@ -486,7 +486,7 @@ PROJECT_PLAN §6 holds the full register, with owners and triggers.
 - MediaPipe (`google-ai-edge/mediapipe`): `FaceLandmarker.java`, the tasks-vision manifest and `version.bzl`. Licence Apache 2.0.
 - MediaPipe samples (`google-ai-edge/mediapipe-samples`): the Face Landmarker Android `libs.versions.toml`.
 - Project Gameface (`google/project-gameface`): Android `build.gradle`, `AndroidManifest.xml` and README. Licence Apache 2.0.
-- AndroidX (`androidx/androidx`, androidx-main): `ComposeTestRuleExt.kt` and `AndroidComposeTestRuleExt.kt` in `compose/ui/ui-test-junit4-accessibility`, which state that the accessibility checks need API 34 or later and do not work on Robolectric, and the module's build file, which declares Accessibility Test Framework 4.1.1. Licence Apache 2.0. (Phase 6.)
+- AndroidX (`androidx/androidx`, androidx-main): `ComposeTestRuleExt.android.kt` and `AndroidComposeTestRuleExt.android.kt` in `compose/ui/ui-test-junit4-accessibility`, which state that the accessibility checks need API 34 or later and do not work on Robolectric, and the module's build file, which declares Accessibility Test Framework 4.1.1. Licence Apache 2.0. (Phase 6.)
 - W3C Web Content Accessibility Guidelines (`w3c/wcag`, main branch): the source text of success criteria 1.4.3, Contrast (Minimum), and 1.4.11, Non-text Contrast (`guidelines/sc/20/contrast-minimum.html` and `guidelines/sc/21/non-text-contrast.html`), read in December 2026. The published W3C Recommendation was not consulted. (Phase 6.)
 - Dataset and lexicon licence statements in §4.3. Secondary, from search summaries of the GazeCapture README, the MPIIFaceGaze dataset page, the ETH-XGaze repository, Fedora/Arch/Gentoo `hunspell-el` metadata and the FrequencyWords repository.
 

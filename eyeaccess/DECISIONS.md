@@ -923,7 +923,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 - **Status.** Accepted in Phase 6.
 - **Context.**
   - The brief requires every control to stay touch-operable and labelled. TP-A11Y-01 asks for the checks that Accessibility Scanner runs, on every screen.
-  - Accessibility Scanner runs the Accessibility Test Framework (ATF) on a device by hand. Compose tests can run the same checks through `androidx.compose.ui:ui-test-junit4-accessibility` (Android Developers, 2026s). The library's own source (`ComposeTestRuleExt.kt`) says the checks need API 34 or later and do not work on Robolectric.
+  - Accessibility Scanner runs the Accessibility Test Framework (ATF) on a device by hand. Compose tests can run the same checks through `androidx.compose.ui:ui-test-junit4-accessibility` (Android Developers, 2026s). The library's own source (`ComposeTestRuleExt.android.kt`) says the checks need API 34 or later and do not work on Robolectric.
   - CI has emulators only and no camera, so screens that need a calibration or a moving camera image cannot be reached there.
 - **Decision.**
   - `AccessibilityChecksTest` (`:app`) opens, from a fresh install, every screen that a person can reach by touch without a calibration, and runs the ATF checks from the root view, on the API 36 emulators.
