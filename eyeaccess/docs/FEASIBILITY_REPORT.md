@@ -486,6 +486,8 @@ PROJECT_PLAN §6 holds the full register, with owners and triggers.
 - MediaPipe (`google-ai-edge/mediapipe`): `FaceLandmarker.java`, the tasks-vision manifest and `version.bzl`. Licence Apache 2.0.
 - MediaPipe samples (`google-ai-edge/mediapipe-samples`): the Face Landmarker Android `libs.versions.toml`.
 - Project Gameface (`google/project-gameface`): Android `build.gradle`, `AndroidManifest.xml` and README. Licence Apache 2.0.
+- AndroidX (`androidx/androidx`, androidx-main): `ComposeTestRuleExt.kt` and `AndroidComposeTestRuleExt.kt` in `compose/ui/ui-test-junit4-accessibility`, which state that the accessibility checks need API 34 or later and do not work on Robolectric, and the module's build file, which declares Accessibility Test Framework 4.1.1. Licence Apache 2.0. (Phase 6.)
+- W3C Web Content Accessibility Guidelines (`w3c/wcag`, main branch): the source text of success criteria 1.4.3, Contrast (Minimum), and 1.4.11, Non-text Contrast (`guidelines/sc/20/contrast-minimum.html` and `guidelines/sc/21/non-text-contrast.html`), read in December 2026. The published W3C Recommendation was not consulted. (Phase 6.)
 - Dataset and lexicon licence statements in §4.3. Secondary, from search summaries of the GazeCapture README, the MPIIFaceGaze dataset page, the ETH-XGaze repository, Fedora/Arch/Gentoo `hunspell-el` metadata and the FrequencyWords repository.
 
 ---
@@ -520,7 +522,23 @@ Android Developers (2026m) *Mitigate security risks in your app* (index of commo
 
 Android Developers (2026n) *BOM to library version mapping* (Jetpack Compose). Available at: https://developer.android.com/develop/ui/compose/bom/bom-mapping (Accessed: 8 December 2026).
 
+Android Developers (2026o) *Per-app language preferences*. Available at: https://developer.android.com/guide/topics/resources/app-languages (Accessed: 18 December 2026). *(Added in Phase 6.)*
+
+Android Developers (2026p) *TextToSpeech* (API reference). Available at: https://developer.android.com/reference/android/speech/tts/TextToSpeech (Accessed: 18 December 2026). *(Added in Phase 6.)*
+
+Android Developers (2026q) *Voice* (API reference). Available at: https://developer.android.com/reference/android/speech/tts/Voice (Accessed: 18 December 2026). *(Added in Phase 6.)*
+
+Android Developers (2026r) *Test your app's accessibility*. Available at: https://developer.android.com/guide/topics/ui/accessibility/testing (Accessed: 18 December 2026). *(Added in Phase 6.)*
+
+Android Developers (2026s) *Testing* (Jetpack Compose accessibility). Available at: https://developer.android.com/develop/ui/compose/accessibility/testing (Accessed: 18 December 2026). *(Added in Phase 6.)*
+
+Android Developers (2026t) *Make apps more accessible*. Available at: https://developer.android.com/guide/topics/ui/accessibility/apps (Accessed: 18 December 2026). *(Added in Phase 6.)*
+
+Android Developers (2026u) *Features and APIs overview* (Android 14). Available at: https://developer.android.com/about/versions/14/features (Accessed: 18 December 2026). *(Added in Phase 6.)*
+
 Arif, A.S. and Stuerzlinger, W. (2009) 'Analysis of text entry performance metrics', in *2009 IEEE Toronto International Conference: Science and Technology for Humanity (TIC-STH)*. IEEE. doi: 10.1109/TIC-STH.2009.5444533. *(Added in Phase 4.)*
+
+Betke, M., Gips, J. and Fleming, P. (2002) 'The Camera Mouse: visual tracking of body features to provide computer access for people with severe disabilities', *IEEE Transactions on Neural Systems and Rehabilitation Engineering*. doi: 10.1109/TNSRE.2002.1021581. *(Added in Phase 6. The SciSpace record names an IEEE EMBS conference as the venue; its publisher field and the DOI are those of the journal named here.)*
 
 Blignaut, P. and Wium, D. (2014) 'Eye-tracking data quality as affected by ethnicity and experimental design', *Behavior Research Methods*. doi: 10.3758/s13428-013-0343-0.
 
@@ -536,9 +554,15 @@ Cicek, M., Dave, A., Feng, W., Huang, M.X., Haines, J.K. and Nichols, J. (2020) 
 
 Drăgoi, M.-V., Nisipeanu, I., Marin, I., Cristoiu, C.A. and Alexe, C.-G. (2026) 'Bio-inspired gaze and neural command fusion for assistive smartphone interaction', *Biomimetics*, 11(7), 514. doi: 10.3390/biomimetics11070514.
 
+Drewes, H., Khamis, M. and Alt, F. (2018) 'Smooth pursuit target speeds and trajectories', in *Mobile and Ubiquitous Multimedia (MUM 2018)*. New York: ACM. doi: 10.1145/3282894.3282913. *(Added in Phase 6.)*
+
 Dybdal, M.L., San Agustin, J. and Hansen, J.P. (2012) 'Gaze input for mobile devices by dwell and gestures', in *Proceedings of the Symposium on Eye Tracking Research and Applications (ETRA '12)*. New York: ACM. doi: 10.1145/2168556.2168601.
 
+Fager, S., Sorenson, T., Jakobs, E., Koester, H.H., Jakobs, T. and Beukelman, D.R. (2022) 'Multi-modal access method (eye-tracking + switch-scanning) for individuals with severe motor impairment: a preliminary investigation', *Assistive Technology*. doi: 10.1080/10400435.2022.2053895. *(Added in Phase 6.)*
+
 Fan, M., Li, Z. and Li, F.M. (2020) 'Eyelid gestures on mobile devices for people with motor impairments', in *Proceedings of the 22nd International ACM SIGACCESS Conference on Computers and Accessibility (ASSETS '20)*. New York: ACM. doi: 10.1145/3373625.3416987.
+
+Gips, J., Betke, M. and DiMattia, P. (2001) 'Early experiences using visual tracking for computer access by people with profound physical disabilities', in *International Conference on Human-Computer Interaction*. Available at: https://scispace.com/papers/early-experiences-using-visual-tracking-for-computer-access-2r5kcnu7kf (Accessed: 20 December 2026). *(Added in Phase 6. The record gives no DOI, publisher or pages.)*
 
 Google Accessibility Help (n.d.) *Use Camera Switches*. Available at: https://support.google.com/accessibility/android/answer/11150722 (Accessed: 8 December 2026; content obtained through a search-engine summary).
 
@@ -571,6 +595,8 @@ Istance, H., Vickers, S. and Hyrskykari, A. (2012) 'The validity of using non-re
 Jacob, R.J.K. (1990) 'What you look at is what you get: eye movement-based interaction techniques', in *Proceedings of the SIGCHI Conference on Human Factors in Computing Systems (CHI '90)*. New York: ACM. doi: 10.1145/97243.97246.
 
 JetBrains (2026) *Kotlin releases*. Available at: https://kotlinlang.org/docs/releases.html (Accessed: 8 December 2026).
+
+Johnson, S.E. and Rosenfield, M. (2022) '20-20-20 rule: are these numbers justified?', *Optometry and Vision Science*. doi: 10.1097/OPX.0000000000001971. *(Added in Phase 6. Published online on 6 December 2022, according to the record.)*
 
 Kartynnik, Y. and Ablavatski, A. (2021) *MediaPipe BlazeFace model card (short range)*. Google. Available at: https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20(Short%20Range).pdf (Accessed: 9 December 2026).
 
@@ -610,6 +636,12 @@ Penkar, A.M., Lutteroth, C. and Weber, G. (2012) 'Designing for the eye: design 
 
 Salvucci, D.D. and Goldberg, J.H. (2000) 'Identifying fixations and saccades in eye-tracking protocols', in *Proceedings of the Symposium on Eye Tracking Research and Applications (ETRA '00)*. New York: ACM. doi: 10.1145/355017.355028.
 
+Sheppard, A.L. and Wolffsohn, J.S. (2018) 'Digital eye strain: prevalence, measurement and amelioration', *BMJ Open Ophthalmology*, 3(1), e000146. doi: 10.1136/bmjophth-2018-000146. *(Added in Phase 6.)*
+
+Simpson, R.C., Koester, H.H. and LoPresti, E. (2006) 'Evaluation of an adaptive row/column scanning system', *Technology and Disability*. doi: 10.3233/TAD-2006-18305. *(Added in Phase 6.)*
+
+Simpson, R.C., Koester, H.H. and LoPresti, E. (2007) 'Selecting an appropriate scan rate: the ".65 rule"', *Assistive Technology*. doi: 10.1080/10400435.2007.10131865. *(Added in Phase 6.)*
+
 Soukoreff, R.W. and MacKenzie, I.S. (2001) 'Measuring errors in text entry tasks: an application of the Levenshtein string distance statistic', in *CHI '01: Human Factors in Computing Systems*. New York: ACM. doi: 10.1145/634067.634256. *(Added in Phase 4.)*
 
 Soukoreff, R.W. and MacKenzie, I.S. (2003) 'Metrics for text entry research: an evaluation of MSD and KSPC, and a new unified error metric', in *Proceedings of the SIGCHI Conference on Human Factors in Computing Systems (CHI '03)*. New York: ACM. doi: 10.1145/642611.642632.
@@ -618,9 +650,11 @@ Tuisku, O., Majaranta, P., Isokoski, P. and Räihä, K.-J. (2008) 'Now Dasher! D
 
 Valliappan, N., Dai, N., Steinberg, E., He, J., Rogers, K., Ramachandran, V., Xu, P., Shojaeizadeh, M., Guo, L., Kohlhoff, K. and Navalpakkam, V. (2020) 'Accelerating eye movement research via accurate and affordable smartphone eye tracking', *Nature Communications*, 11. doi: 10.1038/s41467-020-18360-5.
 
-Wobbrock, J.O. and Myers, B.A. (2006) 'Analyzing the input stream for character-level errors in unconstrained text entry evaluations', *ACM Transactions on Computer-Human Interaction*. doi: 10.1145/1188816.1188819. *(Added in Phase 4.)*
+Vidal, M., Bulling, A. and Gellersen, H. (2013) 'Pursuits: spontaneous interaction with displays based on smooth pursuit eye movement and moving targets', in *Ubiquitous Computing (UbiComp 2013)*. New York: ACM. doi: 10.1145/2493432.2493477. *(Added in Phase 6.)*
 
 Ward, D.J. and MacKay, D.J.C. (2002) 'Fast hands-free writing by gaze direction', *Nature*, 418, p. 838. doi: 10.1038/418838a.
+
+Wobbrock, J.O. and Myers, B.A. (2006) 'Analyzing the input stream for character-level errors in unconstrained text entry evaluations', *ACM Transactions on Computer-Human Interaction*. doi: 10.1145/1188816.1188819. *(Added in Phase 4.)*
 
 Yan, G. and Grishchenko, I. (2022) *Model card: MediaPipe Face Mesh V2*. Google. Available at: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf (Accessed: 8 December 2026).
 
@@ -640,6 +674,9 @@ Zhang, X., Kulkarni, H. and Morris, M.R. (2017) 'Smartphone-based gaze gesture c
 | Scholarly literature (36 entries above: 34 peer-reviewed papers and 2 arXiv preprints, Kartynnik et al., 2019, and Ablavatski et al., 2020) | Bibliographic data, quoted figures | SciSpace records (title, authors, venue, DOI, abstract); targeted extraction for the Valliappan et al. and Zhang et al. figures | **Verified (record level)**. Page ranges and volume numbers were not verified and are omitted. |
 | Text-entry measures (Phase 4 additions: Soukoreff and MacKenzie, 2001; Wobbrock and Myers, 2006; Arif and Stuerzlinger, 2009; Zhang and Wobbrock, 2019; MacKenzie and Soukoreff, 2003) | Definitions of WPM, KSPC, the MSD error rate, INF and C, the total error rate; the limits of the input-stream paradigm; the published phrase set's form (500 phrases, no punctuation, 16 to 43 characters, mean 28), which EyeAccess's own phrases follow | SciSpace records, and SciSpace text extraction from the papers. The full texts of the 2001 and 2003 papers were not read: the authors' site is blocked here. The 2003 identities INF = MSD(P, T) and C = max(\|P\|, \|T\|) − MSD(P, T) were checked through Arif and Stuerzlinger's (2009) restatement, and the WPM formula through Wobbrock and Myers (2006) and Arif and Stuerzlinger (2009) | **Verified (record level; formulas through secondary restatement)** |
 | Questionnaires for TP-UX-02 (Phase 4 additions: Brooke, 1996; Hart, 2006; Hart and Staveland, 1988) | SUS as a usability scale; NASA-TLX's six subscales (mental, physical and temporal demand, own performance, effort, frustration), rated on a line quantified from 1 to 100 and weighted from pairwise comparisons; the Raw TLX, which drops the weighting: the ratings are "simply averaged or added" (Hart, 2006) | SciSpace records (authors, year, title, publisher, DOI) and SciSpace text extraction for both NASA-TLX papers. The weighted score's formula was not in the text available, so the pilot reports the Raw TLX. The SUS chapter's text was not available, so its scoring rule is not restated in these documents; the pilot protocol asks the study lead to take it from the chapter. The book's title and editors come from SciSpace's record of the 1996 book; that the chapter's DOI belongs to that book was not checked with the publisher (doi.org is blocked here) | **Verified (record level)** |
+| Phase 6 additions: Betke, Gips and Fleming, 2002; Gips, Betke and DiMattia, 2001; Fager et al., 2022; Simpson, Koester and LoPresti, 2006 and 2007; Vidal, Bulling and Gellersen, 2013; Drewes, Khamis and Alt, 2018; Sheppard and Wolffsohn, 2018; Johnson and Rosenfield, 2022 | Camera Mouse results (9 of 12 users with cerebral palsy or traumatic brain injury); eye tracking with switch scanning slower but with fewer errors; the .65 rule; pursuit windows (about 500 ms), the 0.8 correlation threshold and target speeds of 5 to 15 degrees per second; the prevalence of digital eye strain; no measured benefit of 20-second breaks | SciSpace records (authors, year, title, venue, DOI, abstract), read in December 2026. The pursuit window, threshold and speeds come from SciSpace's text extraction from the two pursuit papers, not from reading their full texts | **Verified (record level)**; the pursuit figures **secondary (extracted)**. Volumes and pages omitted, except for Sheppard and Wolffsohn, whose open-access address gives them |
+| Android Developers pages (2026o–u) | Per-app languages; `TextToSpeech` and `Voice`; accessibility testing, Compose accessibility checks, Android's contrast and touch-target guidance; font scaling to 200% on Android 14 | Pages downloaded and read, 18 December 2026 | **Verified (primary)** |
+| AndroidX `ui-test-junit4-accessibility` source; W3C `w3c/wcag` source | API 34 requirement and ATF version; WCAG 1.4.3 and 1.4.11 wording on inactive components | Source files downloaded and read, December 2026 | **Verified (primary, source files)**; the W3C Recommendation itself not read |
 | Namnakani et al. (2023) author list | First author | Glasgow and Lancaster repository records via search (SciSpace listed a truncated author list) | **Corrected and verified** |
 | Google Play Help, Google Accessibility Help | Policy statements | Search-engine summaries; direct fetch blocked by the research environment | **Secondary**. Re-check before Phase 7 and Phase 8. |
 | MacRumors (2024) | iOS 18 Eye Tracking description | Search results | **Secondary** |

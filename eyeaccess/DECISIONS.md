@@ -1,6 +1,6 @@
 # EyeAccess: Architecture Decision Records
 
-**Status:** Phase 0 baseline, 8 December 2026. Updated at the end of Phase 1, 9 December 2026: ADR-004, -005, -017 and -019. Updated in Phase 2, 9 December 2026: ADR-006, -014 and -015, and the new ADR-020. Updated in Phase 3, 9 December 2026: the new ADR-021 to ADR-025. Updated in Phase 4, 9 and 10 December 2026: ADR-016 (licence review outcome) and ADR-022 (eye-control switch), and the new ADR-026 to ADR-028. Updated in Phase 5, 10, 11 and 16 December 2026: ADR-009 (Safe Browsing becomes opt-in) and the new ADR-029 to ADR-035; on 16 December, ADR-032 gained the Media Integrity setting and a corrected source for the Safe Browsing test address. Updated in Phase 6, 18 December 2026: the new ADR-036 to ADR-042, recorded before the code that depends on them.
+**Status:** Phase 0 baseline, 8 December 2026. Updated at the end of Phase 1, 9 December 2026: ADR-004, -005, -017 and -019. Updated in Phase 2, 9 December 2026: ADR-006, -014 and -015, and the new ADR-020. Updated in Phase 3, 9 December 2026: the new ADR-021 to ADR-025. Updated in Phase 4, 9 and 10 December 2026: ADR-016 (licence review outcome) and ADR-022 (eye-control switch), and the new ADR-026 to ADR-028. Updated in Phase 5, 10, 11 and 16 December 2026: ADR-009 (Safe Browsing becomes opt-in) and the new ADR-029 to ADR-035; on 16 December, ADR-032 gained the Media Integrity setting and a corrected source for the Safe Browsing test address. Updated in Phase 6, 18 December 2026: the new ADR-036 to ADR-042, recorded before the code that depends on them; on 20 December, ADR-036, -037 and -039 to -042 were corrected or completed to match the code as built, and ADR-043 was added.
 
 Each record states:
 
@@ -54,6 +54,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 | 040 | Facial-gesture switch and pursuit panel: experimental and off by default | Accepted (Phase 6; experimental) |
 | 041 | Speech: Android `TextToSpeech` with on-device voices only, off by default | Accepted (Phase 6) |
 | 042 | Language choice inside the app on Android 13 and later; the phone's language on Android 9 to 12 | Accepted (Phase 6) |
+| 043 | Automated accessibility checks on the emulators: errors fail, warnings are recorded; low contrast of disabled controls accepted | Accepted (Phase 6) |
 
 ---
 
@@ -752,7 +753,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 - **Status.** Accepted in Phase 6. It awaits the intended-user study (Gate G6).
 - **Context.**
   - Some people will not reach the accuracy that dwell needs (Gate G3).
-  - Android's Camera Switches cannot run while EyeAccess uses the front camera (ARCH §9).
+  - Android's Camera Switches cannot run while EyeAccess uses the front camera (FR §4.4; ARCH §12).
   - Switch scanning is the usual access method for people with one reliable movement.
   - A multimodal method that combined eye tracking with switch scanning was slower than eye tracking alone but produced fewer errors, and the better method differed between people (Fager et al., 2022).
   - The ".65 rule" sets the scan period from the person's reaction time: the reaction time divided by 0.65 (Simpson, Koester and LoPresti, 2007).
@@ -764,24 +765,26 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
     - After two passes through a row without a selection, scanning returns to the rows.
     - After every selection it restarts at the top. The first highlight after a restart stays 1.5 steps.
   - The step time is a setting: 1,500 ms by default, from 500 to 5,000 ms in 250 ms steps. By the .65 rule, 1,500 ms suits a reaction time of about 1 s. The person, or the clinician who sets the device up, adjusts it.
-  - Scanning advances on camera frames: it runs only while the camera does, and it needs no screen-refresh loop.
+  - Scanning advances on camera frames: it runs only while the camera does, and it needs no screen-refresh loop. It therefore runs only while eye control is on and a pointer is ready (an eye-gaze calibration for the current orientation, or a captured head-control centre), and not during calibration.
   - The select input:
     - Dwelling on a full-width **Select** bar at the bottom of every screen selects the highlighted row or item. The bar's height grows with the target-scale setting.
     - While the pointer is on the bar, the highlight stays where it is, and after the pointer leaves the highlight stays a full step.
-    - While eye control is paused, the bar reads **Resume** and works as the pause control, with its 1.5 times longer dwell (ADR-023).
-    - Space or Enter from a keyboard or a switch interface also selects, in scanning mode only.
+    - While eye control is paused, the bar reads **Paused** and does nothing, and the facial gesture is ignored: only the pause control's Resume reacts (ADR-023).
+    - Space, Enter or numeric-keypad Enter from a keyboard or a switch interface also selects, while scanning runs only. `MainActivity.dispatchKeyEvent` takes these keys before any control sees them, so a key never acts twice. Lint reports that override as a restricted API, because androidx.core's `ComponentActivity` restricts its own override to the AndroidX libraries; the method is the public `Activity.dispatchKeyEvent`, so the report is suppressed there, with the reason in the code.
     - So does the optional facial gesture (ADR-040).
   - In scanning mode, the screen's own controls do not respond to dwell. Only the Select bar and the pause control do, so two selection methods never compete.
   - Dwell stays the default selection method (ADR-007).
 - **Alternatives.**
   - Android Switch Access with Camera Switches: cannot share the camera with EyeAccess.
   - Linear scanning only: too slow for a keyboard with 30 or more keys.
-  - Scan-rate adaptation (Simpson et al., 2006): needs data from users first.
+  - Scan-rate adaptation (Simpson, Koester and LoPresti, 2006): needs data from users first.
   - Two-switch step scanning: needs a second reliable input.
 - **Consequences.**
   - The Select bar takes 96 to 144 dp of every screen in scanning mode.
   - Scanning is slower than dwell for people whose dwell works.
   - Selecting needs the pointer to reach the bar, a key, or a gesture.
+  - While scanning runs, Space and Enter from a hardware keyboard never reach a text field or a web page.
+  - Scanning still needs a pointer to be set up. A person who can complete neither the calibration nor the 2-second head-centre capture (ADR-037) cannot use it yet, even with a key or a gesture as the select input.
 - **Review trigger.** The intended-user study (TEST_PLAN §8.2) shows that rows, the step time or the bar do not work for the people who need scanning.
 
 ## ADR-037: Head control: head angles from a captured neutral pose, mapped to the screen; always called "head control"
@@ -793,7 +796,12 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - The brief requires that head control is never presented as eye tracking.
 - **Decision.**
   - `HeadPointer` (pure) maps yaw and pitch, measured from a neutral pose, to the screen. A turn of the chosen range reaches the screen's edge: 15 degrees by default, with 10, 20, 25 or 30 degrees available. The point is filtered with the same One Euro settings as the gaze pointer.
-  - The neutral pose is captured on the Head control screen. `HeadCentreCapture` takes the median of 2 seconds of frames and asks the person to keep still if the angles spread by more than 2 degrees.
+  - The neutral pose is captured on the Head control screen. `HeadCentreCapture` takes the median of 2 seconds of frames and asks the person to keep still if the angles' standard deviation exceeds 2 degrees on either axis.
+  - When the setup turns head control on for the first time, the person must select **Keep head control** within 20 seconds, or within 12 scanning steps when that is longer (in scanning mode the button must be reached by scanning). Otherwise, or if they leave the screen first, the pointer goes back to eye gaze, as a display-settings change does. A person who cannot use head control is therefore never left without a pointer.
+  - Control methods never switches to a pointer that cannot work yet: head control without a centre opens the setup, and eye gaze without a calibration for the current orientation keeps head control and offers calibration.
+  - Sizes that come from the eye-gaze calibration apply to the eye pointer only, because the calibration measured the eyes, not the head. With head control:
+    - the selection test (TP-UX-01) offers its two fixed grids but not the calibration-sized grid;
+    - the keyboard and the typing test use the smallest key pitch, 1.2 cm, with keys as large as the screen allows, and the typing test says why.
   - The neutral pose (two angles) is stored with the settings. Head control needs no calibration profile.
   - Samples carry `InputKind.HEAD_POINTER`. Every place that names the mode says "head control".
   - Drift correction (ADR-038) does not apply to head control: the person sees the cursor and corrects it with the head.
@@ -802,6 +810,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - The position of the nose tip in the image: it also moves when the person moves without turning.
 - **Consequences.**
   - The person needs about 15 degrees of head turn each way, or a narrower range with more sensitivity to tremor.
+  - Nothing measures head-control accuracy yet, so key sizes cannot follow it. The keyboard's first page then has as many keys as fit at 1.2 cm (at most its column and row limits); the target-size setting does not change the keyboard. A person whose head control is coarse has only the larger keys of an open letter group. Measuring head-control accuracy, for example with the selection test, is a candidate for a later phase.
   - The neutral pose must be captured again when the person's posture changes.
   - The mapping assumes that camera frames are upright for the current screen rotation, which holds when the camera session starts after a rotation (ARCH §5).
 - **Review trigger.** The intended-user study, or measured head-control accuracy (TP-ACC) below that of dwell with eye gaze for the people who choose head control.
@@ -830,12 +839,12 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 
 - **Status.** Accepted in Phase 6.
 - **Context.**
-  - Digital eye strain may affect 50% or more of computer users, and reviews recommend regular screen breaks (Sheppard and Wolffsohn, 2018).
+  - Digital eye strain may affect 50% or more of computer users, and a review lists regular screen breaks among the ways to manage it (Sheppard and Wolffsohn, 2018).
   - The numbers in the "20-20-20" rule lack evidence. In a study of 30 young adults reading on a tablet for 40 minutes, breaks every 5, 10 or 20 minutes did not change symptoms, reading speed or accuracy compared with no break (Johnson and Rosenfield, 2022).
   - For a person who communicates through EyeAccess, an interruption costs communication.
 - **Decision.**
   - Off by default. The person chooses 10, 20, 30, 45 or 60 minutes of active eye or head control.
-  - Active time counts only while the pointer is tracked and control is not paused. A pause, or no face for 60 seconds, counts as a rest and starts the count again.
+  - Active time counts only while the pointer is tracked and control is not paused. A minute of pause or of no tracked face, or a minute in which no camera frame arrives (the camera stopped or the app hidden), counts as a rest and starts the count again.
   - The reminder is a banner at the top of the screen with an **OK** control. It disappears after 20 seconds. It never pauses or blocks anything.
   - The counters live in memory only.
 - **Alternatives.**
@@ -850,18 +859,19 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 - **Context.**
   - ADR-007 makes dwell the default and keeps blinking out of it.
   - Face Landmarker scores 52 facial blendshapes for each frame.
-  - Pursuits select a moving target by correlating eye movement with its path: Pearson correlation over about 500 ms with a threshold of about 0.8, and target speeds of about 5 to 15 degrees per second (Vidal, Bulling and Gellersen, 2013; Drewes, Khamis and Alt, 2018). Pursuits have been compared with dwell on handheld devices (Namnakani et al., 2023).
+  - Pursuits select a moving target by correlating eye movement with its path over a short window, about 500 ms in both of these studies (Vidal, Bulling and Gellersen, 2013; Drewes, Khamis and Alt, 2018). Drewes, Khamis and Alt (2018) required a Pearson correlation of at least 0.8 on each axis, found slow targets hard to detect by correlation, and recommend target speeds of 5 to 15 degrees per second. Pursuits have been compared with dwell on handheld devices (Namnakani et al., 2023).
 - **Decision: facial-gesture switch.**
   - Off by default, and only in scanning mode, where it selects the highlighted row or item.
   - The gestures are: open the mouth, raise the eyebrows, smile, or close both eyes for at least 0.8 seconds. A natural blink is shorter.
   - Sensitivity Low, Medium or High sets the threshold to 0.7, 0.5 or 0.35, with 0.15 of hysteresis. The gesture must last 300 ms (0.8 s for the eye close), and after a selection the switch rests for 600 ms.
-  - The settings screen shows the live gesture score, so the person or a helper can check it.
+  - The Gesture switch screen has a **Try it** part: the live strength of the chosen gesture, the level at which it selects, and how often it was detected. While that screen is open, the gesture selects nothing, so the person or a helper can test it safely.
   - The scores are used in memory and never stored.
 - **Decision: pursuit panel.**
   - A **Quick answers** screen, off by default. Home shows it only after the person turns it on.
-  - **Yes**, **No**, **Help** and **Recalibrate** move together round one circle whose radius is 40% of the screen's shorter side, once every 3 seconds. On a phone held at 30 to 40 cm this is roughly 5 to 9 degrees per second.
-  - A target is selected when the correlation between the iris position and its path is at least 0.8 on both axes, for the same target, for 300 ms. The window holds the last second and must span at least 0.9 seconds and 10 frames: in a simulation, a 0.6-second window let a mirrored or quarter-turned camera image select a wrong target, and 0.9 seconds did not. Pursuits need no calibration.
-  - **Yes**, **No** and **Help** show the word in large letters, and speak it when speech is on. **Help** does not call anyone.
+  - **Yes**, **No**, **Help** and **Recalibrate** move together round one circle, once every 3 seconds. The circle's radius is 30% of the shorter side of the panel that holds the answers, and each answer is 26% of it. In portrait on a phone about 7 cm wide the panel is about 6 cm wide, so an answer moves about 3.8 cm per second: about 5 to 7 degrees per second at 30 to 40 cm. In landscape the panel is shorter and the answers move more slowly.
+  - The motion is declared as an infinite animation, so Android's test rules and any `InfiniteAnimationPolicy` can stop it; the answers then stand at their start.
+  - A target is selected when the correlation between the iris position and its path is at least 0.8 on both axes, for the same target, for 300 ms; nothing else is selected for 1 second after. The window holds the last second and must span at least 0.9 seconds and 10 frames: in a simulation, a 0.6-second window let a mirrored or quarter-turned camera image select a wrong target, and 0.9 seconds did not. Pursuits need no calibration.
+  - **Yes**, **No** and **Help** show the word in large letters, and speak it when speech is on. **Help** does not call anyone. Before any answer, the answer display reads "Chosen answer: none yet" to a screen reader, so no element has nothing to read (found by TP-A11Y-01).
   - With reduced motion on, the targets stand still and pursuits are off. Every target also works by dwell and by touch.
 - **Alternatives.** Blink selection: rejected by ADR-007. Gaze gestures: not planned.
 - **Consequences.** At these sizes the iris moves only about 1 to 2 pixels in the camera image, close to landmark noise, so pursuits may fail often. The pilot will tell.
@@ -874,11 +884,12 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - The brief makes speech optional.
   - Typed text must not leave the device (ADR-015).
   - A text-to-speech engine is another app, which the person chooses in Android's settings.
-  - Android 11 and later need a `<queries>` entry for the `android.intent.action.TTS_SERVICE` action before an app can see the engines (Android `TextToSpeech` reference).
+  - Android 11 and later need a `<queries>` entry for the `android.intent.action.TTS_SERVICE` action before an app can see the engines (Android Developers, 2026p). A voice reports whether it needs the network (`Voice.isNetworkConnectionRequired()`; Android Developers, 2026q).
 - **Decision.**
   - Speech is off by default.
   - When it is on, EyeAccess speaks through the system's `TextToSpeech`, with a voice for the text's language that is installed and whose `isNetworkConnectionRequired()` is false. If there is no such voice, EyeAccess says on screen that no offline voice is available and speaks nothing.
-  - Speak buttons appear in the keyboard (never for password fields), in the browser's links list and on the Quick answers screen.
+  - Speak buttons appear in the keyboard (never for password fields) and in the browser's links list; on Quick answers, Yes, No and Help are spoken when chosen. When there is no engine, or no offline voice for the text's language, the Speak button is disabled and says why.
+  - The text's language is guessed from its letters: any Greek letter makes it Greek, otherwise English.
   - Nothing that is spoken is stored or logged.
 - **Alternatives.**
   - Bundling a speech engine: size, licences and the quality of Greek voices.
@@ -892,15 +903,40 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 
 - **Status.** Accepted in Phase 6. This settles the Phase 6 candidate "in-app UI language override".
 - **Context.**
-  - Android 13 added per-app languages: a page in the system settings and the `LocaleManager` API, which stay in step with each other (Android "Per-app language preferences" guide).
+  - Android 13 added per-app languages: a page in the system settings and the `LocaleManager` API, which stay in step with each other (Android Developers, 2026o).
   - The system page cannot be reached with EyeAccess's gaze control, so a person who uses only gaze cannot use it.
   - On Android 12 and earlier, only the AndroidX backport offers per-app languages. It needs an `AppCompatActivity` and an AppCompat theme, without which the app's language does not change (same guide).
 - **Decision.**
   - AGP generates the locale configuration (`generateLocaleConfig`), with `resources.properties` naming English as the default resource language. Android 13 and later then list English and Greek in the system's App languages page.
+  - The build keeps only English and Greek resources (`localeFilters`), so that no screen mixes a third language, carried by a library, with English.
   - On Android 13 and later, Settings in EyeAccess offers **Language**: the phone's language, English or Ελληνικά. It sets the choice through `LocaleManager`; the system keeps it, and EyeAccess stores nothing.
   - On Android 9 to 12, EyeAccess follows the phone's language, and Settings says so.
+  - Delete all data sets the language back to the phone's language. It does so last, because the change recreates the activity.
 - **Alternatives.**
   - The AppCompat backport: the whole app would move to AppCompat for one setting.
   - Overriding the configuration by hand: unsupported and fragile.
 - **Consequences.** On Android 9 to 12, a person whose phone is in another language needs help from someone to change the phone's language.
 - **Review trigger.** minSdk rises to 33, or the owner asks for the choice on older versions.
+
+## ADR-043: Automated accessibility checks on the emulators: errors fail, warnings are recorded; low contrast of disabled controls accepted
+
+- **Status.** Accepted in Phase 6.
+- **Context.**
+  - The brief requires every control to stay touch-operable and labelled. TP-A11Y-01 asks for the checks that Accessibility Scanner runs, on every screen.
+  - Accessibility Scanner runs the Accessibility Test Framework (ATF) on a device by hand. Compose tests can run the same checks through `androidx.compose.ui:ui-test-junit4-accessibility` (Android Developers, 2026s). The library's own source (`ComposeTestRuleExt.kt`) says the checks need API 34 or later and do not work on Robolectric.
+  - CI has emulators only and no camera, so screens that need a calibration or a moving camera image cannot be reached there.
+- **Decision.**
+  - `AccessibilityChecksTest` (`:app`) opens, from a fresh install, every screen that a person can reach by touch without a calibration, and runs the ATF checks from the root view, on the API 36 emulators.
+  - Each screen is checked twice: at WARNING level, which writes every finding to the test log, then at ERROR level, which fails the test. All screens are checked before the test fails, so one run lists every error.
+  - Errors are fixed before a phase closes. Warnings are recorded in TEST_PLAN §3.6 and reviewed in each phase.
+  - Low-contrast warnings for controls that are disabled at that moment are accepted. WCAG 2.x sets no contrast requirement for the text of an inactive user interface component (success criterion 1.4.3) and exempts inactive components from non-text contrast (1.4.11). The disabled state is also shown by other means: the control does not respond to dwell or touch, and it is marked as disabled for accessibility services.
+- **Alternatives.**
+  - Accessibility Scanner by hand only: not repeatable in CI.
+  - Lowering the threshold so warnings fail too: the inactive-control warnings would then fail every screen.
+  - Giving disabled controls full contrast: it would hide which controls work, which matters most to a person who selects by dwell.
+- **Consequences.**
+  - The calibration dots, the head-control capture, the moving Quick answers and the browser with a page open are not checked automatically. Device procedure D-11 covers them, with TalkBack, Switch Access, Voice Access and large fonts (D-11 and D-12).
+  - Android 9 to 13 are not checked automatically.
+  - Passing the checks does not show that EyeAccess is accessible to its intended users; only the study can (Gate G6).
+- **Evidence.** CI run 50335351434 found one error, the empty answer display of Quick answers, which now reads "Chosen answer: none yet", and only inactive-control contrast warnings (2.41:1 to 2.49:1; ARCH §12).
+- **Review trigger.** A new ATF version, a finding on a device that the emulators did not report, or a change to WCAG's treatment of inactive components.

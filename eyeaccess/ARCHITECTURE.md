@@ -1,7 +1,7 @@
 # EyeAccess: Architecture
 
-**Status:** Phases 1 to 5 implemented. Gate G1 passed on 9 December 2026 (the foundation modules; §3.3 and PROJECT_PLAN §8.2). Phase 2 (camera and face landmarks, §3.4) passes every CI check (run 48288739609), but Gate G2 still needs results from physical devices (PROJECT_PLAN §8.1). Phase 3 (calibration, gaze cursor and gaze scrolling; §7 to §9 and §12) passes every CI check (run 48404084466), but Gate G3 needs the pilot (PROJECT_PLAN §8.4). Phase 4 (the gaze keyboard, the text-entry port and the eye-control switch; §9.3, §10 and §10.1) passes every CI check (run 48539056532), but Gate G4 needs the typing pilot (PROJECT_PLAN §8.5). Phase 5 (the hardened browser; §11) passes every CI check on the API 28 and API 36 emulators (run 49802061438), but Gate G5 needs the browsing pilot and the network audit (PROJECT_PLAN §8.6). The sections on later phases remain the plan.
-**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026; Phase 5 update 16 December 2026
+**Status:** Phases 1 to 6 implemented. Gate G1 passed on 9 December 2026 (the foundation modules; §3.3 and PROJECT_PLAN §8.2). Phase 2 (camera and face landmarks, §3.4) passes every CI check (run 48288739609), but Gate G2 still needs results from physical devices (PROJECT_PLAN §8.1). Phase 3 (calibration, gaze cursor and gaze scrolling; §7 to §9 and §12) passes every CI check (run 48404084466), but Gate G3 needs the pilot (PROJECT_PLAN §8.4). Phase 4 (the gaze keyboard, the text-entry port and the eye-control switch; §9.3, §10 and §10.1) passes every CI check (run 48539056532), but Gate G4 needs the typing pilot (PROJECT_PLAN §8.5). Phase 5 (the hardened browser; §11) passes every CI check on the API 28 and API 36 emulators (run 49802061438), but Gate G5 needs the browsing pilot and the network audit (PROJECT_PLAN §8.6). Phase 6 (scanning, head control, drift correction, rest reminders, the facial-gesture switch, Quick answers, speech and the language choice; §12) passes every required CI check (run 50596638915), but Gate G6 needs the intended-user study, which needs ethics approval and clinical partners first (PROJECT_PLAN §8.7). The sections on later phases remain the plan.
+**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026; Phase 5 update 16 December 2026; Phase 6 update 20 December 2026
 **Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Decisions](DECISIONS.md) · [Project plan](PROJECT_PLAN.md) · [Test plan](TEST_PLAN.md)
 **Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).
 
@@ -108,12 +108,12 @@ A module is added **in the phase that first needs it** (ADR-014), so the project
 |---|---|---|---|---|
 | `:app` | Android application | 1 | Single activity. Compose host and navigation. Manual DI container (`AppContainer`). Onboarding and home screen. Manifest: permissions, hardening. Wires ports to implementations. | All modules |
 | `:core:model` | Kotlin/JVM | 1 | Value types (`GazeSample`, `FaceObservation`, `GazeFeatures`, `Settings`, `CalibrationProfile`, `Bookmark`, …). **Ports** (interfaces): `SettingsRepository`, `DataEraser`, `FaceTracker` (built in Phases 1 and 2); a gaze-source port (Phase 3), `CalibrationRepository`, `TextEntryRequester` (built in Phases 3 and 4); `BookmarkRepository` (planned). | kotlinx-coroutines-core (`Flow` in port signatures). No serialization: stored documents live in `:core:data`. |
-| `:core:engine` | Kotlin/JVM | 1 (dwell, target resolution, pause); 2 (filtering, tracking quality, positioning, frame pacing); 3 (features, estimators, calibration, fixation detection); 4 (keyboard) | Pure algorithms: feature extraction, `GazeEstimator` implementations, One Euro filter, tracking-quality monitor, positioning assessment, frame pacing, I-DT fixation detection, calibration fitting and validation metrics, dwell state machine, target resolution, pause control; the keyboard's layouts and controller, `TextBuffer`, `GreekRules`, `Predictor`, lexicon filter and typing measures (Phase 4); scanning controller (Phase 6), pursuit matcher (Phase 6) | `:core:model` only |
+| `:core:engine` | Kotlin/JVM | 1 (dwell, target resolution, pause); 2 (filtering, tracking quality, positioning, frame pacing); 3 (features, estimators, calibration, fixation detection); 4 (keyboard); 6 (alternative input) | Pure algorithms: feature extraction, `GazeEstimator` implementations, One Euro filter, tracking-quality monitor, positioning assessment, frame pacing, I-DT fixation detection, calibration fitting and validation metrics, dwell state machine, target resolution, pause control; the keyboard's layouts and controller, `TextBuffer`, `GreekRules`, `Predictor`, lexicon filter and typing measures (Phase 4); `ScanningController`, `HeadPointer`, `DriftCorrector`, `RestReminder`, `FacialGestureSwitch`, `PursuitDetector` and the speech helpers `VoiceChoice` and `SpeechChunks` (Phase 6) | `:core:model` only |
 | `:core:data` | Android library | 1 | DataStore-backed repositories; schema migrations; delete-all-data | `:core:model`, DataStore, kotlinx-serialization-json |
-| `:core:ui` | Android library | 1 | Design system (high-contrast theme, large type). Gaze-aware components: `DwellButton`, progress ring, gaze cursor, pause/resume target. `InteractionHost`, which binds the engine to Compose layout. Accuracy-adaptive layout helpers. | `:core:model`, `:core:engine`, Compose |
+| `:core:ui` | Android library | 1 | Design system (high-contrast theme, large type). Gaze-aware components: `DwellButton`, progress ring, gaze cursor, pause/resume target. `InteractionHost`, which binds the engine to Compose layout. Accuracy-adaptive layout helpers. Phase 6: the scanning highlight and Select bar (`ScanHighlight`, `ScanSelectBar`) and `SpeakButton`. | `:core:model`, `:core:engine`, Compose |
 | `:core:tracking` | Android library | 2 | Camera source (CameraX), face landmarker (MediaPipe), mapping to `FaceObservation`, the `FaceTracker` implementation (`CameraFaceTracker`) and the on-screen camera view (`TrackingCameraView`). The quality monitor it feeds is pure code in `:core:engine`. | `:core:model`, `:core:engine`, CameraX, MediaPipe, kotlinx-coroutines-android, Compose (camera view only) |
-| `:feature:settings` | Android library | 1 | Settings, privacy explanation, delete-all-data, diagnostics (local only) | `:core:model`, `:core:ui` |
-| `:feature:calibration` | Android library | 2 (camera setup); 3 (calibration) | Camera setup: permission flow, positioning guide and tester panel (Phase 2). Calibration and validation screens, accuracy report (Phase 3). It receives the camera view from `:app` as a composable slot and never touches the camera itself (R-1). | `:core:model`, `:core:engine`, `:core:ui` |
+| `:feature:settings` | Android library | 1 | Settings, privacy explanation, delete-all-data, diagnostics (local only). Phase 6: the Control methods screen (pointer, selection method and scanning step, the gesture switch, drift correction, rest reminders, Quick answers), and on the Settings screen the speech switch and the language choice. | `:core:model`, `:core:ui` |
+| `:feature:calibration` | Android library | 2 (camera setup); 3 (calibration); 6 (head control, gestures, Quick answers) | Camera setup: permission flow, positioning guide and tester panel (Phase 2). Calibration and validation screens, accuracy report (Phase 3). Head control setup, the gesture switch's Try it screen and Quick answers (Phase 6). It receives the camera view from `:app` as a composable slot and never touches the camera itself (R-1). | `:core:model`, `:core:engine`, `:core:ui` |
 | `:feature:keyboard` | Android library | 4 | Gaze keyboard (English and Greek): the full-screen keyboard screen, the practice screen and the typing test (TP-UX-02); loads the bundled word lists. The editing rules and prediction are pure code in `:core:engine`. | `:core:model`, `:core:engine`, `:core:ui` |
 | `:feature:browser` | Android library | 5 | WebView browser, tabs, bookmarks, links list, zoom-to-select, scrolling | `:core:model`, `:core:ui` |
 | `:feature:ime`, `:feature:a11yservice` | Android library | 7 (experimental, optional) | System-wide keyboard or pointer spikes (§20) | To be decided in Phase 7 |
@@ -369,7 +369,7 @@ fun interface TextEntryRequester {
 **Estimators:**
 
 - **`RegressionGazeEstimator`** (MVP). Ridge regression per axis on the features in §8.
-- **`HeadPointerEstimator`**. Maps head pose to the cursor, as Project Gameface does. Its `inputKind` is `HEAD_POINTER`, so every UI surface shows "head control".
+- **Head control** (as built in Phase 6: `HeadPointer` in `:core:engine`, selected through `PointerConfig.Head`; ADR-037). It maps the head's yaw and pitch, read from MediaPipe's facial transformation matrix and measured from a captured neutral pose, to the screen. Its samples carry `InputKind.HEAD_POINTER`, so every UI surface shows "head control". Project Gameface also moves a cursor with the head (FR §4), but its mapping code was not examined, and EyeAccess uses none of it.
 - **A future appearance-based CNN estimator** would need eye-region pixels. It would therefore live inside `:core:tracking`, the only module allowed to handle images, as a frame-level adapter that emits the same `GazeSample`. The interface shape is decided when that research track starts (ADR-003 review trigger).
 
 ---
@@ -490,11 +490,12 @@ fun interface TextEntryRequester {
 - **Stored:** feature-normalisation statistics, weights, λ, the validation summary, the timestamp and the app version.
 - **Never stored:** images, landmarks or raw samples.
 
-**Drift correction (Phase 6):**
+**Drift correction (as built in Phase 6; ADR-038):**
 
-- Confirmed selections give (estimate, target-centre) pairs.
-- These are kept in memory for the session and update an offset term, following Huang et al. (2016) and Papoutsaki et al. (2016).
-- They are never persisted beyond the updated parameters.
+- Each dwell selection with eye gaze gives a pair: the mean pointer position during the dwell and the target's centre. Interactions as implicit calibration data follow Huang et al. (2016) and Papoutsaki et al. (2016).
+- `DriftCorrector` moves an offset 20% of the way towards each error. It learns on an axis only from targets no larger than 4 cm on that axis and from errors up to 3 cm, and the offset is limited to 1.5 cm on each axis.
+- The offset lives in memory and is never stored. It is reset when the profile, the pointer mode or the screen changes. The stored calibration is never changed.
+- Off by default and labelled experimental until TP-REPLAY-01 runs on recorded traces (TEST_PLAN §3.6).
 
 ---
 
@@ -567,7 +568,7 @@ From the profile's recommended pitch, `AdaptiveGrid` computes how many columns a
 
 - **Level A:** full layout, for tablets or very accurate users.
 - **Level B:** grouped two-step layout, the **phone default**.
-- **Level C:** scanning or gesture input (Phase 6, experimental).
+- **Level C:** scanning or gesture input. As built in Phase 6, scanning works on every screen, the keyboard included, so Level C is the Level B keyboard operated by scanning (ADR-036), not a separate layout.
 
 **Level B layout:**
 
@@ -582,7 +583,7 @@ From the profile's recommended pitch, `AdaptiveGrid` computes how many columns a
 **Prediction:**
 
 - Prefix lookup in a frequency lexicon.
-- **No persistent learning of typed words in the MVP.** An optional, local, opt-in "remember my words" setting may come in Phase 6, with a delete option. It never applies to password fields.
+- **No persistent learning of typed words in the MVP.** An optional, local, opt-in "remember my words" setting, with a delete option, was a Phase 6 candidate; it was not built, because it would store typed words, which needs its own decision. It would never apply to password fields.
 
 **Lexicons** ship only after licence review (feasibility report §4.3; ADR-016).
 
@@ -626,7 +627,7 @@ The plan above holds, with these refinements (ADR-026 to ADR-028).
 
 **Typing test:** the screen for TP-UX-02 shows frozen phrases (`TypingPhrases`) and, after each block, the measures of ADR-028, computed from counts and times only. The results are not stored and disappear when the screen closes.
 
-**Not yet built:** page fields and the address bar (Phase 5), password detection in pages (Phase 5), Level C (Phase 6), a system input method (Phase 7, ADR-010).
+**Not yet built:** a system input method (Phase 7, ADR-010). Page fields, the address bar and password detection in pages came in Phase 5 (§11), and Level C, the keyboard operated by scanning, in Phase 6 (§12).
 
 ---
 
@@ -715,19 +716,38 @@ The menu holds Forward, Reload or Stop, Tabs ("Tabs: 2 of 4"), Bookmarks, Bookma
   - a border twice as thick;
   - bold text (options) or the visible words "On" and "Off" (switches).
 
-  Computed ratios are not a substitute for checking with users and on real screens (Phase 6).
+  Computed ratios are not a substitute for checking with users and on real screens. From Phase 6 the Accessibility Test Framework checks contrast on the emulators (below); checks on real screens are device procedure D-11.
 - **Size.** The base target height is 64 dp, multiplied by the target-scale setting: 1.0, 1.25 (the default) or 1.5. All text sizes are in sp, so the system font scale applies on top.
 - **Controls.** `DwellButton` (a Material `Button` or `OutlinedButton`), `DwellToggle` (`toggleable` with the switch role) and `DwellOption` (`selectable` with the radio-button role). TalkBack, Switch Access and Voice Access therefore see ordinary controls. Dwell progress is drawn as a line that runs around the inside of the control's outline; it is drawn only while a gaze source is active.
 - **Back.** Every secondary screen has a large on-screen Back target, in addition to the system back gesture.
 - **Scrolling (open design issue for Phase 3).** Each screen scrolls as a whole, including its Back target and heading, and keeps its scroll position when the user returns to it. Measured on the Pixel 2 test emulator (1080 × 1920 px at 420 dpi) at the default target scale, the Settings content is 3,275 px (about 1,250 dp) tall. The visible area is 1,794 px on API 36 and 1,731 px on API 28, so the screen scrolls by 1,481 px and 1,544 px respectively. These figures come from the semantics tree that a failing test printed in CI run 48228211826. In run 48197126047 the Settings heading existed but was off screen after a return from Privacy, because the screen had kept its scroll position. Touch, TalkBack and Switch Access users can scroll today. A gaze user cannot yet, so Phase 3 must add gaze-operable scrolling for app screens and keep Back reachable. One option is a fixed header, but it would take a large share of a phone screen in landscape. The choice is recorded in PROJECT_PLAN Phase 3.
 
-**Alternative modes:**
+**As built in Phase 6 (ADR-036 to ADR-042):**
 
-- **Scanning mode (Phase 6).** `ScanningController` (pure) cycles focus over the registered targets in row and column groups. The select signal comes from the camera: a dwell on a large "select" zone or, experimentally, a facial gesture from blendshapes. Android Camera Switches cannot run at the same time as EyeAccess, because both need the camera (feasibility report §4.4). EyeAccess therefore provides its own camera-based scanning.
-- **Head-pointer mode (Phase 6).** Uses the same pipeline and is always labelled "head control".
-- **Pursuit panel (Phase 6, experimental).** Four moving targets for Yes / No / Help / Recalibrate. Selection is by correlation between the trajectory of the eye features and the trajectory of each target. Correlation is invariant to offset and scale, so the panel works without calibration (Namnakani et al., 2023, give the evidence for pursuits on handheld devices).
+Settings has a **Control methods** screen (`ControlSettingsScreen` in `:feature:settings`) with two independent choices: what moves the pointer (eye gaze, the default, or head control) and how a target is selected (dwell, the default, or scanning). It also holds the gesture switch, drift correction, rest reminders and Quick answers; speech and the language are on the Settings screen itself. The pointer never switches to a method that cannot work yet: choosing head control before its centre is set opens the head-control setup, and choosing eye gaze without a calibration for the current orientation keeps head control and offers calibration. Every Phase 6 mode starts off, so a new installation still uses dwell with eye gaze (ADR-007). Blinking is never a default: closing both eyes for at least 0.8 seconds exists only as one of the opt-in gestures of the scanning switch (ADR-040).
 
-**Text-to-speech (Phase 6, optional):** Android `TextToSpeech` (known). Greek voice availability varies by device.
+- **Scanning (ADR-036).**
+  - `ScanningController` (`:core:engine`, pure) steps through the same visible targets that dwell uses, in reading order: one at a time with 6 targets or fewer, otherwise rows and then the items of the selected row.
+  - `GazeInteractionController` and `InteractionHost` (`:core:ui`) drive it from the pointer's samples, `ScanHighlight` draws the highlight, and `ScanSelectBar` is the full-width **Select** bar at the bottom of every screen.
+  - Scanning keeps time with camera frames, so it runs only while eye control is on and a pointer is ready (an eye-gaze calibration or a captured head centre), and not during calibration. Android's Camera Switches cannot share the front camera with EyeAccess (feasibility report §4.4), which is why EyeAccess scans with its own camera session.
+  - The highlighted row or item is selected by dwelling on or tapping the Select bar, by Space, Enter or numeric-keypad Enter from a keyboard or switch interface (`MainActivity.dispatchKeyEvent`, only while scanning runs), or by the optional facial gesture.
+  - In scanning mode only targets with `TargetRole.SWITCH`, the Select bar and the pause control, respond to dwell, so two selection methods never compete.
+  - While eye control is paused, the bar reads **Paused** and does nothing, and the gesture is ignored: only Resume reacts (ADR-023).
+- **Head control (ADR-037).**
+  - `HeadCentreCapture` takes the median of 2 seconds of head angles as the neutral pose, and asks the person to keep still when the angles' standard deviation exceeds 2 degrees on either axis. Only the two angles are stored, with the settings; head control needs no calibration profile.
+  - `HeadPointer` maps the angles to the screen: a turn of the chosen range (15 degrees by default; 10 to 30) reaches the screen's edge. The point is filtered with the gaze pointer's One Euro settings.
+  - The Head control screen (`HeadControlScreen` in `:feature:calibration`) captures the centre. When it turns head control on for the first time, the person must select **Keep head control** within 20 seconds, or within 12 scanning steps when that is longer; otherwise, or if they leave the screen, the pointer goes back to eye gaze. A person who cannot use head control is therefore not left without a pointer.
+  - Sizes that come from the eye-gaze calibration apply to the eye pointer only (`gazePitchCm()` in `AppNavigation`). With head control the selection test offers its two fixed grids but not the calibration-sized one, and the keyboard and the typing test use the smallest key pitch, 1.2 cm; the typing test says why.
+- **Drift correction (ADR-038).** `DriftCorrector` (pure) moves an offset of the eye pointer 20% of the way towards the error of each dwell selection, within limits, in memory only. It is off by default and labelled experimental until TP-REPLAY-01 runs on recorded traces.
+- **Rest reminders (ADR-039).** `RestReminder` (pure) counts active control time; `RestReminderBanner` (`:app`) shows a banner with **OK** for 20 seconds. Off by default; it never pauses or blocks anything.
+- **Facial-gesture switch (ADR-040).** `FacialGestureSwitch` (pure) reads a few blendshape scores from each frame (`GazeFrame.blendshapes`, memory only). It works only in scanning mode. The Gesture switch screen (`GestureSwitchScreen`) has a **Try it** part: it shows the live strength of the chosen gesture, the level at which it selects, and how often it was detected. While that screen is open, the gesture selects nothing.
+- **Quick answers, the pursuit panel (ADR-040).** `PursuitDetector` (pure) correlates the iris position with the paths of Yes, No, Help and Recalibrate as they move round one circle (`QuickAnswersScreen`). No calibration is needed. Every answer also works by dwell and by touch; with reduced motion on, the answers stand still and pursuits are off. Help calls no one.
+- **Speech (ADR-041).** `AndroidSpeechOutput` (`:app`) implements the `SpeechOutput` port with the system's `TextToSpeech`, using only an installed voice for the text's language that needs no network (`VoiceChoice`, pure). `SpeakButton` (`:core:ui`) appears in the keyboard (never for password fields), in the browser's links list and on Quick answers. Off by default.
+- **Language (ADR-042).** On Android 13 and later, Settings offers the phone's language, English or Ελληνικά through `LocaleManager` (`AppLanguage` in `:app`); Android keeps the choice. The build generates the locale configuration and keeps only English and Greek resources (`localeFilters`).
+
+**Automated accessibility checks (TEST_PLAN TP-A11Y-01).** From Phase 6, `AccessibilityChecksTest` runs the Accessibility Test Framework checks, the checks behind Accessibility Scanner, on every screen the emulators reach, on API 34 and later. Errors fail the test; warnings are written to the test log. In CI run 50335351434 the only error was the empty answer display of Quick answers, now labelled "Chosen answer: none yet". In run 50596638915, on the final Phase 6 code, the framework reported no error on any of the 14 screens it checked, on the API 36 emulator and on the 16 KB emulator. The warnings, the same in both runs, were all low contrast of controls that were disabled at that moment: the Scroll up button at the top of a screen, a calibration button and four browser toolbar buttons with no page open (2.41:1 to 2.49:1). WCAG 2.x sets no contrast requirement for the text of an inactive user interface component (success criterion 1.4.3) and exempts inactive components from non-text contrast (1.4.11), so they are recorded, not changed. The manual checks with TalkBack, Switch Access, Voice Access and Accessibility Scanner are procedures D-11 and D-12 (`docs/DEVICE_TESTS.md`).
+
+**Text-to-speech engines.** Greek voice availability varies by device and engine (D-13 checks it).
 
 **Localisation:** English and Greek UI strings from Phase 1. Formatting is locale-aware.
 
@@ -750,6 +770,13 @@ The menu holds Forward, Reload or Stop, Tabs ("Tabs: 2 of 4"), Bookmarks, Bookma
 | Typing-test measures (counts and times per phrase) | Memory, typing test screen | Until the results screen closes | **Never** | Leave the screen |
 | Web cookies, cache, web storage | WebView's app-private data directory | Until cleared | To the websites themselves | "Clear browsing data"; delete all data |
 | Performance counters (fps, latency, data loss, thermal status, battery level) | Memory | Session | **Never** | Tester panel on the Camera setup screen (numbers only) |
+| Selection-test results (counts and times) | Memory, selection test screen | Until the results screen closes | **Never** | Leave the screen |
+| Head-control neutral pose (two angles) | DataStore, with the settings (Phase 6) | Until it is captured again or data is deleted | No | Head control screen; delete all data |
+| Head angles and the scores of a few blendshape categories | Memory, engine and UI (Phase 6) | The current frame | **Never** | n/a |
+| Drift-correction offset (two numbers) | Memory, `FaceGazeTracker` (Phase 6) | Until the profile, the pointer mode or the screen changes, or the process ends | **Never** | Drift correction off (the default) |
+| Scanning position, gesture-switch state, rest-reminder counters | Memory (Phase 6) | Session | **Never** | n/a |
+| Text that is spoken | Passed to the system's text-to-speech engine (Phase 6) | While it is spoken; EyeAccess keeps no copy | To the speech engine, another app on the device. EyeAccess uses only voices that need no network, but cannot check what the engine does with the text (ADR-041) | Speech off (the default) |
+| In-app interface language | Kept by Android (`LocaleManager`), not by EyeAccess (Phase 6) | Until changed; delete all data resets it | No | Settings, Language; Android's App languages page |
 
 ### 13.2 Controls
 
@@ -766,8 +793,9 @@ The menu holds Forward, Reload or Stop, Tabs ("Tabs: 2 of 4"), Bookmarks, Bookma
   - Exported components: the launcher activity, plus `androidx.profileinstaller.ProfileInstallReceiver`, which a library adds. That receiver is protected by `android.permission.DUMP`, which third-party apps cannot hold (TP-PRIV-01 justification).
   - **Permissions.** `android.permission.CAMERA` (since Phase 2) is the only runtime permission. It is requested on the Camera setup screen, after an explanation, and the camera hardware features are declared as not required. The other is `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, declared by AndroidX Core at signature level. There are no network or special permissions before Phase 5, and no storage, location, microphone or contacts permissions in any phase.
   - Cleartext traffic disabled.
+  - **Package visibility (Phase 6).** One `<queries>` entry, for the `android.intent.action.TTS_SERVICE` action, lets Android 11 and later show EyeAccess the text-to-speech engines for the optional speech (ADR-041). TP-PRIV-01 allows no other query.
 - **`FLAG_SECURE`** during password entry (§10).
-- **Delete all data:** clears DataStore files, WebView cookies, cache and web storage, then restarts onboarding.
+- **Delete all data:** clears DataStore files, WebView cookies, cache and web storage, then restarts onboarding. From Phase 6 it also sets the in-app language back to the phone's language, last, because that change recreates the activity (ADR-042).
 - **Optional cloud features:** none are planned. Any future one must be off by default and need informed consent (ADR-015).
 
 ### 13.3 Threat model (summary)
@@ -934,6 +962,7 @@ Lint's `NewerVersionAvailable` warnings are recorded in the notes column. A newe
 | `junit:junit` | 4.13.2 | unit tests | 1 | verified (the AndroidX Test release notes move to JUnit 4.13.2); resolved |
 | `androidx.test:core`, `androidx.test:runner`, `androidx.test.ext:junit`, `androidx.test.espresso:espresso-core` | 1.7.0, 1.7.0, 1.3.0, 3.7.0 | instrumented tests | 1 | verified (AndroidX Test release notes, "declaring dependencies" section); resolved by the instrumented job |
 | `androidx.compose.ui:ui-test-junit4`, `ui-test-manifest` | From the BOM | instrumented UI tests (`:core:ui`, `:app`) | 1 | verified through the BOM; resolved by the instrumented job. The tests use the v2 rules (`createComposeRule`, `createEmptyComposeRule` in `androidx.compose.ui.test.junit4.v2`), following the Compose "v2 testing APIs" migration guide; `waitUntil`, `isDisplayed`, `printToString` and `isRoot` checked in the API reference. Under these rules a composition's effects run on a `StandardTestDispatcher`, whose queued work runs only when the test advances the clock (same guide), so the camera session runs on `Dispatchers.Main` (§3.4) |
+| `androidx.compose.ui:ui-test-junit4-accessibility` | 1.13.1 | `:app` instrumented tests (TP-A11Y-01) | 6 | Named, with `enableAccessibilityChecks` and `tryPerformAccessibilityChecks`, by the Compose "Accessibility testing" guide (developer.android.com, updated 9 December 2026); the androidx-main build file of the artifact declares the Accessibility Test Framework 4.1.1. The artifact is not in the BOM mapping, so it is pinned to the version that BOM 2026.12.00 gives `ui-test-junit4`. Resolved and run in CI from run 50335351434. |
 
 **Not used, by decision:**
 

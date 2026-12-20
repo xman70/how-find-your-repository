@@ -1,6 +1,6 @@
 # EyeAccess: Device test procedures
 
-**Status:** D-1 to D-7 written in Phase 2 (9 December 2026); D-8 to D-10 added in Phase 5 (11 December 2026); D-11 to D-13 added in Phase 6 (18 December 2026). **None has been run yet**, so no device results exist.
+**Status:** D-1 to D-7 written in Phase 2 (9 December 2026); D-8 to D-10 added in Phase 5 (11 December 2026); D-11 to D-13 added in Phase 6 (18 December 2026; D-13 step 2.6 added on 20 December). **None has been run yet**, so no device results exist.
 **Related:** [Test plan](../TEST_PLAN.md) §3.2, §4.3 and §7 · [Project plan](../PROJECT_PLAN.md) Gates G2 and G5 · [Architecture](../ARCHITECTURE.md) §3.4, §11, §13.2 and §18 · [Decisions](../DECISIONS.md) ADR-032, ADR-033 and ADR-036 to ADR-042 · [Study protocol](STUDY_PROTOCOL.md), which needs D-1 to D-3 and D-11 to D-13 first
 
 > These procedures are for the development team's own checks of the camera pipeline on real devices. They are not a study with participants. EyeAccess has **not** been tested with people with disabilities and must not be described as ready for them.
@@ -250,7 +250,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 
 ### D-11 Accessibility Scanner, TalkBack and large text (TP-A11Y-01, manual part)
 
-**What it shows.** CI checks most screens with the Accessibility Test Framework on the API 36 emulators (TEST_PLAN TP-A11Y-01, automated part), but it cannot reach screens that need a camera, a typed text field or an open web page, and it cannot judge spoken feedback or large text. Accessibility Scanner uses the same framework on a device and suggests fixes for content labels, clickable items, contrast and more (Android "Test your app's accessibility" guide). Android's targets: text contrast of at least 4.5:1 for text smaller than 18sp (14sp bold), otherwise at least 3:1; touch targets of at least 48dp × 48dp ("Make apps more accessible" guide). Android 14 and later scale fonts up to 200%, non-linearly (Android 14 features).
+**What it shows.** CI checks most screens with the Accessibility Test Framework on the API 36 emulators (TEST_PLAN TP-A11Y-01, automated part), but it cannot reach screens that need a camera, a typed text field or an open web page, and it cannot judge spoken feedback or large text. Accessibility Scanner uses the same framework on a device and suggests fixes for content labels, clickable items, contrast and more (Android Developers, 2026r). Android's targets: text contrast of at least 4.5:1 for text smaller than 18sp (14sp bold), otherwise at least 3:1; touch targets of at least 48dp × 48dp (Android Developers, 2026t). Android 14 and later scale fonts up to 200%, non-linearly (Android Developers, 2026u).
 
 **Set-up.** Install Accessibility Scanner from Google Play and follow its own instructions to turn it on (its help is on Google's support site). Use version `0.6.0-phase6` or later. Run the steps in English, then repeat steps 1 and 3 in Greek (*Settings*, *Language*, *Ελληνικά* on Android 13 or later; the phone's language on Android 9 to 12).
 
@@ -278,7 +278,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 
 ### D-12 Switch Access and Voice Access (TP-A11Y-02)
 
-**What it shows.** Every EyeAccess control is a standard control, so Android's own switch and voice tools should be able to use the whole app, including the first-run route, without EyeAccess's gaze control. The Android guide describes testing with Switch Access using two switches: the volume-down key as *Next* and the volume-up key as *Select*, with auto-scan and TalkBack off, and asks whether only actionable items are highlighted, whether each is highlighted once, whether every touch gesture is available as a selectable control, whether text can be entered, and, with group selection, whether the groups are sensible (Android "Test your app's accessibility" guide). Voice Access is available from Android 5.0; its set-up is in Google's help.
+**What it shows.** Every EyeAccess control is a standard control, so Android's own switch and voice tools should be able to use the whole app, including the first-run route, without EyeAccess's gaze control. The Android guide describes testing with Switch Access using two switches: the volume-down key as *Next* and the volume-up key as *Select*, with auto-scan and TalkBack off, and asks whether only actionable items are highlighted, whether each is highlighted once, whether every touch gesture is available as a selectable control, whether text can be entered, and, with group selection, whether the groups are sensible (Android Developers, 2026r). Voice Access is available from Android 5.0; its set-up is in Google's help.
 
 **Set-up.** Turn eye control off (*Settings*, *Use eye control*). Turn on Switch Access (*Settings*, *Accessibility*, *Switch Access*), assign volume down to *Next* and volume up to *Select*, and turn auto-scan off. Keep TalkBack off.
 
@@ -320,6 +320,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
    3. Change the range to 10 and 30 degrees; note how the pointer feels.
    4. After the centre is set, head control is on and *Keep head control?* asks you to select *Keep head control* within 20 seconds (in scanning mode, within 12 scanning steps if that is longer). Do nothing: EyeAccess goes back to eye gaze. Set the centre again and select *Keep head control*.
    5. *Home* shows *Head control is on*, and the pause control reads *Pause head control*.
+   6. With head control on and the calibration of the set-up still saved: the *Selection test (pilot)* offers the 3 × 6 and 2 × 4 grids but not the grid sized from a calibration, and the *Typing test (pilot)* says that its keys use the smallest size, 1.2 cm, because the eye-gaze calibration does not apply to head control.
 3. **Facial gesture switch** (ADR-040). Scanning on; *Control methods*, the gesture switch.
    1. For each gesture (open the mouth, raise the eyebrows, smile, close both eyes for 0.8 s): *Try it* shows the strength and counts each deliberate gesture.
    2. Choose *Close both eyes*. Blink naturally for 60 seconds while watching the screen: record the count, which should stay at 0.
@@ -330,7 +331,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
    3. Turn on *Reduced motion*: the answers stand still and work by dwell and touch.
 5. **Rest reminders** (ADR-039). Set 10 minutes. Use eye control for 10 minutes: the banner appears at the top, blocks nothing and disappears after 20 seconds. Then pause for a minute and resume: the count starts again.
 6. **Speech** (ADR-041). *Settings*, *Speak text aloud*.
-   1. With an offline voice installed for English and for Greek (in the phone's text-to-speech settings), *Speak* in the keyboard, in the browser's *Links* list and in *Quick answers* speaks in the language of the text.
+   1. With an offline voice installed for English and for Greek (in the phone's text-to-speech settings), *Speak* in the keyboard and in the browser's *Links* list speaks in the language of the text, and so does choosing *Yes*, *No* or *Help* in *Quick answers*.
    2. Put the phone in airplane mode and repeat: speech still works.
    3. Remove or disable the offline voice of one language: EyeAccess says that no offline voice is available and speaks nothing.
    4. The password field shows no *Speak* button.
@@ -431,7 +432,7 @@ D-12 SWITCH ACCESS AND VOICE ACCESS
 
 D-13 PHASE 6 CONTROL METHODS  (step: as written yes / no + note)
   1 Scanning:  1.1:  1.2 bar / Space / Enter:  1.3:  1.4:  1.5:
-  2 Head control:  2.1:  2.2 corners reached:  2.3 note:  2.4:  2.5:
+  2 Head control:  2.1:  2.2 corners reached:  2.3 note:  2.4:  2.5:  2.6 grids / typing note:
   3 Gesture switch:  3.1 each gesture:  3.2 natural blinks counted in 60 s:  3.3:
   4 Quick answers:  4.1 Yes / No / Help by following:  4.2:  4.3:
   5 Rest reminder:

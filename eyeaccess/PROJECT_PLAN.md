@@ -1,7 +1,7 @@
 # EyeAccess: Project Plan
 
-**Status:** Phase 5 built; CI run 49802061438 on commit `ca16ab5` passed every check on the API 28 and API 36 emulators (§8.6). Gate G5 is **not assessed**: it needs the browsing pilot (TP-UX-03) and the network audit (TP-PRIV-04), neither of which has been run; every automated security test (TP-SEC-01 to TP-SEC-09) passes. Gates G2, G3 and G4 are also not assessed for want of device and pilot data (§8.5, §8.4, §8.1), so **the MVP is built but not complete**. Phase 1 is complete; Gate G1 passed (§8.2).
-**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026; Phase 5 update 16 December 2026
+**Status:** Phase 6 built; every required CI check passes (run 50596638915; §8.7). Gate G6 is **not assessed**: it needs a study with intended users under ethics approval, and owner decision D5 is open; the study protocol is ready for ethics review ([docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md)). Gates G2 to G5 are also not assessed, for want of device and pilot data (§8.6, §8.5, §8.4, §8.1), so **the MVP is built but not complete**, and no part of EyeAccess has been tried by a person with their eyes. Phase 1 is complete; Gate G1 passed (§8.2).
+**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026; Phase 5 update 16 December 2026; Phase 6 update 20 December 2026
 **Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Test plan](TEST_PLAN.md)
 **Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).
 
@@ -203,7 +203,7 @@ No dates are given, because staffing and access to participants are unknown.
 
 **Exit: Gate G5. The MVP is complete when G1–G5 have passed.**
 
-### Phase 6: Accessibility improvements (effort L)
+### Phase 6: Accessibility improvements (effort L) ⏳ Built; Gate G6 needs the intended-user study (§8.7)
 
 **Objective.** Robustness and alternatives for real users, and the first studies with intended users.
 
@@ -341,9 +341,9 @@ The gates are **binding**. A failed gate triggers the stated response. It is nev
 | D2 | Before Phase 8 | Code licence (Apache-2.0 proposed) and application ID (ADR-018) | Open |
 | D3 | Before public release (Phase 8) | Legal review of the Greek and English lexicon licences (ADR-016) | **Engineering review done in Phase 4** ([docs/LEXICON_LICENCES.md](docs/LEXICON_LICENCES.md)); the legal confirmation is open. |
 | D4 | Phase 3 | Pilot participants (n ≥ 10) and a consent procedure | Open |
-| D5 | Before Phase 6 | **Ethics approval and clinical partners** (occupational therapists or speech and language therapists) for studies with intended users | Open |
+| D5 | Before the Phase 6 study | **Ethics approval and clinical partners** (occupational therapists or speech and language therapists) for studies with intended users | **Open.** The study protocol is ready for the ethics application ([docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md), draft 0.2); its sponsor, chief investigator, clinical partners, committee and data protection officer are to be named. |
 | D6 | Phase 2 onwards | Test devices: low-end Android 9–10, mid-range Android 13–15, Android 16/17 flagship, a 10-inch or larger tablet, and a stable mount. **Gate G2 cannot be assessed without at least one physical device.** | **Open.** Phase 2 was built without devices (the Phase 2 reply was "Continue"). Its device criteria wait for the procedures in [docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md) (§8.1). |
-| D7 | Phase 8 | Medical-device regulatory advice for the intended markets (feasibility report §5.4) | Open |
+| D7 | Before the Phase 6 study (regulatory status of the study); Phase 8 (the release) | Medical-device regulatory advice for the intended markets (feasibility report §5.4) | **Open.** Moved forward in Phase 6: a written opinion on whether the study is a clinical investigation under the MDR or national law is a precondition of the first session (STUDY_PROTOCOL §1, item 3). |
 
 ---
 
@@ -381,12 +381,16 @@ The gates are **binding**. A failed gate triggers the stated response. It is nev
 | R17 | App size. MediaPipe ships native libraries for four ABIs: the debug APK is 122,943,815 bytes and the unsigned release APK 81,723,907 bytes (CI run 48288739609), a burden on low-end devices | Certain | Medium | TL | APK size in CI | Distribute an Android App Bundle, so that each device downloads one ABI; or split APKs by ABI for direct installs (Phase 8) | Open (added in Phase 2) |
 | R11 | Over-reliance on a fragile tool for communication | Medium | Critical | CLIN | Study observations | Warnings in onboarding and the README; keep AAC and caregiver routes; never an emergency channel | Open |
 | R12 | Fairness: lower accuracy for some groups (glasses, skin tone, eye shape, age) | Medium | High | HCI | Stratified pilot analysis | Diverse pilots; report by group; per-user target sizing | Open |
+| R18 | Unintended selections from the Phase 6 inputs: a facial gesture made while speaking or smiling, a natural blink taken for the eye-close gesture, a pursuit matched by chance, or a switch key pressed by accident | Medium | High | HCI | D-13 step 3.2 (natural blinks counted); study observations; stop rule of STUDY_PROTOCOL §11 | All off by default; holds, hysteresis and refractory times; the Try it screen; the facial gesture works only in scanning mode; Help calls no one | Open (Phase 6) |
+| R19 | The intended-user study is a clinical investigation of a medical device under the MDR or national law, which would need authorisations the protocol does not plan for | Medium | High | LEG | The regulatory adviser's written opinion (D7) | Precondition of the first session (STUDY_PROTOCOL §1, item 3); no medical claims; the protocol is revised to the adviser's opinion | Open (Phase 6) |
 
 **Review:** the register is reviewed at the end of every phase. New risks get the next free ID.
 
 **Review at the end of Phase 1** (9 December 2026): R10 is mitigated by the CI workflow; R13, R14 and R15 were added during Phase 1; the other risks are unchanged.
 
 **Review at the end of Phase 2** (9 December 2026): R5 is mitigated for MediaPipe 1.3.0; R15 was triggered, because no device results exist; R16 (third-party data flows) and R17 (app size) were added; R6 waits for the soak test; the other risks are unchanged.
+
+**Review at the end of Phase 6** (20 December 2026): R1's responses, head control and scanning, are built but untested with a face; R3 and R11 now have the study protocol's measures (own AAC kept available, stop rules); R13: lint also reports MediaPipe Tasks Vision 1.5.0 and activity-compose 1.13.1, not adopted yet; R15 is unchanged, because no device check has been run; R18 (unintended selections from the new inputs) and R19 (regulatory status of the study) were added; the other risks are unchanged.
 
 ---
 
@@ -417,6 +421,86 @@ PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md are updated in t
 ## 8. Project checkpoints
 
 Newest first. The section numbers do not change when a checkpoint is added, so references from the other documents stay valid.
+
+### 8.7 End of Phase 6
+
+**Status, 20 December 2026: Phase 6 is built; every required CI check passes (run 50596638915, commit `890c395`). Gate G6 is not assessed: it needs a study with intended users under ethics approval, and owner decision D5 (ethics approval and clinical partners) is open. The study protocol is ready for ethics review ([docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md), draft 0.2); nobody has been recruited, and no study has been run or simulated. Nobody has used scanning, head control, the gesture switch or Quick answers with a real face.**
+
+**Gates G2 to G5, assessed first,** as the Phase 6 instruction (§9c) asked: no device results (D6) and no pilot data (D4) have arrived since Phase 5, so G2, G3, G4 and G5 all stay **not assessed**. Their tables in §8.1, §8.4, §8.5 and §8.6 are unchanged.
+
+**Assumption.** The Phase 5 report asked whether to start Phase 6 now or to run the pilots and device checks first, and the reply was "Continue". It was taken to mean: build Phase 6 now, without device or pilot data. This adds no risk to anyone: the study protocol makes the pilots, the device checks, ethics approval, clinical partners and a written regulatory opinion preconditions of the first session (STUDY_PROTOCOL §1).
+
+**What was built** (details in ARCHITECTURE §12, TEST_PLAN §3.6 and ADR-036 to ADR-043). The decisions ADR-036 to ADR-042 were written at the start of the phase and committed with the first Phase 6 code (`56fc329`); ADR-043 and the corrections listed below came from the CI runs and the end-of-phase review.
+
+- `:core:engine` (pure): `ScanningController` (ADR-036); `HeadPointer` and `HeadCentreCapture` (ADR-037); `DriftCorrector` (ADR-038); `RestReminder` (ADR-039); `FacialGestureSwitch` and `PursuitDetector` (ADR-040); `VoiceChoice` and `SpeechChunks` (ADR-041).
+- `:core:model`: the Phase 6 settings, every one off by default, so dwell with eye gaze stays the default (ADR-007); `PointerConfig` on the gaze port; a few blendshape scores on each frame, in memory only; the `SpeechOutput` port.
+- `:core:ui`: scanning in the interaction host, the highlight, the Select bar and the `SWITCH` target role; `SpeakButton`.
+- `:feature:settings`: Control methods (pointer, selection method and scanning step, gesture switch, drift correction, rest reminders, Quick answers); the speech switch and, on Android 13 and later, the language choice (ADR-042).
+- `:feature:calibration`: head-control setup with keep-or-revert; the gesture switch's Try it screen; Quick answers; the selection test with head control.
+- `:feature:keyboard` and `:feature:browser`: Speak buttons (never for password fields).
+- `:app`: wiring; Space, Enter and keypad Enter as switch keys while scanning runs; the rest-reminder banner; `AndroidSpeechOutput`; `AppLanguage`; one `<queries>` entry, for text-to-speech engines; the generated locale configuration and `localeFilters`; Delete all data also resets the language; with head control, sizes from the eye-gaze calibration are not used (ADR-037); version 0.6.0-phase6 (versionCode 5).
+- Audits: TP-PRIV-01 also checks package-visibility queries (only `TTS_SERVICE` is allowed, and it is required); TP-PRIV-05 allows text-to-speech only in the speech output, with no speech file and no speech recognition.
+- Tests: TP-UNIT-12 to TP-UNIT-18 (JVM), TP-INST-10 and TP-INST-11 (emulators), and the automated part of TP-A11Y-01 with the Accessibility Test Framework (ADR-043).
+- Documents: the study protocol for intended users; device procedures D-11 (Accessibility Scanner, TalkBack, large fonts, contrast), D-12 (Switch Access, Voice Access) and D-13 (the Phase 6 modes with a real face).
+
+**Gate G6** (§4):
+
+| Criterion | Evidence | Status |
+|---|---|---|
+| A study with intended users completed under ethics approval | Protocol draft 0.2 ready for ethics review; not submitted; D5 open; the pilots (D4) and device checks (D6) it requires first have not been run | **Not assessed: needs D5, then D4 and D6** |
+| SUS reported, design target ≥ 70 | SUS, and its Greek version, chosen and scored as set out in STUDY_PROTOCOL §10; no data | **Not assessed** |
+| No safety incident | Definitions, reporting and the pause rule in STUDY_PROTOCOL §12, and a proposed reading of "no safety incident" for the committee (§12.4); no session has taken place | **Not assessed** |
+| Users who fail G3-level accuracy can complete core tasks through scanning or head pointing | Scanning and head control built; tested on emulators with synthetic samples and clicks (TP-INST-10, TP-INST-11), never with a face; core tasks CT1 to CT4 defined (STUDY_PROTOCOL §9.7) | **Not assessed** |
+
+**The rest of the Phase 6 instruction:**
+
+| Item | Outcome |
+|---|---|
+| Dwell stays the default; blinking is never the default | Every Phase 6 setting starts off (TP-UNIT-18). Closing both eyes for 0.8 s is only an opt-in gesture of the scanning switch (ADR-040) |
+| Head control never presented as eye tracking | Every label says "head control"; samples carry `HEAD_POINTER` (TP-UNIT-13, TP-INST-11); eye-gaze sizes are not used with head control (ADR-037) |
+| Drift correction, with its effect measured on recorded traces (TP-REPLAY-01) | Built; off by default. **Not measured**: no recorded traces exist yet. `ReplayTest` replays each trace with drift correction once traces exist; until then only synthetic traces test it |
+| The language override, decided with evidence | ADR-042: in the app on Android 13 and later; the phone's language on Android 9 to 12 |
+| Every control a standard, touch-operable control with a label | TP-INST-02 and TP-INST-11 labels pass; the Accessibility Test Framework found one error, fixed (ADR-043) |
+| TP-A11Y-01 and TP-A11Y-02 where a device allows | No device: the automated part of TP-A11Y-01 runs in CI; the manual parts are procedures D-11 and D-12 |
+| The study protocol, ready for an ethics committee; no study run, simulated or reported | Written; nothing run, simulated or reported |
+| No camera image, typed text or browsing activity stored, logged or sent | TP-PRIV-05 passes. The only new stored data are the head-control centre (two angles) and the new settings (ARCHITECTURE §13.1) |
+| The 16 KB browser tests stay open | Still open (below) |
+
+**Found and fixed in Phase 6:**
+
+1. **A compile error** (run 50331168664): a dwell toggle passed its click callback where the gaze target's role was expected (`DwellControls.kt:129`), so `:core:ui` did not compile; fixed in `bbec1ab`.
+2. **Lint errors** (run 50332779334): three `RestrictedApi` reports on the key-dispatch override in `MainActivity`. The method is the public `Activity.dispatchKeyEvent`, which androidx.core's `ComponentActivity` overrides and restricts to the AndroidX libraries; the report is suppressed there, with the reason in the code (`cb5269c`).
+3. **An unlabelled element** (run 50335351434, API 36 and the 16 KB emulator): the Accessibility Test Framework's first run found the empty answer display of Quick answers, which gave a screen reader nothing to read. It now reads "Chosen answer: none yet" (`da81df5`). Its other findings were low contrast of disabled controls, accepted under WCAG 2.x (ADR-043).
+4. **The selection test needed an eye-gaze calibration** (found in review): a person using head control could not take it, so the study could not measure head control. It now works with head control, without the calibration-sized grid (`da81df5`).
+5. **Eye-gaze key sizes used with head control** (found in review): with an eye-gaze calibration saved, the keyboard and the typing test sized their keys from it even while head control moved the pointer. They now use the smallest pitch with head control, and the typing test says why (`bd75500`).
+6. **Documents that did not match the code** (found in review): ADR-036 said the paused Select bar reads Resume (it reads Paused and does nothing); ADR-040 gave the pursuit circle as 40% of the screen (it is 30% of the panel, about 5 to 7 degrees per second); ADR-039's rest rule and ADR-041's Speak buttons were inexact; ARCHITECTURE §6 said head control maps the head as Project Gameface does, although Gameface's mapping was never examined. All corrected on 20 December.
+7. **CI infrastructure** (run 50594789485): Maven Central answered HTTP 429 (Too Many Requests) while Gradle resolved the build-logic plugins, so nothing was compiled, as in Phases 3 and 4 (§8.4 item 6, §8.5 item 6). Gradle's retries (about 2 minutes) were not enough. The workflow now keeps Gradle's downloads between the runs of a branch, with the restore and save steps of `actions/cache` and its documented Gradle paths (`~/.gradle/caches`, `~/.gradle/wrapper`). The build job saves them after the release build has resolved every configuration, and the emulator jobs restore them, so a run downloads only what changed (`890c395`). The cache holds Gradle's files only, no app or user data.
+
+**CI runs in Phase 6** (workflow `.github/workflows/eyeaccess-android.yml`):
+
+| Run | Commit | Result | What it showed |
+|---|---|---|---|
+| 50331168664 | `56fc329` | Failed (build job) | Item 1: `:core:ui` did not compile; the emulator jobs were skipped. |
+| 50332779334 | `bbec1ab` | Failed (build job) | Item 2: three lint errors; the JVM tests had passed. |
+| 50335351434 | `cb5269c` | Failed (emulator jobs) | API 28: every test passed. API 36: one failure, the Accessibility Test Framework's error of item 3. 16 KB: the same error, and the browser tests ended by the low-memory killer (§8.6). |
+| 50593305339 | `da81df5` | Cancelled by the next push | Build job passed: 399 JVM tests, no failures, 1 skipped (TP-REPLAY-01); 9 lint warnings, all about newer versions; the privacy audits, the R8 release build and 16 KB alignment passed. |
+| 50594789485 | `bd75500` | Failed before compiling | Item 7: HTTP 429 from Maven Central; the emulator jobs were skipped. |
+| 50596638915 | `890c395` | **Passed** (all required jobs) | Final Phase 6 run, with the cache of item 7 (saved by the build job, restored by both emulator jobs). JVM: 399 tests, no failures, 1 skipped (TP-REPLAY-01). Emulators: 175 tests, no failures, 4 skipped (the camera-frames step on both, and the two WebView 69 checks on API 28); `ControlMethodsTest` ran its 8 tests, the typing test with head control included. The Accessibility Test Framework found no error on the 14 screens it checked; its warnings were the accepted contrast of disabled controls. Lint: 9 warnings, all about newer versions. The privacy audits, R8 and 16 KB alignment passed. 16 KB emulator: `:app` 30 tests passed (1 skipped); the browser tests ended again with "Process crashed". |
+
+**Limitations and risks carried forward:**
+
+- **Nobody has used the Phase 6 modes with a real face.** Whether people who fail G3-level accuracy can complete the core tasks through scanning or head control is unknown until the study (R1, R3).
+- **Pursuits may fail often.** At these sizes the iris moves only about 1 to 2 pixels in the camera image, close to landmark noise (ADR-040).
+- **Unintended selections from the new inputs** (R18): a facial gesture made while speaking or smiling, or a natural blink counted as the eye-close gesture. All are off by default, with holds, refractory times and the Try it screen; D-13 step 3.2 counts natural blinks.
+- **Drift correction is unmeasured** until recorded traces exist (TP-REPLAY-01); it stays off by default.
+- **Head control:** it needs about 15 degrees of head turn each way; the centre must be set again when the posture changes; key sizes do not follow head-control accuracy, which nothing measures yet (ADR-037).
+- **Scanning** still needs a pointer to be set up (a calibration or a head centre), and while it runs, Space and Enter from a hardware keyboard reach no text field or page (ADR-036).
+- **Speech** depends on the phone's engine and voices; Greek offline voices may be missing; EyeAccess cannot check what the engine does with the text (ADR-041).
+- **The language choice** exists only on Android 13 and later (ADR-042).
+- **Automated accessibility checks** run only on the API 36 emulators and only on screens reached without a calibration; the manual checks (D-11, D-12) have not been run (R15).
+- **The 16 KB page-size emulator** still ends the browser tests through its low-memory killer (§8.6; R5). In run 50596638915 `:app`'s tests passed there, the accessibility checks included, and the browser tests ended after one test.
+- **The regulatory status of the study** (D7) is now a precondition of the first session, not a Phase 8 item (STUDY_PROTOCOL §1, item 3; R19).
+- **Newer library versions:** lint now also reports MediaPipe Tasks Vision 1.5.0 and activity-compose 1.13.1. Version 1.3.0 of MediaPipe stays until the newer one's API, the 16 KB alignment of its native libraries and the replacement of its usage logger (ADR-020) are checked (R13).
 
 ### 8.6 End of Phase 5
 
@@ -778,7 +862,20 @@ Newest first. The section numbers do not change when a checkpoint is added, so r
 
 **Next step (at the time):** Phase 1 (Foundation). Phase 1 is now complete (§8.2).
 
-## 9. Exact instruction to start Phase 6
+## 9. Exact instruction to start Phase 7
+
+Phase 7 is optional and experimental: it decides, on evidence, whether EyeAccess should ever control other apps (§3, Phase 7; Gate G7). **It supplies none of the evidence that the earlier gates lack.** Gates G2 to G6 wait for devices, pilots and the study, not for more code, so the most useful next step is still the device checks and the pilots. Before sending the message below, if you can:
+
+1. Run the device procedures in docs/DEVICE_TESTS.md, D-1 to D-13, on at least the reference device (D6).
+2. Run the pilots in docs/PILOT_PROTOCOL.md with consenting adults (D4): gaze (§1 to §5), typing (§6) and browsing (§7).
+3. Submit the ethics application with docs/STUDY_PROTOCOL.md, recruit clinical partners (D5) and ask a regulatory adviser for the opinion that the protocol requires (D7; STUDY_PROTOCOL §1, item 3).
+4. For Phase 7's policy reading, let the build session read Google Play's policy pages: allow `support.google.com` in the cloud environment's network settings, or have the text of the three pages (the AccessibilityService policy, the `isAccessibilityTool` declaration and the Data safety section) ready to paste. Phase 7 must not rely on secondary sources for them.
+
+Then replace the square brackets, writing "none yet" where you have no results, and send:
+
+> Here are my device results [paste one results block per device from D-1 to D-13, or "none yet"], my pilot results for gaze, typing and browsing [paste the TP-ACC, TP-UX-01, TP-UX-02 and TP-UX-03 tables, or "none yet"], with pseudonymous IDs only, the status of ethics approval and clinical partners [approved / applied / not started], the regulatory opinion for the study [received / requested / not started], and the Google Play policy text [the build session can now reach support.google.com / pasted below / neither]. First assess whatever these results allow of Gates G2 to G6 in `eyeaccess/PROJECT_PLAN.md` §4, and record the outcome in PROJECT_PLAN §8, TEST_PLAN §3 and DECISIONS.md; if a gate fails, apply its fallback exactly as written there and stop with a report. Otherwise proceed with **PHASE 7 — Optional system-wide control** for EyeAccess, exactly as defined in PROJECT_PLAN §3 (Phase 7) and Gate G7 in §4, on the working branch. This is a decision phase: nothing it builds is part of the app's default experience or of a release. (1) Read the primary Google Play policy text on AccessibilityService use, the `isAccessibilityTool` declaration and the Data safety section, and record each requirement, quoted with its source and date, in DECISIONS.md before building on it; if the primary text cannot be read, stop and tell me. (2) **Spike A:** an AccessibilityService pointer in its own optional module, off by default and enabled only in Android's own accessibility settings, after an in-app explanation and the user's explicit consent. It serves only the user's assistive purpose: it moves a pointer and acts through gestures and global actions, reads no more of the screen than pointing needs, and never collects unrelated screen content or typed information. Find out, from official documentation and from a test, whether the camera can be used while no EyeAccess activity is visible, on API 36 and on API 37; use a device for the test if the emulators still have no front camera. (3) **Spike B:** an input method in its own optional module that reuses the gaze keyboard, with no network access, no logging of keys and no learning of typed words, and that respects each field's password and privacy flags, verified in the API reference. For each spike, write the Gate G7 go or no-go with the policy text and the spike results it rests on, the privacy and security risks, and what a production version would need. Every ADR-015 rule stands: no camera image, typed text, screen content or browsing activity is stored, logged or sent, and nothing is collected for analytics. Extend TP-PRIV-01 and TP-PRIV-05 to every new service, permission and module, keep the privacy audits passing and keep CI green; the 16 KB browser tests stay open until a device or a larger emulator runs them (§8.6). Do not present either spike as ready for users. At the end, report the objective, architecture, files, implementation, build commands and output, test results, limitations and the Gate G7 decision; update PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md; commit and push; and give me the exact instruction for Phase 8.
+
+## 9c. Instruction proposed for Phase 6 (kept for the record)
 
 Phase 6 is the first phase with intended users, so part of it cannot start without approvals. Its engineering (the alternative input modes and robustness features) can be built now; **its studies must not start until ethics approval and clinical partners are in place (D5)**, and they should follow the pilots (D4), because Gate G6 includes users who fail G3-level accuracy, which only the pilot defines in practice. Before sending the message below, if you can:
 

@@ -4,9 +4,9 @@
 |---|---|
 | **Full title** | Usability, workload and safety of a camera-based eye-gaze, head-control and scanning interface on Android phones for adults with severe motor impairments: a descriptive mixed-methods study |
 | **Short title** | EyeAccess intended-user study |
-| **Protocol version** | Draft 0.1, 18 December 2026, written in Phase 6 |
+| **Protocol version** | Draft 0.2, 20 December 2026, written in Phase 6. Draft 0.1 (18 December 2026) was changed for the selection test and key sizes with head control (§1 item 8, §9.3, §9.4, §18). |
 | **Status** | **Draft for ethics review. Not submitted and not approved. No participant has been recruited and no data exists.** Nothing in this document reports a result. |
-| **App version studied** | 0.6.0-phase6, or a later version fixed before the first session. The version is recorded at every session and never changed during a participant's sessions. |
+| **App version studied** | 0.6.0-phase6 as finished in Phase 6 (commit `bd75500` or later), or a later version fixed before the first session (§1, item 8). The version is recorded at every session and never changed during a participant's sessions. |
 | **Sponsor** | To be named (owner decision D5) |
 | **Chief investigator** | To be named |
 | **Clinical partners** | To be named: occupational therapists, speech and language therapists, or the participants' own clinicians (D5) |
@@ -35,7 +35,7 @@
    - the Phase 3 to 5 pilots with adults without motor impairments (owner decision D4; [pilot protocol](PILOT_PROTOCOL.md)), so that the study is not the first use of each task by anyone;
    - the [device tests](DEVICE_TESTS.md) D-1 to D-3 and D-11 to D-13 on every study phone, with results recorded. A study phone that fails D-1, D-2 or D-13 is not used.
 7. **Participant materials in each language** (English, Greek or both). Each translation is checked by a bilingual clinician, with back-translation where the committee requires it.
-8. **The selection test works with head control.** In version 0.6.0-phase6, the selection test (TP-UX-01) appears only after a gaze calibration. Until a later version lifts that limit, §9.3 uses the core tasks (§9.7) for head control and scanning.
+8. **The study build is fixed and recorded.** It is the Phase 6 build (version 0.6.0-phase6, commit `bd75500` or later) or a later one, in which the selection test (TP-UX-01) also works with head control and key sizes from an eye-gaze calibration are not used with head control (ADR-037). Every study phone runs the same build for the whole study.
 
 ---
 
@@ -233,7 +233,7 @@ Before the first session, each investigator and clinical partner:
 2. Positioning (§8.2) and *Camera setup*.
 3. **Eye gaze**, if the participant has voluntary eye movements: *Calibrate eye control*; save; transcribe the calibration report (median error in cm and degrees, RMS precision, data loss, recommended target size). Then the *Selection test (pilot)*: the 3 × 6 grid, then the 2 × 4 grid, 30 prompted targets each, as in the pilot protocol §3 step 4, without the reading passage. A grid is skipped if the participant or the clinical partner asks.
 4. **G3-level accuracy** is noted for each participant who used eye gaze: met if they reach at least 90% correct selections on the 3 × 6 grid, a median error of 1.5 cm or less and an RMS precision of 0.5 cm or less (project plan §4, G3).
-5. **Head control**, if the clinical partner suggests it, or if eye gaze did not reach G3-level accuracy and the participant wishes to try it: *Settings*, *Control methods*, *Set up head control*; read the screen's explanation that head control follows the head, not the eyes; *Set the centre*; choose the head turn (10 to 30 degrees) with the occupational therapist. EyeAccess then asks *Keep head control?* and returns to eye gaze if nobody answers (ADR-037); the investigator explains this beforehand.
+5. **Head control**, if the clinical partner suggests it, or if eye gaze did not reach G3-level accuracy and the participant wishes to try it: *Settings*, *Control methods*, *Set up head control*; read the screen's explanation that head control follows the head, not the eyes; *Set the centre*; choose the head turn (10 to 30 degrees) with the occupational therapist. EyeAccess then asks *Keep head control?* and returns to eye gaze if nobody answers (ADR-037); the investigator explains this beforehand. Then the *Selection test (pilot)* with head control: the 3 × 6 grid, then the 2 × 4 grid, as in step 3. The grid sized from a calibration is not offered with head control, because its size comes from eye-gaze accuracy. These results describe head control; G3-level accuracy (step 4) is noted for eye gaze only.
 6. **Scanning**, if the clinical partner suggests it, or if neither eye gaze nor head control was usable for direct selection: *Control methods*, *Scanning*; choose the select input (§8.3) and the scanning step time with the clinical partner, starting at the default of 1.5 seconds and making it longer if the participant needs more time to react (ADR-036). If the facial gesture switch is used, set it up on its screen and check, with *Try it*, that the gesture is detected when made and not otherwise.
 7. **Core tasks CT1 and CT2** (§9.7) with each method that the participant can use, in the order tried.
 8. Debrief: comfort, tiredness and anything confusing, by the participant's own method.
@@ -244,7 +244,10 @@ Before the first session, each investigator and clinical partner:
 2. **Introduction** on *Try the keyboard*, as in the pilot protocol §6.3, step 3. The participant may type a few words of their own choice, which are not recorded and which EyeAccess does not keep.
 3. **Core task CT3:** *Typing test (pilot)*, the participant's language, *Practice: 5 phrases*. Read out the screen's instruction. Transcribe the results screen (per phrase: words per minute, selections per character, error rate, corrections) before leaving it; take no photographs.
 4. **Optional:** one block of 10 phrases, if the participant wishes and the clinical partner agrees, with a break before it.
-5. Record the method and settings used. With head control or scanning, the typing test notes that eye control is not calibrated and uses the smallest keys (1.2 cm); the note's sentence about results typed by touch does not apply to them. Record that the note was shown.
+5. Record the method and settings used, and the note the typing test showed about key size:
+   - with head control, the keys always use the smallest size, 1.2 cm, and the test says so, because the eye-gaze calibration does not apply to head control;
+   - with eye gaze, the keys follow the calibration of this screen orientation; without one they use 1.2 cm, and the test notes that eye control is not calibrated;
+   - with scanning, the keys follow the pointer in use, as above; scanning, not pointing, selects them, so the number of keys on a page sets how long a scan takes.
 6. Debrief.
 
 ### 9.5 Session 3: browsing
@@ -504,7 +507,7 @@ The analysis is locked when all participants have finished. After that, the key 
 5. The reading of "no safety incident" for Gate G6 (§12.4).
 6. The data protection points of §13.5 and the retention periods of §13.4.
 7. Whether the study is registered in a public registry.
-8. Whether the study needs a version of EyeAccess in which the selection test works with head control (§1, item 8).
+8. Which build of EyeAccess the study uses (§1, item 8), and whether head-control accuracy should be measured, for example with the selection test, before typing (ADR-037: key sizes do not yet follow head-control accuracy).
 
 ---
 

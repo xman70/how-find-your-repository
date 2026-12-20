@@ -1,7 +1,7 @@
 # EyeAccess: Test Plan
 
-**Status:** Phase 1 to Phase 5 tests implemented and run in CI. Every automated test passes on the API 28 and API 36 emulators (Phase 1: run 48230691601; Phase 2: run 48288739609; Phase 3: run 48404084466; Phase 4: run 48539056532; Phase 5: run 49802061438). On the 16 KB page-size emulator, which has 2 GB of memory, the tests are cut short when Android's low-memory killer ends the test process (§3.5). The manual checks, the device procedures and the pilots have not been run. Results are in §3.1 to §3.5, one section per phase. Each phase adds its tests and reports the real results.
-**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026; Phase 5 update 16 December 2026
+**Status:** Phase 1 to Phase 6 tests implemented and run in CI. Every automated test passes on the API 28 and API 36 emulators (Phase 1: run 48230691601; Phase 2: run 48288739609; Phase 3: run 48404084466; Phase 4: run 48539056532; Phase 5: run 49802061438; Phase 6: run 50596638915). On the 16 KB page-size emulator, which has 2 GB of memory, the tests are cut short when Android's low-memory killer ends the test process (§3.5). The manual checks, the device procedures, the pilots and the study with intended users have not been run. Results are in §3.1 to §3.6, one section per phase. Each phase adds its tests and reports the real results.
+**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026; Phase 5 update 16 December 2026; Phase 6 update 20 December 2026
 **Related:** [Project plan](PROJECT_PLAN.md) (gates in §4) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Feasibility report](docs/FEASIBILITY_REPORT.md)
 
 ---
@@ -52,6 +52,12 @@
 | TP-UNIT-10 | 1 | Settings, calibration and bookmark serializers: round trip; schema migration; corrupted input | Round trip is lossless; migrations are correct; corrupt input gives defaults |
 | TP-UNIT-11 | 3 | Validation metrics: accuracy (cm, degrees), RMS sample-to-sample precision, data loss, recommended pitch (feasibility report §2.3 heuristic) | Equal to hand-computed fixtures |
 | TP-UNIT-12 | 6 | `ScanningController` timing and order; pursuit matcher (correlation threshold, false-positive rate on stationary gaze) | Matches the specification; no selection on stationary or random input in the fixtures |
+| TP-UNIT-13 | 6 | Head control: `HeadPointer` maps the neutral pose to the middle and the chosen range to the edges, filters tremor and marks its samples `HEAD_POINTER`; `HeadCentreCapture` takes the median of 2 still seconds and starts again on movement or face loss; `FaceGazeTracker` gives no head pointer without a neutral pose | As specified in ADR-037; head samples are never marked as eye gaze |
+| TP-UNIT-14 | 6 | Drift correction: `DriftCorrector` learns 20% of each error within its limits, ignores large targets on their long axis and implausible errors; on synthetic traces it halves a constant offset within 10 selections; `FaceGazeTracker` applies it to the eye pointer only while it is on | As specified in ADR-038. Recorded traces (TP-REPLAY-01) are needed before it may be turned on by default |
+| TP-UNIT-15 | 6 | Facial-gesture switch: only the chosen gesture's blendshape categories are read; it fires once after the hold and re-arms after release; a short gesture or a natural blink does not fire; sensitivity sets the threshold; a lost face cancels the hold | As specified in ADR-040 |
+| TP-UNIT-16 | 6 | Rest reminder: due after the interval of active control; pauses shorter than a minute do not count as a rest, a minute does; off at 0; a new interval starts the count again | As specified in ADR-039 |
+| TP-UNIT-17 | 6 | Speech: a voice that needs the network, or is not installed, is never chosen; the best offline voice of the language is chosen, ties by name; Greek letters make a text Greek; long text is split at spaces within the engine's limit | As specified in ADR-041 |
+| TP-UNIT-18 | 6 | Phase 6 settings: every new mode starts off; values outside their limits are brought within them, also when read from the file; a Phase 5 settings file reads as dwell with eye gaze and every new option off; unknown names fall back to the defaults; a head centre needs both angles | Defaults as in ADR-036 to ADR-041 |
 | TP-INST-01 | 1 | Navigation on API 28 and API 36: on-screen Back and the system back gesture (predictive back) | Correct destination; no crash; state restored after rotation |
 | TP-INST-02 | 1 | Semantics: every interactive element has a label; every screen can be operated by touch and by TalkBack | No unlabeled controls; all actions reachable |
 | TP-INST-03 | 1 | Settings persist across process death | Values restored |
@@ -61,6 +67,8 @@
 | TP-INST-07 | 1 (DataStore); 5 (WebView data) | Delete all data | DataStore files reset; cookies, cache and web storage empty; onboarding shown |
 | TP-INST-08 | 2 | Face model on the device: the bundled model loads; a model is created on the GPU or through the CPU fallback; the landmark indices match MediaPipe's own sets; MediaPipe's usage logger is its no-op logger, and the excluded libraries are absent (ADR-020) | All pass on every emulator; the delegate used and any GPU error are recorded |
 | TP-INST-09 | 5 | Browser screen, driven through its own controls as a gaze user drives it: a new tab offers only what works without a page; typed addresses open, are upgraded to https or are explained; the links list follows links, presses buttons and types into fields; Area lists only what is in the chosen area; Up and Down move the page by half a view; tabs keep their pages and stop at 4; bookmarks are saved, opened and removed; Clear browsing data asks first, then closes every tab and deletes cookies | All pass on every emulator |
+| TP-INST-10 | 6 | Scanning on the device, with synthetic samples written by the test (`:core:ui`): the highlight moves through the buttons in order; a switch press selects only the highlighted button and scanning starts again at the top; dwell on the Select bar holds the highlight and selects it; ordinary buttons do not respond to dwell while scanning; turning scanning off restores dwell; the paused bar says Paused and ignores dwell | All pass on API 28 and API 36 |
+| TP-INST-11 | 6 | Control methods in the app (`:app`): the choices are stored and shown; head control is labelled as head control, and choosing eye gaze without a calibration keeps head control; the selection test works with head control, without the calibration-sized grid; with head control the typing test says that its keys use the smallest size, and not that eye control is uncalibrated; Quick answers stand still with reduced motion and show the chosen answer; speech can be turned on and off; the interface language can be chosen on Android 13 and later, and on API 28 Settings says that EyeAccess follows the phone's language; every actionable element of the Phase 6 screens has a label | All pass on API 28 and API 36 |
 | TP-REPLAY-01 | 3 | Landmark traces → features → fitting → pointer → validation metrics (`ReplayTest`) | The replay completes and prints the validation summary; once traces exist, each also gets a stored expected summary to compare with. Traces contain **landmarks and timestamps only**, come from consenting team members, and are kept **outside the repository**, passed with `-Deyeaccess.replayDir` (ADR-025), so that a person's data can be deleted on request. Without traces the test is skipped. |
 
 ### 3.1 Phase 1 implementation and results
@@ -199,6 +207,40 @@
 
 **Device procedures and pilot:** TP-PRIV-04 (network capture, `docs/DEVICE_TESTS.md` D-8), TP-PRIV-07 (transfer check, D-9), the recents check (D-10, ADR-033) and the browsing pilot TP-UX-03 (`docs/PILOT_PROTOCOL.md` §7). None has been run.
 
+### 3.6 Phase 6 implementation and results
+
+**Where the results come from.** CI run 50596638915 on commit `890c395`, which holds the final Phase 6 code (its own change was to the CI workflow only). JVM: 399 tests, no failures, 1 skipped (TP-REPLAY-01, no traces). Emulators: 175 tests, no failures, 4 skipped. On API 28: `:app` 29 (1 skipped), `:core:ui` 11 and `:feature:browser` 47 (2 skipped). On API 36: `:app` 30 (1 skipped), `:core:ui` 11 and `:feature:browser` 47. The skipped tests are the camera-frames step on both emulators, which have no front camera, and, on API 28's WebView 69, the Safe Browsing check (the device's user has not opted in) and the renderer-crash check (pages render in the app's process), as in Phase 5. Lint: 9 warnings, all about newer versions (Gradle, Kotlin, activity-compose, MediaPipe Tasks Vision and the target API level). TP-PRIV-01, -02 and -05, the R8 release build and TP-REL-02 passed. **Nobody has used scanning, head control, the gesture switch or Quick answers with a real face.** The CI emulators show no face, so the `:core:ui` tests write synthetic pointer samples, which exist only inside the test, and the `:app` tests press the controls with a click. TP-REPLAY-01 is still skipped, for want of recorded traces.
+
+**Local JVM tests** in `:core:engine`, `:core:data` and `:feature:settings`:
+
+| Test class | Tests | Covers |
+|---|---|---|
+| `ScanningControllerTest` | 12 | **TP-UNIT-12 (scanning):** reading-order rows, also for targets of different heights whose centres align; the first step after a restart 1.5 times longer; the Select bar never highlighted, and a row's highlight covering the whole row; a row, then its items, then a restart at the top; an ignored row returns to the rows after two passes; holding keeps the highlight and gives a full step afterwards; 6 targets or fewer one at a time; a row with one target selected directly; the highlight follows its target when the layout moves and restarts when the target goes; disabled targets skipped; a clock that starts again skips no step |
+| `PursuitDetectorTest` | 7 | **TP-UNIT-12 (pursuits):** Pearson correlation; orbits travel clockwise on screen; following one target selects that target only; a still gaze or noise selects nothing; a mirrored or rotated camera image selects nothing rather than the wrong target; nothing during the refractory time; a lost face empties the window |
+| `HeadControlAndDriftTest` | 8 | **TP-UNIT-13** (5 tests) and **TP-UNIT-14** (3 tests, the last on synthetic traces) |
+| `FaceGazeTrackerTest` | 3 new (6 in all) | TP-UNIT-13 and -14 inside the tracker: head control needs a neutral pose and is never eye gaze; frames keep only the gesture blendshapes; drift correction moves the eye pointer only while it is on |
+| `GestureAndRestTest` | 9 | **TP-UNIT-15** (4 tests), **TP-UNIT-16** (3 tests), the splitting of long speech (TP-UNIT-17) and the Phase 6 settings limits (TP-UNIT-18) |
+| `VoiceChoiceTest` | 5 | **TP-UNIT-17** |
+| `SettingsCodecTest` | 4 new (14 in all) | **TP-UNIT-18** in the settings file |
+| `DwellTimeFormatTest` | 1 new (3 in all) | Scanning step times keep their quarter seconds in English and Greek number formats |
+| `ReplayTest` | changed | TP-REPLAY-01 also replays each trace with drift correction, causally: each validation target is corrected with what was learned from the targets before it. Skipped without traces |
+
+**Instrumented tests:**
+
+| Test class | Tests per emulator | Covers |
+|---|---|---|
+| `ScanningOnDeviceTest` (`:core:ui`) | 6 | **TP-INST-10** |
+| `ControlMethodsTest` (`:app`) | 8 | **TP-INST-11** |
+| `AccessibilityChecksTest` (`:app`) | 1, run on API 36 only | **TP-A11Y-01, automated part** (ADR-043): from a fresh install, every screen that can be reached by touch without a calibration is checked with the Accessibility Test Framework, the checks behind Accessibility Scanner: first at WARNING level, which writes every finding to the log, then at ERROR level, which fails the test |
+
+**Accessibility Test Framework results.** In run 50596638915, `AccessibilityChecksTest` passed on API 36: no errors on the 14 screens it reached (onboarding, Home, Camera setup, Calibration, Try the keyboard, the typing test, Privacy, About, Settings, Control methods, Head control, Facial gesture switch, Quick answers, and the browser with no page open). Quick answers, which failed in run 50335351434, had no finding. The warnings were the low text contrast of controls that were disabled at that moment: 2.49:1 for the Scroll up button, disabled while a screen is at its top, on 12 screens; 2.41:1 for a calibration button; and 2.41:1 for four browser toolbar buttons with no page open. They are accepted under WCAG 2.x (ADR-043). The 16 KB emulator gave the same findings.
+
+**Found by these tests and fixed** (PROJECT_PLAN §8.7): a dwell toggle registered its gaze target with the wrong call, which stopped the build (`bbec1ab`); lint reported the key-dispatch override as a restricted API (`cb5269c`); the empty answer display of Quick answers gave a screen reader nothing to read (`da81df5`).
+
+**16 KB page-size emulator** (informational job): in run 50596638915, `:app`'s 30 tests passed (1 skipped, no front camera), the accessibility checks included; they had failed there too in run 50335351434. The browser tests ended again with "Process crashed" after one test, and the device log recorded 163 low-memory kills during the job, the cause found in Phase 5 (§3.5). `:core:ui` defines no 16 KB device, so its tests run only on API 28 and API 36.
+
+**Device procedures and studies:** D-11 (Accessibility Scanner on the screens CI cannot reach, TalkBack, large fonts, contrast in use), D-12 (Switch Access and Voice Access) and D-13 (the Phase 6 modes with a real face) in `docs/DEVICE_TESTS.md`, and the study with intended users in `docs/STUDY_PROTOCOL.md` (§8.2). None has been run.
+
 ## 4. Accuracy and performance
 
 ### 4.1 Metric definitions
@@ -253,8 +295,8 @@ The Phase 2 measurements are read from the tester panel on the Camera setup scre
 | TP-UX-02 | 4 | **Text entry by gaze** with the typing test screen: frozen phrase sets in English and Greek (`TypingPhrases`: a practice block of 5 and three blocks of 10 per language; lower case, no punctuation), over two sessions. Procedure in `docs/PILOT_PROTOCOL.md` §6. | WPM, selections per character (KSPC), MSD error rate (the upper bound of the not corrected error rate, §4.1), corrections; NASA-TLX (Hart and Staveland, 1988), reported as the Raw TLX (Hart, 2006), and SUS (Brooke, 1996). G4 (proposed rule, protocol §6.5): in each language, at least 70 % of participants reach a Block 3 mean of ≥ 3 WPM and ≤ 5 % MSD error rate. |
 | TP-UX-03 | 5 | **Ten browsing tasks without touch:** (1) open a site by typing its address; (2) follow a named link; (3) scroll to find a fact; (4) go back; (5) open a new tab; (6) switch tabs; (7) add a bookmark; (8) open a bookmark; (9) type into a site's search field; (10) use the links list to open a link | Task completion (G5: ≥ 8 of 10), time, errors, assistance needed |
 | TP-UX-04 | 3–6 | 20-minute session comfort | Breaks taken, self-reported eye strain and fatigue, recalibrations needed |
-| TP-A11Y-01 | 1, 8 | Accessibility Scanner on every screen; contrast; TalkBack labels; font scale 200 % | No unresolved critical findings |
-| TP-A11Y-02 | 1, 8 | Every screen fully operable with **Switch Access** and **Voice Access**, including the first-run route (feasibility report §5.2) | All flows completed |
+| TP-A11Y-01 | 1, 6, 8 | **Automated, from Phase 6:** the Accessibility Test Framework on every screen the API 36 emulators reach without a calibration (`AccessibilityChecksTest`, ADR-043). **Manual:** Accessibility Scanner on the other screens, TalkBack, contrast in use and the largest font scale (device procedure D-11) | No framework errors; low contrast only on inactive controls (WCAG 2.x 1.4.3 and 1.4.11); no unresolved critical findings in D-11 |
+| TP-A11Y-02 | 1, 6, 8 | Every screen fully operable with **Switch Access** and **Voice Access**, including the first-run route (feasibility report §5.2), and alongside eye control (device procedure D-12) | All flows completed |
 
 ---
 
@@ -307,6 +349,8 @@ These turn the privacy constraints of the brief into tests. A failure blocks the
 **Labelling:** results are reported as **non-representative** of intended users (Istance et al., 2012).
 
 ### 8.2 Studies with intended users (Phase 6)
+
+**Protocol:** [docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md), draft 0.2, ready for ethics review. It has not been submitted, no participant has been recruited, and no data exists. The points below are its minimum conditions.
 
 **Before any session:**
 
@@ -385,7 +429,11 @@ These turn the privacy constraints of the brief into tests. A failure blocks the
 | WebView security; certificate validation never disabled | TP-SEC-01 to TP-SEC-09, TP-UNIT-08, TP-UNIT-09 | G5 |
 | Local processing; no uploads; no images stored | TP-PRIV-03, TP-PRIV-04, TP-PRIV-05 | G2, G5 |
 | No analytics; no typed-text collection; minimal storage | TP-PRIV-01, TP-PRIV-02, TP-PRIV-06 | G1–G5 |
-| Scanning or switch alternative | TP-UNIT-12, TP-A11Y-02 | G6 |
+| Scanning or switch alternative | TP-UNIT-12, TP-UNIT-15, TP-INST-10, TP-A11Y-02, D-13 | G6 |
+| Head control, never presented as eye tracking | TP-UNIT-13, TP-INST-11, D-13 | G6 |
+| Drift correction and rest reminders | TP-UNIT-14, TP-UNIT-16, TP-REPLAY-01, D-13 | G6 |
+| Optional speech, off by default, on-device voices only | TP-UNIT-17, TP-INST-11, D-13 | G6 |
+| Every control touch-operable and labelled | TP-INST-02, TP-INST-11, TP-A11Y-01 | G1, G6 |
 | Not claimed ready before practical accessibility testing | §8.2 studies; TP-REL-07 | G6, G8 |
 | 16 KB and target API | TP-REL-01, TP-REL-02 | G2, G8 |
 
@@ -399,8 +447,8 @@ These turn the privacy constraints of the brief into tests. A failure blocks the
 | 2 | TP-UNIT-01; TP-INST-04, -05, -08; TP-PERF-01, -03, -05; TP-PRIV-03; TP-REL-02 (alignment check on the debug and release APKs, and the tests on a 16 KB emulator). Status in §3.2: the automated tests run in CI; the device procedures (docs/DEVICE_TESTS.md) have not been run. |
 | 3 | TP-UNIT-02, -03, -11; TP-REPLAY-01; TP-ACC-01 to -06; TP-UX-01, -04. Status in §3.3: the automated tests pass; the pilot has not been run. |
 | 4 | TP-UNIT-06, -07; TP-UX-02; TP-PRIV-06. Status in §3.4: the automated tests pass; the typing pilot has not been run. |
-| 5 | TP-UNIT-08, -09; TP-INST-06, -07 (WebView part); TP-SEC-01 to -09; TP-PRIV-04, -07; TP-UX-03 |
-| 6 | TP-UNIT-12; studies in §8.2 |
+| 5 | TP-UNIT-08, -09; TP-INST-06, -07 (WebView part), -09; TP-SEC-01 to -09; TP-PRIV-04, -07; TP-UX-03. Status in §3.5: the automated tests pass; TP-PRIV-04, TP-PRIV-07 and TP-UX-03 have not been run. |
+| 6 | TP-UNIT-12 to -18; TP-INST-10, -11; TP-A11Y-01 (automated part); device procedures D-11 to D-13; the study in §8.2 (`docs/STUDY_PROTOCOL.md`). Status in §3.6: the automated tests pass; the device procedures and the study have not been run. |
 | 7 | Spike-specific tests, defined at the start of Phase 7 |
 | 8 | TP-PERF-04; TP-REL-01 to -09; full regression on the device matrix |
 
