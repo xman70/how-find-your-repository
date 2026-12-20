@@ -59,6 +59,21 @@ jobs:
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
           "$JAVA_HOME_17_X64/bin/java" -version
 
+      # Downloaded dependencies and the Gradle distribution, kept between the runs of a branch
+      # (actions/cache, "Java - Gradle" example). Maven Central refused this workflow's downloads
+      # with HTTP 429 (Too Many Requests) in Phases 3, 4 and 6; with the cache, a run downloads
+      # only what changed. The cache holds Gradle's own files, no app or user data.
+      - name: Restore the Gradle cache
+        id: gradle-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('eyeaccess/**/*.gradle*', 'eyeaccess/gradle/libs.versions.toml', 'eyeaccess/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
       - name: Verify the Gradle wrapper JAR (published checksum for Gradle 8.14.3)
         run: echo "7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
 
@@ -117,10 +132,23 @@ jobs:
       # Required from Phase 2: MediaPipe needs keep rules, and R8 must accept the classes
       # that the excluded libraries would have provided (ADR-020).
       - name: Release build with R8
+        id: release-build
         if: ${{ !cancelled() }}
         run: |
           mkdir -p ci-logs
           ./gradlew --stacktrace --continue assembleRelease 2>&1 | tee ci-logs/gradle-release.log
+
+      # Saved once the release build has resolved every configuration, and only when the
+      # restored cache was not an exact match, so an incomplete cache is never kept under the
+      # final key. A failed unit test does not stop the save.
+      - name: Save the Gradle cache
+        if: ${{ !cancelled() && steps.gradle-cache.outputs.cache-hit != 'true' && steps.release-build.outcome == 'success' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
       - name: Print R8 missing-class rules, if R8 wrote any
         if: ${{ !cancelled() }}
@@ -190,6 +218,17 @@ jobs:
 
       - name: Use JDK 17
         run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+
+      # The cache that the build job saved (see there).
+      - name: Restore the Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('eyeaccess/**/*.gradle*', 'eyeaccess/gradle/libs.versions.toml', 'eyeaccess/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
 
       - name: Enable KVM for the Android emulator
         run: |
@@ -300,6 +339,17 @@ jobs:
 
       - name: Use JDK 17
         run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+
+      # The cache that the build job saved (see there).
+      - name: Restore the Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('eyeaccess/**/*.gradle*', 'eyeaccess/gradle/libs.versions.toml', 'eyeaccess/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
 
       - name: Enable KVM for the Android emulator
         run: |
