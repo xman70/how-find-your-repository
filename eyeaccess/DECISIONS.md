@@ -998,7 +998,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 
 ## ADR-045: Camera use while no EyeAccess screen is visible: tested with a separate probe app on emulators with a front camera
 
-- **Status.** Accepted in Phase 7 as the test method. The results are in TEST_PLAN §3.7 (TP-SPIKE-03), and the Gate G7 decisions in PROJECT_PLAN §8.8 rest on them.
+- **Status.** Accepted in Phase 7 as the test method. The results are in TEST_PLAN §3.7 (TP-SPIKE-04), and the Gate G7 decisions in PROJECT_PLAN §8.8 rest on them.
 - **Context.**
   - Both spikes are meant to work while another app is in front, when EyeAccess has no visible activity.
   - What the documentation says:
@@ -1021,8 +1021,10 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
     2. Accessibility service: the probe's accessibility service is enabled (`settings put secure`), Home is pressed, and the broadcast is sent again.
     3. Control B: the service is turned off and the broadcast sent again. Expected: refused, which shows that the result in step 2 came from the service.
     4. Input method: the probe's input method is enabled and chosen (`ime enable`, `ime set`), and a text field in another app (Spike B's test field) is opened. The keyboard is then shown while the probe app has no activity. As it is shown it opens the camera, keeps the count in memory, and a broadcast reads it.
+    5. Control C: the keyboard is hidden and Home is pressed, and the broadcast is sent again. Expected: refused, which shows that the result in step 4 came from the keyboard being shown.
+  - `scripts/camera_probe.py` runs these steps. It puts back the accessibility and keyboard settings it changes, so the same script can run on a test phone.
   - The probe counts frames from an `ImageReader` and closes each frame at once without reading it. It stores, logs and sends nothing; each result goes back as the broadcast's result string, which `am broadcast` prints.
-  - The results count only if both controls were refused. Otherwise the job reports the method as not valid on that image.
+  - The results count only if the controls were refused, the emulator has a front camera and the probe holds the camera permission. Otherwise the job reports the method as not valid on that image.
   - The job does not fail CI: it measures the platform, not EyeAccess.
   - Device check D-14 asks the same question with the real Spike A on a phone, watching Android's camera indicator.
   - If the camera is refused for a spike, that spike's Gate G7 decision is no-go. There is no workaround: no camera foreground service and no hidden or transparent activity.

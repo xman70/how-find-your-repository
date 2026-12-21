@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Phase 7 Spike B (ADR-047): the gaze keyboard as an Android input method, in its own app. A
+  decision spike for Gate G7: not part of EyeAccess and not for users.
+  - No permission is requested: without INTERNET the keyboard cannot open a network connection,
+    and without CAMERA it cannot use the camera. The merged manifest is audited in CI against
+    config/manifest-audit-keyboard.json (TEST_PLAN TP-PRIV-01).
+  - The input method may be bound only by the system (BIND_INPUT_METHOD), as the input-method
+    guide declares it, and is off until the user turns it on in Android's keyboard settings.
+  - The explanation screen is the launcher activity and the input method's settings screen.
+  - Backup is off and the data-extraction rules exclude everything, as in the app; the spike
+    stores nothing in any case.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@android:drawable/sym_def_app_icon"
+        android:label="@string/keyboard_app_name"
+        android:supportsRtl="true">
+
+        <activity
+            android:name=".KeyboardIntroActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".GazeInputMethodService"
+            android:exported="true"
+            android:label="@string/keyboard_ime_label"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/method" />
+        </service>
+    </application>
+
+</manifest>

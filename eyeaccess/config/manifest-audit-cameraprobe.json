@@ -1,0 +1,38 @@
+{
+  "_comment": "TEST_PLAN TP-PRIV-01 for :spike:cameraprobe, the Phase 7 camera probe (ADR-045): a test fixture for the CI emulators, never published. It has no activity and no AndroidX dependency, so its manifest holds only what the probe needs. Backup is off and both backup-rule files are referenced, as in the app.",
+  "phase": 7,
+  "permissions": {
+    "android.permission.CAMERA": "The permission whose while-in-use rules the probe measures (ADR-045). The CI job grants it at install. The probe counts frames and closes each one unread; it stores, logs and sends nothing (TEST_PLAN TP-SPIKE-04, TP-PRIV-05)."
+  },
+  "requiredPermissions": [
+    "android.permission.CAMERA"
+  ],
+  "exportedComponents": {
+    "eyeaccess.spike.cameraprobe.ProbeReceiver": {
+      "permission": "android.permission.DUMP",
+      "reason": "The CI job's adb broadcasts. DUMP is held by the shell and, the platform reference says, 'Not for use by third-party applications', so no other app can ask the probe for anything. The audit fails unless the receiver requires it."
+    },
+    "eyeaccess.spike.cameraprobe.ProbeAccessibilityService": {
+      "permission": "android.permission.BIND_ACCESSIBILITY_SERVICE",
+      "reason": "Bound as Spike A's system pointer would be, so that the probe can measure the camera from an accessibility service's process. Only the system can bind it; its configuration asks for no events and no window content, and it performs no gesture."
+    },
+    "eyeaccess.spike.cameraprobe.ProbeInputMethodService": {
+      "permission": "android.permission.BIND_INPUT_METHOD",
+      "reason": "Bound as Spike B's keyboard would be, so that the probe can measure the camera while its keyboard is shown. Only the system can bind it; it has no keys and never reads or types into a field."
+    }
+  },
+  "requiredApplicationAttributes": {
+    "allowBackup": {
+      "value": "false",
+      "reason": "Nothing of the app goes into Android's backups (ADR-015)."
+    },
+    "dataExtractionRules": {
+      "value": "@xml/data_extraction_rules",
+      "reason": "Android 12 and later: cloud backup and device transfer exclude everything, as in the app."
+    },
+    "fullBackupContent": {
+      "value": "@xml/backup_rules",
+      "reason": "Android 11 and earlier: backup excludes everything, as in the app."
+    }
+  }
+}

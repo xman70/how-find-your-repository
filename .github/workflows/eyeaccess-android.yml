@@ -90,7 +90,7 @@ jobs:
 
       # Phase 7 decision spikes (ADR-046, ADR-047): the app's `spike` build, which alone contains
       # the experimental system pointer. The root tasks above already build, unit-test and lint the
-      # spike modules themselves.
+      # spike modules themselves, the keyboard spike's own app included.
       - name: Phase 7 spike build - assembleSpike and lintSpike
         if: ${{ !cancelled() }}
         run: |
@@ -109,6 +109,7 @@ jobs:
           mkdir -p ci-logs
           ./gradlew --stacktrace --continue :app:assembleDebugAndroidTest :core:ui:assembleDebugAndroidTest \
             :feature:browser:assembleDebugAndroidTest :spike:pointer:assembleDebugAndroidTest \
+            :spike:keyboard:assembleDebugAndroidTest \
             2>&1 | tee ci-logs/gradle-androidtest-apks.log
 
       - name: Annotate instrumented-test build log
@@ -140,6 +141,24 @@ jobs:
           --config config/manifest-audit-spike.json
           --blame app/build/outputs/logs/manifest-merger-spike-report.txt
 
+      # The keyboard spike is an app of its own (ADR-047): its manifest requests no permission, so
+      # it has no network access and no camera, and only the system can bind its input method.
+      - name: TP-PRIV-01 merged manifest audit of the keyboard spike
+        if: ${{ !cancelled() }}
+        run: >
+          python3 -I scripts/audit_manifest.py --build-dir spike/keyboard/build --variant debug
+          --config config/manifest-audit-keyboard.json
+          --blame spike/keyboard/build/outputs/logs/manifest-merger-debug-report.txt
+
+      # The camera probe is a test fixture for TP-SPIKE-04 (ADR-045), never published: it requests
+      # the camera and nothing else, and only the system and the shell can reach its parts.
+      - name: TP-PRIV-01 merged manifest audit of the camera probe
+        if: ${{ !cancelled() }}
+        run: >
+          python3 -I scripts/audit_manifest.py --build-dir spike/cameraprobe/build --variant debug
+          --config config/manifest-audit-cameraprobe.json
+          --blame spike/cameraprobe/build/outputs/logs/manifest-merger-debug-report.txt
+
       - name: TP-PRIV-02 dependency audit
         if: ${{ !cancelled() }}
         run: |
@@ -147,8 +166,11 @@ jobs:
           ./gradlew -q :app:dependencies --configuration releaseRuntimeClasspath > ci-logs/deps-releaseRuntimeClasspath.txt
           ./gradlew -q :app:dependencies --configuration debugRuntimeClasspath > ci-logs/deps-debugRuntimeClasspath.txt
           ./gradlew -q :app:dependencies --configuration spikeRuntimeClasspath > ci-logs/deps-spikeRuntimeClasspath.txt
+          ./gradlew -q :spike:keyboard:dependencies --configuration debugRuntimeClasspath > ci-logs/deps-keyboardDebugRuntimeClasspath.txt
+          ./gradlew -q :spike:cameraprobe:dependencies --configuration debugRuntimeClasspath > ci-logs/deps-cameraprobeDebugRuntimeClasspath.txt
           python3 -I scripts/audit_dependencies.py --denylist config/dependency-denylist.txt \
-            ci-logs/deps-releaseRuntimeClasspath.txt ci-logs/deps-debugRuntimeClasspath.txt ci-logs/deps-spikeRuntimeClasspath.txt
+            ci-logs/deps-releaseRuntimeClasspath.txt ci-logs/deps-debugRuntimeClasspath.txt ci-logs/deps-spikeRuntimeClasspath.txt \
+            ci-logs/deps-keyboardDebugRuntimeClasspath.txt ci-logs/deps-cameraprobeDebugRuntimeClasspath.txt
 
       - name: TP-PRIV-05 source audit
         if: ${{ !cancelled() }}
@@ -479,3 +501,87 @@ jobs:
             eyeaccess/**/build/outputs/androidTest-results/
           if-no-files-found: warn
           retention-days: 14
+
+  # TP-SPIKE-04 (ADR-045): may an accessibility service, or an input method while its keyboard is
+  # shown, use the camera while its app has no visible activity? Plain emulators (not Gradle
+  # managed devices) with an emulated front camera, driven through adb by
+  # scripts/camera_probe.py, without instrumentation. The job measures the platform, not
+  # EyeAccess, so it never fails CI; its results are in the step summary and the annotations.
+  camera-probe:
+    name: Camera probe (TP-SPIKE-04) on API 36 and API 37 emulators with a front camera
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Use JDK 17
+        run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+
+      # The cache that the build job saved (see there).
+      - name: Restore the Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('eyeaccess/**/*.gradle*', 'eyeaccess/gradle/libs.versions.toml', 'eyeaccess/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Enable KVM for the Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Build the camera probe and the keyboard spike
+        run: |
+          mkdir -p ci-logs
+          ./gradlew --stacktrace :spike:cameraprobe:assembleDebug :spike:keyboard:assembleDebug 2>&1 | tee ci-logs/gradle-camera-probe.log
+
+      # As for the other images: install the emulator and the two images and accept their
+      # licences (printed below). The API 37 image is found in sdkmanager's own list, so the job
+      # says so when none is offered instead of guessing its name.
+      - name: Install the emulator and the API 36 and API 37 Google APIs x86_64 images
+        run: |
+          mkdir -p ci-logs
+          sdkmanager=""
+          for candidate in "${ANDROID_HOME:?}"/cmdline-tools/latest/bin/sdkmanager "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager; do
+            if [ -x "$candidate" ]; then sdkmanager="$candidate"; break; fi
+          done
+          if [ -z "$sdkmanager" ]; then
+            echo "::error title=sdkmanager not found::No sdkmanager under $ANDROID_HOME/cmdline-tools"
+            exit 1
+          fi
+          "$sdkmanager" --list > ci-logs/sdkmanager-list.txt 2>/dev/null || true
+          echo "Images for API 36 and 37 offered by sdkmanager:"
+          grep -o -E "system-images;android-3[67][^ |]*" ci-logs/sdkmanager-list.txt | sort -u || echo "(none listed)"
+          api37=$(grep -o -E "system-images;android-37(\.[0-9]+)?;google_apis;x86_64" ci-logs/sdkmanager-list.txt | sort -u -V | tail -n 1 || true)
+          if [ -n "$api37" ]; then
+            echo "API 37 image: $api37"
+          else
+            echo "::warning title=TP-SPIKE-04 API 37::sdkmanager lists no API 37 Google APIs x86_64 image, so API 37 is not probed."
+          fi
+          echo "API37_IMAGE=$api37" >> "$GITHUB_ENV"
+          (yes || true) | "$sdkmanager" --install emulator platform-tools "system-images;android-36;google_apis;x86_64" ${api37:+"$api37"}
+          "$sdkmanager" --list_installed 2>/dev/null | grep -E "emulator|platform-tools|system-images" || true
+
+      - name: Camera probe on API 36
+        if: ${{ !cancelled() }}
+        run: >
+          python3 -I scripts/camera_probe.py --sdk "$ANDROID_HOME" --label "API 36"
+          --image "system-images;android-36;google_apis;x86_64" --avd-name probe36 --port 5560
+          --probe-apk spike/cameraprobe/build/outputs/apk/debug
+          --keyboard-apk spike/keyboard/build/outputs/apk/debug
+
+      - name: Camera probe on API 37
+        if: ${{ !cancelled() && env.API37_IMAGE != '' }}
+        run: >
+          python3 -I scripts/camera_probe.py --sdk "$ANDROID_HOME" --label "API 37"
+          --image "$API37_IMAGE" --avd-name probe37 --port 5562
+          --probe-apk spike/cameraprobe/build/outputs/apk/debug
+          --keyboard-apk spike/keyboard/build/outputs/apk/debug

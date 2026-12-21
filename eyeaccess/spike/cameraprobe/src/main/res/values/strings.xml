@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The camera probe (ADR-045) is a test fixture for the CI emulators, never shown to users, so its
+  few strings are in English only.
+-->
+<resources>
+    <string name="probe_app_name">EyeAccess camera probe (test only)</string>
+    <string name="probe_service_label">EyeAccess camera probe service (test only)</string>
+    <string name="probe_service_description">A test fixture for EyeAccess development. It checks whether the camera can be opened while its app has no screen. It reads nothing on the screen and keeps nothing.</string>
+    <string name="probe_ime_label">EyeAccess camera probe keyboard (test only)</string>
+    <string name="probe_ime_text">Camera probe keyboard (test only). It has no keys.</string>
+</resources>

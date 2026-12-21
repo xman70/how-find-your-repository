@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The camera probe's accessibility service (ADR-045). The same configuration as Spike A's system
+  pointer (spike/pointer/src/main/res/xml/system_pointer_service.xml), so that Android binds it in
+  the same way, except that it has no settings screen: gestures only, no window content and no
+  accessibility events. It performs no gesture.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:canPerformGestures="true"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/probe_service_description"
+    android:isAccessibilityTool="true"
+    android:notificationTimeout="0"
+    tools:ignore="UnusedAttribute" />

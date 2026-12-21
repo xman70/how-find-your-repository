@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The explanation screen's practice fields (KeyboardIntroActivity), also found by the tests. -->
+    <item name="practice_text" type="id" />
+    <item name="practice_password" type="id" />
+</resources>

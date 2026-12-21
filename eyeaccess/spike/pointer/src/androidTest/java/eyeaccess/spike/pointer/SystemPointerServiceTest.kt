@@ -89,8 +89,7 @@ class SystemPointerServiceTest {
         try {
             enableService()
             val intro = checkNotNull(instrumentation.waitForMonitorWithTimeout(monitor, TIMEOUT_MILLIS)) { "the explanation screen opens" }
-            waitUntil("the service turns itself off") { !isEnabled() }
-            assertNull(SystemPointerService.instance)
+            waitUntil("the service turns itself off") { !isEnabled() && SystemPointerService.instance == null }
             assertFalse(host.cameraRunning)
             assertFalse(consent.given)
             intro.finish()
@@ -179,7 +178,7 @@ class SystemPointerServiceTest {
         // Turn off needs 1.5 times the dwell time.
         look(ScreenPoint(off.exactCenterX(), off.exactCenterY()), DWELL_MILLIS * 3)
         waitUntil("the service turns itself off") { !isEnabled() && SystemPointerService.instance == null }
-        assertFalse(host.cameraRunning)
+        waitUntil("the camera stops") { !host.cameraRunning }
     }
 
     @Test
@@ -188,7 +187,7 @@ class SystemPointerServiceTest {
         startPointer()
         consent.withdraw()
         waitUntil("the service turns itself off") { !isEnabled() && SystemPointerService.instance == null }
-        assertFalse(host.cameraRunning)
+        waitUntil("the camera stops") { !host.cameraRunning }
     }
 
     /** Turns the service on and waits until the pointer runs with its bar laid out. */

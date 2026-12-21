@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Phase 7 Spike B (ADR-047): the gaze keyboard as an Android input method. Not for users. -->
+    <string name="keyboard_app_name">EyeAccess keyboard test</string>
+    <string name="keyboard_ime_label">EyeAccess gaze keyboard (experimental)</string>
+
+    <!-- The keyboard's heading, for the field being typed in -->
+    <string name="keyboard_label_text">Text for the field</string>
+    <string name="keyboard_label_password">Password for the field</string>
+
+    <!-- The bar above the keys -->
+    <string name="keyboard_bar_enter">Enter in field</string>
+    <string name="keyboard_bar_delete">Delete in field</string>
+    <string name="keyboard_bar_next">Next keyboard</string>
+    <string name="keyboard_bar_choose">Choose keyboard</string>
+    <string name="keyboard_bar_hide">Hide keyboard</string>
+
+    <!-- The explanation screen -->
+    <string name="intro_title">EyeAccess gaze keyboard (experimental)</string>
+    <string name="intro_experimental">This is an experiment, not a finished feature. It has not been tested with the people it is meant for and is not ready for use.</string>
+    <string name="intro_what_title">What it does</string>
+    <string name="intro_what_body">It shows the EyeAccess gaze keyboard in any app. Type with its keys, then choose Done to send the text to the field. The bar above the keys presses Enter or Delete in the field, changes to another keyboard, or hides the keyboard. The keys respond to touch and to Switch Access. Selecting them with your eyes needs the EyeAccess system pointer, which is a separate experiment.</string>
+    <string name="intro_privacy_title">What it reads and keeps</string>
+    <string name="intro_privacy_body">It reads only what kind of field you are typing in, such as a password or a web address. Android may pass a keyboard some of the text already in the field; this keyboard never reads it. It keeps nothing: what you type is gone when the keyboard closes, nothing is learned from it, and the keyboard has no internet access. For passwords it shows dots, offers no suggestions and asks Android to keep the keyboard out of screenshots.</string>
+    <string name="intro_turn_on_title">How to turn it on and off</string>
+    <string name="intro_turn_on_body">Open the keyboard settings and turn on EyeAccess gaze keyboard. Android warns that a keyboard may be able to collect what you type; this one sends nothing anywhere. Then choose it with Choose keyboard. To stop using it, choose another keyboard, or turn it off in the same settings.</string>
+    <string name="intro_open_settings">Open keyboard settings</string>
+    <string name="intro_choose_keyboard">Choose keyboard</string>
+    <string name="intro_settings_missing">This device has no keyboard settings screen.</string>
+    <string name="intro_practice_title">Practice</string>
+    <string name="intro_practice_body">Android does not save what you type in these two fields, and it is gone when this screen closes.</string>
+    <string name="intro_practice_text">Practice text</string>
+    <string name="intro_practice_password">Practice password</string>
+</resources>

@@ -51,6 +51,26 @@ Phase 7 rules (ADR-044, ADR-046, the system pointer spike):
   * :spike:pointer stores nothing but the user's consent: SharedPreferences only in
     PointerConsent.kt, and no DataStore, database or file access.
 
+Phase 7 rules (ADR-047, the keyboard spike):
+  * :spike:keyboard holds typed text, so the typed-text rules apply to it. Its explanation screen
+    may name android.os.Bundle only in the import and the onCreate signature that a platform
+    Activity requires; nothing else there names Bundle;
+  * it reads nothing from a field but inputType and imeOptions: EditorInfo appears only in the
+    import and the onStartInputView signature, every use of that parameter reads one of those two
+    values or passes it to the framework's own method, and nothing calls the service's own copy
+    (currentInputEditorInfo) or overrides onStartInput;
+  * it never reads a field's text, selection or cursor (no InputConnection getters, snapshots,
+    extracted text, cursor updates or completions), never learns which app it types into (no
+    input binding, package or field names), sends typed words to no spell checker and adds
+    none to the user dictionary, and keeps nothing in its saved-state registry.
+
+Phase 7 rules (ADR-045, the camera probe, a test fixture never published):
+  * :spike:cameraprobe may use the platform camera (camera2) and ImageReader, as :core:tracking
+    may, but not CameraX or MediaPipe, and it reads no image: no planes, buffers or bitmaps;
+  * it has no file access and no storage, starts no activity and no foreground service, and its
+    accessibility service and input method read nothing: no window content, accessibility events
+    beyond the empty override, key events, gestures, input connection or field attributes.
+
 Later phases relax a rule only for the module that owns the capability and record the change
 in TEST_PLAN.md.
 
@@ -69,6 +89,9 @@ BROWSER = "feature/browser/"
 SPEECH = "app/src/main/java/eyeaccess/app/speech/"
 POINTER = "spike/pointer/"
 POINTER_CONSENT = "spike/pointer/src/main/java/eyeaccess/spike/pointer/PointerConsent.kt"
+KEYBOARD = "spike/keyboard/"
+CAMERA_PROBE = "spike/cameraprobe/"
+KEYBOARD_INTRO = "spike/keyboard/src/main/java/eyeaccess/spike/keyboard/KeyboardIntroActivity.kt"
 # Source sets that are packaged into an app or library; test source sets are not scanned.
 PRODUCTION_SOURCE_SETS = ("/src/main/", "/src/debug/", "/src/release/", "/src/spike/")
 
@@ -81,6 +104,7 @@ TYPED_TEXT = (
     SPEECH,
     "core/engine/src/main/kotlin/eyeaccess/core/engine/speech/",
     "core/ui/src/main/java/eyeaccess/core/ui/components/SpeakButton.kt",
+    KEYBOARD,
 )
 
 FILE_ACCESS = (
@@ -137,12 +161,16 @@ RULES = [
     (re.compile(r"\bSpeechRecognizer\b|\bRecognizerIntent\b"), "speech recognition (EyeAccess has no microphone access)", ()),
     (re.compile(r"\bClipboardManager\b|\bLocalClipboard(Manager)?\b|\bsetPrimaryClip\b"), "clipboard (typed text is never copied off its field)", ()),
     (
-        re.compile(
-            r"\bandroidx\.camera\.|\bcom\.google\.mediapipe\.|\bImageProxy\b|\bMPImage\b|\bBitmapImageBuilder\b"
-            r"|\bandroid\.media\.Image(Reader)?\b|\bandroid\.hardware\.camera2\b"
-        ),
+        re.compile(r"\bandroidx\.camera\.|\bcom\.google\.mediapipe\.|\bImageProxy\b|\bMPImage\b|\bBitmapImageBuilder\b"),
         "camera, MediaPipe or image data outside :core:tracking (rule R-1)",
         (TRACKING,),
+    ),
+    # The platform camera also in the Phase 7 camera probe, a test fixture (ADR-045), whose own
+    # rules below forbid reading any image.
+    (
+        re.compile(r"\bandroid\.media\.Image(Reader)?\b|\bandroid\.hardware\.camera2\b"),
+        "camera, MediaPipe or image data outside :core:tracking (rule R-1)",
+        (TRACKING, CAMERA_PROBE),
     ),
     # The browser must import Bitmap for one thing only: the favicon parameter of
     # WebViewClient.onPageStarted, which it ignores. BROWSER_RULES allow nothing else.
@@ -196,7 +224,7 @@ TRACKING_RULES = [
 # Rules for the code that holds typed text: it must not outlive its field (ADR-015).
 TYPED_TEXT_RULES = [
     (
-        re.compile(r"\brememberSaveable\b|\bSavedStateHandle\b|\bonSaveInstanceState\b|\bandroid\.os\.Bundle\b"),
+        re.compile(r"\brememberSaveable\b|\bSavedStateHandle\b|\bonSaveInstanceState\b"),
         "saved instance state where typed text is held (it would outlive the field)",
     ),
     (
@@ -205,6 +233,95 @@ TYPED_TEXT_RULES = [
     ),
     (re.compile(FILE_ACCESS), "file access where typed text is held"),
 ]
+# Everywhere typed text is held except :spike:keyboard, which has its own Bundle rule below.
+TYPED_TEXT_BUNDLE = (re.compile(r"\bandroid\.os\.Bundle\b"), "saved instance state where typed text is held (it would outlive the field)")
+
+# Rules for :spike:keyboard only (ADR-047): the keyboard reads nothing from a field but its
+# inputType and imeOptions, and learns nothing.
+KEYBOARD_RULES = [
+    (
+        re.compile(
+            r"\bgetTextBeforeCursor\b|\bgetTextAfterCursor\b|\bgetSelectedText\b|\bgetExtractedText\b|\bgetSurroundingText\b"
+            r"|\bExtractedText\w*\b|\bSurroundingText\b|\btakeSnapshot\b|\bTextSnapshot\b|\brequestCursorUpdates\b|\bgetCursorCapsMode\b"
+        ),
+        "a field's text, selection or cursor read by the keyboard spike (it reads only inputType and imeOptions, ADR-047)",
+    ),
+    (
+        re.compile(
+            r"\bonUpdateSelection\b|\bonUpdateCursor\w*\b|\bCursorAnchorInfo\b|\bonUpdateExtract\w*\b|\bonCreateExtractTextView\b"
+            r"|\bsetExtractView\b|\bonExtracted\w*\b|\bonDisplayCompletions\b|\bCompletionInfo\b"
+        ),
+        "field content or cursor updates received by the keyboard spike (ADR-047)",
+    ),
+    (
+        re.compile(
+            r"\bhintText\b|\binitialSel\w*\b|\binitialCapsMode\b|\bprivateImeOptions\b|\bactionLabel\b|\bactionId\b|\bfieldId\b"
+            r"|\bfieldName\b|\bpackageName\b|\bextras\b|\bgetExtras\b|\bhintLocales\b|\bcontentMimeTypes\b|\bgetInitial\w*\b"
+            r"|\binitialSurroundingText\b|\.label\b|\bcurrentInputEditorInfo\b|\bgetCurrentInputEditorInfo\b|\bonStartInput\b"
+        ),
+        "a field attribute other than inputType and imeOptions read by the keyboard spike (ADR-047)",
+    ),
+    (
+        re.compile(r"\bInputBinding\b|\bcurrentInputBinding\b|\bgetCurrentInputBinding\b|\bperformPrivateCommand\b"),
+        "the app being typed into identified or addressed by the keyboard spike (ADR-047)",
+    ),
+    (
+        re.compile(r"\bUserDictionary\b|\bSpellChecker\w*\b|\bTextServicesManager\b|\bSuggestionsInfo\b"),
+        "typed words learned or sent to a spell checker by the keyboard spike (it learns nothing, ADR-047)",
+    ),
+    (
+        re.compile(r"\bperformSave\(|\bregisterSavedStateProvider\(|\bconsumeRestoredStateForKey\("),
+        "state kept in the keyboard spike's saved-state registry (it keeps nothing, ADR-047)",
+    ),
+]
+# The keyboard spike names EditorInfo only in the import and the onStartInputView signature, and
+# uses that parameter only to read inputType and imeOptions or to hand it to the framework.
+KEYBOARD_EDITOR_INFO = re.compile(r"\bEditorInfo\b")
+KEYBOARD_EDITOR_INFO_ALLOWED = re.compile(
+    r"^\s*import android\.view\.inputmethod\.EditorInfo\s*$|^\s*override fun onStartInputView\(editorInfo: EditorInfo\?, restarting: Boolean\) \{\s*$"
+)
+KEYBOARD_EDITOR_INFO_USE = re.compile(r"\beditorInfo\b(?!\??\.(inputType|imeOptions)\b)")
+KEYBOARD_EDITOR_INFO_USE_ALLOWED = re.compile(
+    r"^\s*override fun onStartInputView\(editorInfo: EditorInfo\?, restarting: Boolean\) \{\s*$|^\s*super\.onStartInputView\(editorInfo, restarting\)\s*$"
+)
+# Rules for :spike:cameraprobe only (ADR-045): it counts camera frames, closes each one unread,
+# keeps nothing and reads nothing of the screen or of any field.
+CAMERA_PROBE_RULES = [
+    (
+        re.compile(r"\bgetPlanes\(|\.planes\b|\bgetBuffer\(|\.buffer\b|\bByteBuffer\b|\bBitmap\b|\b[Hh]ardwareBuffer\b|\bacquireNextImage\b"),
+        "image data read by the camera probe (it closes each frame unread, ADR-045)",
+    ),
+    (re.compile(FILE_ACCESS), "file access in the camera probe (it keeps nothing)"),
+    (
+        re.compile(r"\bDataStore\b|\bdataStore\b|\bSharedPreferences\b|\bgetSharedPreferences\b|\bandroidx\.room\b|\bSQLite\w*"),
+        "persistent storage in the camera probe (it keeps nothing)",
+    ),
+    (
+        re.compile(r"\bstartActivit(y|ies|yForResult)\(|\bstartForeground\w*\(|\bFOREGROUND_SERVICE\w*\b"),
+        "an activity or a foreground service started by the camera probe (it must have no visible screen, ADR-045)",
+    ),
+    (
+        re.compile(
+            r"\brootInActiveWindow\b|\bgetRootInActiveWindow\b|\bAccessibilityNodeInfo\w*\b|\bAccessibilityWindowInfo\b"
+            r"|\bgetWindows\(|\bwindows\b|\bfindFocus\(|\bgetSource\(|\.source\b|\bonKeyEvent\b|\bKeyEvent\b"
+            r"|\bdispatchGesture\b|\bperformGlobalAction\b|\bsetServiceInfo\b|\bserviceInfo\s*="
+        ),
+        "screen content, keys or gestures used by the camera probe's accessibility service (ADR-045)",
+    ),
+    (
+        re.compile(
+            r"\bInputConnection\b|\bcurrentInputConnection\b|\bgetCurrentInputConnection\b|\bEditorInfo\b|\bcurrentInputEditorInfo\b"
+            r"|\bcommitText\b|\bonStartInput\w*\b|\bsendKeyChar\b|\bsendDownUpKeyEvents\b"
+        ),
+        "a field read or typed into by the camera probe's input method (it has no keys, ADR-045)",
+    ),
+]
+
+# Only the explanation screen names Bundle, in the import and the signature Activity requires.
+KEYBOARD_BUNDLE = re.compile(r"\bBundle\b")
+KEYBOARD_BUNDLE_ALLOWED = re.compile(
+    r"^\s*import android\.os\.Bundle\s*$|^\s*override fun onCreate\(savedInstanceState: Bundle\?\) \{\s*$"
+)
 
 
 def escape_data(text):
@@ -239,6 +356,8 @@ def main():
     browser_files = 0
     speech_files = 0
     pointer_files = 0
+    keyboard_files = 0
+    probe_files = 0
     for path in files:
         relative = path.relative_to(root).as_posix()
         in_tracking = relative.startswith(TRACKING)
@@ -258,9 +377,19 @@ def main():
                 rules += [(POINTER_PREFERENCES, "SharedPreferences in the system pointer outside PointerConsent.kt (it keeps only the consent)")]
             if relative.startswith(POINTER + "src/main/"):
                 rules += [(re.compile(FILE_ACCESS), "file access in the system pointer (it keeps only the consent)")]
+        in_keyboard = relative.startswith(KEYBOARD)
+        keyboard_files += in_keyboard
+        in_probe = relative.startswith(CAMERA_PROBE)
+        probe_files += in_probe
+        if in_probe:
+            rules += CAMERA_PROBE_RULES
+        if in_keyboard:
+            rules += KEYBOARD_RULES
         if relative.startswith(TYPED_TEXT):
             typed_text_files += 1
             rules += TYPED_TEXT_RULES
+            if not in_keyboard:
+                rules += [TYPED_TEXT_BUNDLE]
         lines = path.read_text(encoding="utf-8").splitlines()
         for number, line in enumerate(lines, start=1):
             stripped = line.strip()
@@ -270,8 +399,15 @@ def main():
             for pattern, reason in rules:
                 if pattern.search(code):
                     findings.append((relative, number, reason, stripped))
-            if in_pointer and POINTER_EVENT.search(code) and not POINTER_EVENT_ALLOWED.search(code):
-                findings.append((relative, number, "accessibility events used by the system pointer (it asks for none, ADR-046)", stripped))
+            if (in_pointer or in_probe) and POINTER_EVENT.search(code) and not POINTER_EVENT_ALLOWED.search(code):
+                owner = "the system pointer (it asks for none, ADR-046)" if in_pointer else "the camera probe (it asks for none, ADR-045)"
+                findings.append((relative, number, "accessibility events used by " + owner, stripped))
+            if in_keyboard and KEYBOARD_EDITOR_INFO.search(code) and not KEYBOARD_EDITOR_INFO_ALLOWED.search(code):
+                findings.append((relative, number, "EditorInfo named by the keyboard spike outside onStartInputView (ADR-047)", stripped))
+            if in_keyboard and KEYBOARD_EDITOR_INFO_USE.search(code) and not KEYBOARD_EDITOR_INFO_USE_ALLOWED.search(code):
+                findings.append((relative, number, "the field's EditorInfo used for more than inputType and imeOptions (ADR-047)", stripped))
+            if in_keyboard and KEYBOARD_BUNDLE.search(code) and not (relative == KEYBOARD_INTRO and KEYBOARD_BUNDLE_ALLOWED.search(code)):
+                findings.append((relative, number, "saved instance state in the keyboard spike (only the explanation screen's onCreate signature may name Bundle)", stripped))
             if relative.startswith(BROWSER) and BROWSER_BITMAP.search(code) and not BROWSER_BITMAP_ALLOWED.search(code):
                 findings.append((relative, number, "image data in :feature:browser (only the ignored onPageStarted favicon is allowed)", stripped))
     for relative, number, reason, text in findings:
@@ -293,19 +429,29 @@ def main():
     if pointer_files == 0:
         print("::error title=TP-PRIV-05 source audit::" + escape_data("No :spike:pointer sources found; the Phase 7 pointer rules checked nothing"))
         return 1
+    if keyboard_files == 0:
+        print("::error title=TP-PRIV-05 source audit::" + escape_data("No :spike:keyboard sources found; the Phase 7 keyboard rules checked nothing"))
+        return 1
+    if probe_files == 0:
+        print("::error title=TP-PRIV-05 source audit::" + escape_data("No :spike:cameraprobe sources found; the Phase 7 probe rules checked nothing"))
+        return 1
     print(
         "::notice title=TP-PRIV-05 source audit passed::"
         + escape_data(
             f"{len(files)} production Kotlin files checked ({tracking_files} in :core:tracking, {browser_files} in "
-            f":feature:browser, {speech_files} in the speech output, {pointer_files} in :spike:pointer, {typed_text_files} holding typed text). "
+            f":feature:browser, {speech_files} in the speech output, {pointer_files} in :spike:pointer, {keyboard_files} in :spike:keyboard, {probe_files} in :spike:cameraprobe, "
+            f"{typed_text_files} holding typed text). "
             "No logging, printing, network, JavaScript-bridge, "
             "message-channel, image-encoding, shared-media, screen-capture or clipboard calls; WebView only in :feature:browser, with no "
             "proceed() call, remote debugging, mixed content, file access, pop-ups, geolocation or Safe Browsing reports, "
             "and no other app, download or window opened from it; camera, "
-            "MediaPipe and image data only in :core:tracking, which has no file access; text-to-speech only in the "
+            "MediaPipe and image data only in :core:tracking, which has no file access, and the platform camera "
+            "also in the camera probe; text-to-speech only in the "
             "speech output, with no speech file and no speech recognition; no saved state, storage or file "
             "access where typed text is held; the system pointer reads no window content, events or keys, keeps its "
-            "gestures-only configuration and stores only the consent."
+            "gestures-only configuration and stores only the consent; the keyboard spike reads only each field's inputType "
+            "and imeOptions, never its text, selection, cursor or app, and learns and keeps nothing; the camera probe "
+            "reads no image and nothing of the screen or of any field, keeps nothing and starts no screen."
         )
     )
     return 0

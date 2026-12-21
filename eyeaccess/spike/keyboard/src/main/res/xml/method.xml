@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The input method's description (input-method guide). No subtypes: the gaze keyboard has its
+  own language key for English and Greek. The keyboard offers Next keyboard, so it declares
+  supportsSwitchingToNextInputMethod, as the guide's "Switch among IME subtypes" steps say.
+-->
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="eyeaccess.spike.keyboard.KeyboardIntroActivity"
+    android:supportsSwitchingToNextInputMethod="true" />

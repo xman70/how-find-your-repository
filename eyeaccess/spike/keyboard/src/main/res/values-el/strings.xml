@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Phase 7 Spike B (ADR-047): the gaze keyboard as an Android input method. Not for users. -->
+    <string name="keyboard_app_name">Δοκιμή πληκτρολογίου EyeAccess</string>
+    <string name="keyboard_ime_label">Πληκτρολόγιο βλέμματος EyeAccess (πειραματικό)</string>
+
+    <!-- The keyboard's heading, for the field being typed in -->
+    <string name="keyboard_label_text">Κείμενο για το πεδίο</string>
+    <string name="keyboard_label_password">Κωδικός για το πεδίο</string>
+
+    <!-- The bar above the keys -->
+    <string name="keyboard_bar_enter">Enter στο πεδίο</string>
+    <string name="keyboard_bar_delete">Διαγραφή στο πεδίο</string>
+    <string name="keyboard_bar_next">Επόμενο πληκτρολόγιο</string>
+    <string name="keyboard_bar_choose">Επιλογή πληκτρολογίου</string>
+    <string name="keyboard_bar_hide">Απόκρυψη πληκτρολογίου</string>
+
+    <!-- The explanation screen -->
+    <string name="intro_title">Πληκτρολόγιο βλέμματος EyeAccess (πειραματικό)</string>
+    <string name="intro_experimental">Πρόκειται για πείραμα, όχι για ολοκληρωμένη λειτουργία. Δεν έχει δοκιμαστεί με τους ανθρώπους για τους οποίους προορίζεται και δεν είναι έτοιμο για χρήση.</string>
+    <string name="intro_what_title">Τι κάνει</string>
+    <string name="intro_what_body">Εμφανίζει το πληκτρολόγιο βλέμματος του EyeAccess σε οποιαδήποτε εφαρμογή. Πληκτρολογήστε με τα πλήκτρα του και μετά επιλέξτε Τέλος για να σταλεί το κείμενο στο πεδίο. Η γραμμή πάνω από τα πλήκτρα πατά Enter ή Διαγραφή στο πεδίο, αλλάζει σε άλλο πληκτρολόγιο ή κρύβει το πληκτρολόγιο. Τα πλήκτρα ανταποκρίνονται στην αφή και στο Switch Access. Για να τα επιλέγετε με τα μάτια χρειάζεται ο δείκτης συστήματος του EyeAccess, που είναι ξεχωριστό πείραμα.</string>
+    <string name="intro_privacy_title">Τι διαβάζει και τι κρατά</string>
+    <string name="intro_privacy_body">Διαβάζει μόνο τι είδους πεδίο συμπληρώνετε, για παράδειγμα κωδικό ή διεύθυνση ιστού. Το Android μπορεί να δίνει σε ένα πληκτρολόγιο μέρος του κειμένου που υπάρχει ήδη στο πεδίο. Αυτό το πληκτρολόγιο δεν το διαβάζει ποτέ. Δεν κρατά τίποτα: ό,τι πληκτρολογείτε χάνεται όταν κλείνει το πληκτρολόγιο, δεν μαθαίνει τίποτα από αυτό και το πληκτρολόγιο δεν έχει πρόσβαση στο διαδίκτυο. Στους κωδικούς δείχνει τελείες, δεν προτείνει λέξεις και ζητά από το Android να μην εμφανίζεται το πληκτρολόγιο σε στιγμιότυπα οθόνης.</string>
+    <string name="intro_turn_on_title">Πώς ενεργοποιείται και απενεργοποιείται</string>
+    <string name="intro_turn_on_body">Ανοίξτε τις ρυθμίσεις πληκτρολογίου και ενεργοποιήστε το Πληκτρολόγιο βλέμματος EyeAccess. Το Android προειδοποιεί ότι ένα πληκτρολόγιο μπορεί να συλλέγει ό,τι πληκτρολογείτε· αυτό δεν στέλνει τίποτα πουθενά. Μετά επιλέξτε το με το κουμπί Επιλογή πληκτρολογίου. Για να σταματήσετε να το χρησιμοποιείτε, επιλέξτε άλλο πληκτρολόγιο ή απενεργοποιήστε το στις ίδιες ρυθμίσεις.</string>
+    <string name="intro_open_settings">Άνοιγμα ρυθμίσεων πληκτρολογίου</string>
+    <string name="intro_choose_keyboard">Επιλογή πληκτρολογίου</string>
+    <string name="intro_settings_missing">Αυτή η συσκευή δεν έχει οθόνη ρυθμίσεων πληκτρολογίου.</string>
+    <string name="intro_practice_title">Εξάσκηση</string>
+    <string name="intro_practice_body">Το Android δεν αποθηκεύει ό,τι πληκτρολογείτε σε αυτά τα δύο πεδία, και χάνεται όταν κλείσει αυτή η οθόνη.</string>
+    <string name="intro_practice_text">Κείμενο εξάσκησης</string>
+    <string name="intro_practice_password">Κωδικός εξάσκησης</string>
+</resources>

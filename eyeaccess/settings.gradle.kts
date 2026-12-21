@@ -40,3 +40,6 @@ include(":feature:keyboard")
 include(":feature:browser")
 // Phase 7 decision spikes (ADR-046, ADR-047): never part of the default or release app.
 include(":spike:pointer")
+include(":spike:keyboard")
+// A test fixture for the camera question of both spikes (ADR-045): never published.
+include(":spike:cameraprobe")

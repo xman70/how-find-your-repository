@@ -1,0 +1,35 @@
+{
+  "_comment": "TEST_PLAN TP-PRIV-01 for :spike:keyboard, the Phase 7 keyboard spike (ADR-047), an app of its own. It requests no permission of its own: no INTERNET, so it cannot open a network connection, and no CAMERA. Backup is off and both backup-rule files are referenced, as in the app.",
+  "phase": 7,
+  "permissions": {
+    "${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION": "Declared and requested by androidx.core:core, a transitive AndroidX dependency, as in the app (config/manifest-audit.json). It is defined by the spike app itself and the audit requires protectionLevel signature, so only apps signed with the same key can hold it. It is not a runtime permission, grants other apps nothing and gives access to no user data."
+  },
+  "requiredPermissions": [],
+  "exportedComponents": {
+    "eyeaccess.spike.keyboard.KeyboardIntroActivity": {
+      "reason": "The launcher activity and the input method's settings activity (res/xml/method.xml): Android's keyboard settings open it from another app, so it must be exported. It explains the keyboard and has two practice fields; it reads nothing from the caller and returns nothing."
+    },
+    "eyeaccess.spike.keyboard.GazeInputMethodService": {
+      "permission": "android.permission.BIND_INPUT_METHOD",
+      "reason": "Phase 7 Spike B (ADR-047): the gaze keyboard as an input method. The guide 'Create an input method' declares the service with this permission, so that only the system can bind it; the audit fails without it. Off until the user turns it on in Android's keyboard settings. It reads only each field's inputType and imeOptions, and stores, logs and sends nothing (TEST_PLAN TP-SPIKE-01, TP-SPIKE-03, TP-PRIV-05)."
+    },
+    "androidx.profileinstaller.ProfileInstallReceiver": {
+      "permission": "android.permission.DUMP",
+      "reason": "Added by androidx.profileinstaller:profileinstaller, a transitive dependency of Compose, as in the app (config/manifest-audit.json). It installs baseline profiles when development tools ask it to; its action filter is protected by the DUMP permission, which the platform reference describes as 'Not for use by third-party applications'. The audit fails unless the receiver requires android.permission.DUMP. It reads and sends no user data."
+    }
+  },
+  "requiredApplicationAttributes": {
+    "allowBackup": {
+      "value": "false",
+      "reason": "Nothing of the app goes into Android's backups (ADR-015)."
+    },
+    "dataExtractionRules": {
+      "value": "@xml/data_extraction_rules",
+      "reason": "Android 12 and later: cloud backup and device transfer exclude everything, as in the app."
+    },
+    "fullBackupContent": {
+      "value": "@xml/backup_rules",
+      "reason": "Android 11 and earlier: backup excludes everything, as in the app."
+    }
+  }
+}

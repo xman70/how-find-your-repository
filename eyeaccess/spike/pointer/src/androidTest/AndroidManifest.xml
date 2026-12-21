@@ -4,7 +4,7 @@
 
     <application>
         <activity
-            android:name=".PointerTargetActivity"
+            android:name="eyeaccess.spike.pointer.PointerTargetActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
     </application>

@@ -264,9 +264,10 @@ class SystemPointerService : AccessibilityService(), LifecycleOwner {
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
-        if (instance === this) instance = null
+        // The camera stops first, so the test hook is cleared only once nothing runs (TP-SPIKE-02).
         scope?.cancel()
         scope = null
+        if (instance === this) instance = null
         consentSubscription?.close()
         consentSubscription = null
         if (receiverRegistered) {

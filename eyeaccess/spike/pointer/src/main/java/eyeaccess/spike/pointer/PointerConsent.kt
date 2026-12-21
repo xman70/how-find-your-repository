@@ -2,6 +2,7 @@ package eyeaccess.spike.pointer
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 /**
  * The user's consent to the system pointer (ADR-044 b, ADR-046): the only thing the pointer
@@ -15,11 +16,11 @@ class PointerConsent(context: Context) {
     val given: Boolean get() = preferences.getBoolean(KEY, false)
 
     fun give() {
-        preferences.edit().putBoolean(KEY, true).apply()
+        preferences.edit { putBoolean(KEY, true) }
     }
 
     fun withdraw() {
-        preferences.edit().remove(KEY).apply()
+        preferences.edit { remove(KEY) }
     }
 
     /**
