@@ -358,14 +358,17 @@ Moving to targetSdk 37 is planned for Phase 8, or earlier if Play requires it.
 
 This is a deliberate MVP limitation, documented in onboarding.
 
-### 5.3 Google Play policies (secondary sources unless stated)
+### 5.3 Google Play policies (primary since Phase 7, 21 December 2026)
 
-- **AccessibilityService API (Phase 7 only; Google Play Console Help, n.d.a):**
-  - Apps that declare `isAccessibilityTool` must genuinely help people with disabilities. They complete a Play Console declaration naming a core feature and the disability types served (motor, in our case).
-  - Apps without the flag must show a prominent in-app disclosure and obtain consent.
-  - Use of the API to "autonomously initiate, plan, and execute actions" is prohibited, with an exemption for verified tools.
-  - EyeAccess actions are always user-directed.
-- **Data safety:** "Collection" means sending data off the device. Data processed only on the device need not be declared as collected (Google Play Console Help, n.d.b). EyeAccess processes camera frames only in memory and on the device. A privacy policy will still state this explicitly.
+In Phase 0 these pages could be read only through search summaries. In Phase 7 the owner allowed `support.google.com` for the build environment, and the pages were read directly on 21 December 2026. ADR-044 quotes each requirement word for word.
+
+- **AccessibilityService API (Phase 7 only; Google Play Console Help, n.d.a; n.d.c):**
+  - Only services designed to help people with disabilities may declare `isAccessibilityTool`, and their primary purpose must be to support them. "Switch-based input systems which support people with motor impairments" is one of the examples.
+  - Tools are exempt from the prominent disclosure, but complete a Play Console declaration: one core feature, the disability types served (Motor, in our case), the target users and a video of the service being enabled and used.
+  - Apps without the flag must show a prominent disclosure inside the app and get affirmative consent.
+  - Use of the API to "autonomously initiate, plan, and execute actions or decisions" is prohibited, with an exemption for verified tools. EyeAccess actions are always user-directed.
+  - The API must not be used to work around Android's security or privacy controls, its use "must be documented in the Google Play listing", and narrower APIs must be used where they are enough (n.d.c).
+- **Data safety (primary since Phase 7):** "Collect" means "transmitting data from your app off a user’s device", and data processed only on the device need not be disclosed (Google Play Console Help, n.d.b). Every app must still complete the form and link a privacy policy, and an on-device transfer to another app can count as sharing (ADR-044 f). EyeAccess processes camera frames only in memory and on the device. A privacy policy will still state this explicitly.
 - **16 KB memory pages (primary):** "Starting February 1, 2027, if your app updates don't support 16 KB memory page sizes, you won't be able to release these updates". This applies to apps targeting API 35+ on 64-bit devices (Android Developers, 2026d). MediaPipe ships native libraries. A forum post says MediaPipe packages support 16 KB from v0.10.26, but an older GitHub issue reports misalignment. **Unverified for 1.3.0: checking the built APK is a Phase 2 gate** (`zipalign -c -P 16`, `check_elf_alignment.sh` or APK Analyzer).
 
 ### 5.4 Regulatory note (flag only)
@@ -485,7 +488,8 @@ PROJECT_PLAN §6 holds the full register, with owners and triggers.
 
 - MediaPipe (`google-ai-edge/mediapipe`): `FaceLandmarker.java`, the tasks-vision manifest and `version.bzl`. Licence Apache 2.0.
 - MediaPipe samples (`google-ai-edge/mediapipe-samples`): the Face Landmarker Android `libs.versions.toml`.
-- Project Gameface (`google/project-gameface`): Android `build.gradle`, `AndroidManifest.xml` and README. Licence Apache 2.0.
+- Project Gameface (`google/project-gameface`): Android `build.gradle`, `AndroidManifest.xml` and README. Licence Apache 2.0. In Phase 7 the manifest was read again (21 December 2026): it declares `.CursorAccessibilityService` protected by `android.permission.BIND_ACCESSIBILITY_SERVICE`, and the CAMERA permission is its only permission.
+- Android Open Source Project (`aosp-mirror/platform_frameworks_base`, GitHub mirror, branch `android16-release`, read 21 December 2026): `services/accessibility/java/com/android/server/accessibility/AccessibilityServiceConnection.java`, `services/core/java/com/android/server/inputmethod/InputMethodBindingController.java` and `services/core/java/com/android/server/am/OomAdjuster.java`; and, from the mirror's `main` branch (Android 16 development), `core/java/android/app/ActivityManager.java`. Licence Apache 2.0. The mirror has no Android 17 source (ADR-045).
 - AndroidX (`androidx/androidx`, androidx-main): `ComposeTestRuleExt.android.kt` and `AndroidComposeTestRuleExt.android.kt` in `compose/ui/ui-test-junit4-accessibility`, which state that the accessibility checks need API 34 or later and do not work on Robolectric, and the module's build file, which declares Accessibility Test Framework 4.1.1. Licence Apache 2.0. (Phase 6.)
 - W3C Web Content Accessibility Guidelines (`w3c/wcag`, main branch): the source text of success criteria 1.4.3, Contrast (Minimum), and 1.4.11, Non-text Contrast (`guidelines/sc/20/contrast-minimum.html` and `guidelines/sc/21/non-text-contrast.html`), read in December 2026. The published W3C Recommendation was not consulted. (Phase 6.)
 - Dataset and lexicon licence statements in §4.3. Secondary, from search summaries of the GazeCapture README, the MPIIFaceGaze dataset page, the ETH-XGaze repository, Fedora/Arch/Gentoo `hunspell-el` metadata and the FrequencyWords repository.
@@ -494,19 +498,19 @@ PROJECT_PLAN §6 holds the full register, with owners and triggers.
 
 Ablavatski, A., Vakunov, A., Grishchenko, I., Raveendran, K. and Zhdanovich, M. (2020) 'Real-time pupil tracking from monocular video for digital puppetry', *arXiv preprint* (Computer Vision and Pattern Recognition), 19 June.
 
-Android Developers (2026a) *Behavior changes: apps targeting Android 16 or higher*. Available at: https://developer.android.com/about/versions/16/behavior-changes-16 (Accessed: 8 December 2026).
+Android Developers (2026a) *Behavior changes: apps targeting Android 16 or higher*. Available at: https://developer.android.com/about/versions/16/behavior-changes-16 (Accessed: 8 December 2026; read again on 21 December 2026).
 
-Android Developers (2026b) *Behavior changes: apps targeting Android 17 or higher*. Available at: https://developer.android.com/about/versions/17/behavior-changes-17 (Accessed: 8 December 2026).
+Android Developers (2026b) *Behavior changes: apps targeting Android 17 or higher*. Available at: https://developer.android.com/about/versions/17/behavior-changes-17 (Accessed: 8 December 2026; read again on 21 December 2026).
 
 Android Developers (2026c) *Meet Google Play's target API level requirement*. Available at: https://developer.android.com/google/play/requirements/target-sdk (Accessed: 8 December 2026).
 
 Android Developers (2026d) *Support 16 KB page sizes*. Available at: https://developer.android.com/guide/practices/page-sizes (Accessed: 8 December 2026).
 
-Android Developers (2026e) *Foreground service types*. Available at: https://developer.android.com/develop/background-work/services/fgs/service-types (Accessed: 8 December 2026).
+Android Developers (2026e) *Foreground service types*. Available at: https://developer.android.com/develop/background-work/services/fgs/service-types (Accessed: 8 December 2026; read again on 21 December 2026).
 
-Android Developers (2026f) *Restrictions on starting a foreground service from the background*. Available at: https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start (Accessed: 8 December 2026).
+Android Developers (2026f) *Restrictions on starting a foreground service from the background*. Available at: https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start (Accessed: 8 December 2026; read again on 21 December 2026).
 
-Android Developers (2026g) *Create your own accessibility service*. Available at: https://developer.android.com/guide/topics/ui/accessibility/service (Accessed: 8 December 2026).
+Android Developers (2026g) *Create your own accessibility service* (titled *Create an accessibility service* when read again; last updated 23 October 2026). Available at: https://developer.android.com/guide/topics/ui/accessibility/service (Accessed: 8 December 2026; read again on 21 December 2026).
 
 Android Developers (2026h) *Manage WebView objects*. Available at: https://developer.android.com/develop/ui/views/layout/webapps/managing-webview (Accessed: 8 December 2026).
 
@@ -535,6 +539,32 @@ Android Developers (2026s) *Testing* (Jetpack Compose accessibility). Available 
 Android Developers (2026t) *Make apps more accessible*. Available at: https://developer.android.com/guide/topics/ui/accessibility/apps (Accessed: 18 December 2026). *(Added in Phase 6.)*
 
 Android Developers (2026u) *Features and APIs overview* (Android 14). Available at: https://developer.android.com/about/versions/14/features (Accessed: 18 December 2026). *(Added in Phase 6.)*
+
+Android Developers (2026v) *AccessibilityService* (API reference). Last updated 17 December 2026. Available at: https://developer.android.com/reference/android/accessibilityservice/AccessibilityService (Accessed: 21 December 2026). *(Added in Phase 7.)*
+
+Android Developers (2026w) *AccessibilityServiceInfo* (API reference). Last updated 17 December 2026. Available at: https://developer.android.com/reference/android/accessibilityservice/AccessibilityServiceInfo (Accessed: 21 December 2026). *(Added in Phase 7.)*
+
+Android Developers (2026x) *Context* (API reference). Last updated 17 December 2026. Available at: https://developer.android.com/reference/android/content/Context (Accessed: 21 December 2026). *(Added in Phase 7.)*
+
+Android Developers (2026y) *Behavior changes: all apps* (Android 9). Last updated 3 March 2026. Available at: https://developer.android.com/about/versions/pie/android-9.0-changes-all (Accessed: 21 December 2026). *(Added in Phase 7.)*
+
+Android Developers (2026z) *Foreground services in Android 11*. Last updated 16 December 2026. Available at: https://developer.android.com/about/versions/11/privacy/foreground-services (Accessed: 21 December 2026). *(Added in Phase 7.)*
+
+Android Developers (2026aa) *Background audio hardening* (Android 17). Last updated 16 December 2026. Available at: https://developer.android.com/about/versions/17/changes/bg-audio (Accessed: 21 December 2026). *(Added in Phase 7.)*
+
+Android Developers (2026ab) *Behavior changes: all apps* (Android 16). Last updated 16 December 2026. Available at: https://developer.android.com/about/versions/16/behavior-changes-all (Accessed: 21 December 2026). *(Added in Phase 7.)*
+
+Android Developers (2026ac) *Behavior changes: all apps* (Android 17). Last updated 16 December 2026. Available at: https://developer.android.com/about/versions/17/behavior-changes-all (Accessed: 21 December 2026). *(Added in Phase 7.)*
+
+Android Developers (2026ad) *Advanced Protection Mode*. Last updated 29 July 2026. Available at: https://developer.android.com/privacy-and-security/advanced-protection-mode (Accessed: 21 December 2026). *(Added in Phase 7.)*
+
+Android Developers (2026ae) *Create an input method*. Last updated 16 December 2026. Available at: https://developer.android.com/develop/ui/views/touch-and-input/creating-input-method (Accessed: 21 December 2026). *(Added in Phase 7.)*
+
+Android Developers (2026af) *InputMethodService* (API reference). Last updated 17 December 2026. Available at: https://developer.android.com/reference/android/inputmethodservice/InputMethodService (Accessed: 21 December 2026). *(Added in Phase 7.)*
+
+Android Developers (2026ag) *EditorInfo* (API reference). Last updated 17 December 2026. Available at: https://developer.android.com/reference/android/view/inputmethod/EditorInfo (Accessed: 21 December 2026). *(Added in Phase 7.)*
+
+Android Developers (2026ah) *InputType* (API reference). Last updated 17 December 2026. Available at: https://developer.android.com/reference/android/text/InputType (Accessed: 21 December 2026). *(Added in Phase 7.)*
 
 Arif, A.S. and Stuerzlinger, W. (2009) 'Analysis of text entry performance metrics', in *2009 IEEE Toronto International Conference: Science and Technology for Humanity (TIC-STH)*. IEEE. doi: 10.1109/TIC-STH.2009.5444533. *(Added in Phase 4.)*
 
@@ -566,9 +596,19 @@ Gips, J., Betke, M. and DiMattia, P. (2001) 'Early experiences using visual trac
 
 Google Accessibility Help (n.d.) *Use Camera Switches*. Available at: https://support.google.com/accessibility/android/answer/11150722 (Accessed: 8 December 2026; content obtained through a search-engine summary).
 
-Google Play Console Help (n.d.a) *Use of the AccessibilityService API*. Available at: https://support.google.com/googleplay/android-developer/answer/10964491 (Accessed: 8 December 2026; content obtained through a search-engine summary).
+Google Play Console Help (n.d.a) *Use of the AccessibilityService API*. Available at: https://support.google.com/googleplay/android-developer/answer/10964491 (Accessed: 21 December 2026; read directly. On 8 December 2026 only a search-engine summary was available).
 
-Google Play Console Help (n.d.b) *Provide information for Google Play's Data safety section*. Available at: https://support.google.com/googleplay/android-developer/answer/10787469 (Accessed: 8 December 2026; content obtained through a search-engine summary).
+Google Play Console Help (n.d.b) *Provide information for Google Play's Data safety section*. Available at: https://support.google.com/googleplay/android-developer/answer/10787469 (Accessed: 21 December 2026; read directly. On 8 December 2026 only a search-engine summary was available).
+
+Google Play Console Help (n.d.c) *Permissions and APIs that Access Sensitive Information*. Available at: https://support.google.com/googleplay/android-developer/answer/16558241 (Accessed: 21 December 2026; read directly). *(Added in Phase 7.)*
+
+Google Play Console Help (n.d.d) *Preview: Permissions and APIs that Access Sensitive Information*. Available at: https://support.google.com/googleplay/android-developer/answer/16909972 (Accessed: 21 December 2026; read directly). *(Added in Phase 7.)*
+
+Google Play Console Help (n.d.e) *User Data*. Available at: https://support.google.com/googleplay/android-developer/answer/10144311 (Accessed: 21 December 2026; read directly). *(Added in Phase 7.)*
+
+Google Play Console Help (n.d.f) *Understanding foreground service and full-screen intent requirements*. Available at: https://support.google.com/googleplay/android-developer/answer/13392821 (Accessed: 21 December 2026; read directly). *(Added in Phase 7.)*
+
+Google Play Console Help (n.d.g) *Declare permissions for your app*. Available at: https://support.google.com/googleplay/android-developer/answer/9214102 (Accessed: 21 December 2026; read directly). *(Added in Phase 7.)*
 
 Grishchenko, I., Yan, G., Zanfir, A. and Bazavan, E.G. (2022) *Model card: Blendshape V2*. Google. Available at: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Blendshape%20V2.pdf (Accessed: 9 December 2026).
 
@@ -678,13 +718,16 @@ Zhang, X., Kulkarni, H. and Morris, M.R. (2017) 'Smartphone-based gaze gesture c
 | Android Developers pages (2026o–u) | Per-app languages; `TextToSpeech` and `Voice`; accessibility testing, Compose accessibility checks, Android's contrast and touch-target guidance; font scaling to 200% on Android 14 | Pages downloaded and read, 18 December 2026 | **Verified (primary)** |
 | AndroidX `ui-test-junit4-accessibility` source; W3C `w3c/wcag` source | API 34 requirement and ATF version; WCAG 1.4.3 and 1.4.11 wording on inactive components | Source files downloaded and read, December 2026 | **Verified (primary, source files)**; the W3C Recommendation itself not read |
 | Namnakani et al. (2023) author list | First author | Glasgow and Lancaster repository records via search (SciSpace listed a truncated author list) | **Corrected and verified** |
-| Google Play Help, Google Accessibility Help | Policy statements | Search-engine summaries; direct fetch blocked by the research environment | **Secondary**. Re-check before Phase 7 and Phase 8. |
+| Google Play Console Help (n.d.a–n.d.g) | Policy statements: AccessibilityService, sensitive APIs, User Data, Data safety, foreground services, permission declarations | Phase 7: pages downloaded and read directly on 21 December 2026; every quote in ADR-044 checked word for word against the saved page text | **Verified (primary)**. Re-read before Phase 8 and before any upload. |
+| Google Accessibility Help (n.d.) | Camera Switches | Search-engine summary; not read directly | **Secondary** |
+| Android Developers pages (2026v–ah) | Accessibility service and input-method APIs; background camera rules; Android 16 and 17 behaviour changes | Pages downloaded and read (21 December 2026); quotes in ADR-045 and ADR-047 checked word for word | **Verified (primary)** |
+| AOSP source (Android 16) | How the system binds accessibility services and input methods, and how capabilities pass through bindings | Source files of the `android16-release` branch of the GitHub mirror downloaded and read (21 December 2026) | **Verified (primary) for Android 16 only**. No Android 17 source was available. |
 | MacRumors (2024) | iOS 18 Eye Tracking description | Search results | **Secondary** |
 | Dataset and lexicon licences | §4.3 | Gaze datasets: search summaries. Lexicons (Phase 4): the candidates' own README and LICENSE files, read at pinned commits ([LEXICON_LICENCES.md](LEXICON_LICENCES.md)); the CC BY-SA 4.0 legal code and the OPUS terms were not read (hosts blocked) | Gaze datasets: **Secondary**. Lexicons: **Verified (primary, project files)**; legal confirmation (D3) still needed. |
 
 ## Appendix B: Verification limitations
 
-1. **Google Play policy pages and Google support pages** could not be fetched directly. The host was blocked from the research environment, and a second attempt through the session's page-fetch tool also failed: the session's network settings do not allow `support.google.com`. Their content comes from search summaries. **Re-verify** the AccessibilityService policy (before Phase 7) and the Data safety definitions (before Phase 8).
+1. **Google Play policy pages and Google support pages** could not be fetched directly in Phase 0. *Phase 7 update: the Google Play pages were read directly on 21 December 2026 (ADR-044); the Google Accessibility Help page was not.* In Phase 0 the host was blocked from the research environment, and a second attempt through the session's page-fetch tool also failed, because the session's network settings did not allow `support.google.com`; their content came from search summaries. The Data safety definitions are re-read before Phase 8.
 2. **MediaPipe 16 KB alignment** for `tasks-vision` 1.3.0 is **unverified**. The evidence conflicts (a forum statement against an older GitHub issue). Phase 2 must check the built APK.
 3. **Google Maven (`dl.google.com`) and Maven Central** were unreachable or rate-limited. Versions were taken from the official AndroidX versions table, the release notes and the official MediaPipe sample instead of from Maven metadata. Phase 1 must confirm that every artifact resolves.
 4. **Kotlin 2.4.21 with AGP 9.5.3 and Gradle 9.6.0.** Each is documented separately. Phase 1 must confirm the combination by building it.

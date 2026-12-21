@@ -241,6 +241,10 @@
 
 **Device procedures and studies:** D-11 (Accessibility Scanner on the screens CI cannot reach, TalkBack, large fonts, contrast in use), D-12 (Switch Access and Voice Access) and D-13 (the Phase 6 modes with a real face) in `docs/DEVICE_TESTS.md`, and the study with intended users in `docs/STUDY_PROTOCOL.md` (§8.2). None has been run.
 
+### 3.7 Phase 7 implementation and results
+
+**Gates before Phase 7.** No device, pilot or study results arrived after Phase 6, so no result in §3.1 to §3.6 changed, and Gates G2 to G6 stay not assessed (PROJECT_PLAN §8.8).
+
 ## 4. Accuracy and performance
 
 ### 4.1 Metric definitions

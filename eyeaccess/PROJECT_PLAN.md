@@ -422,6 +422,14 @@ PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md are updated in t
 
 Newest first. The section numbers do not change when a checkpoint is added, so references from the other documents stay valid.
 
+### 8.8 Phase 7 (started 20 December 2026)
+
+**Gates G2 to G6, assessed first,** as the Phase 7 instruction (§9) asks: no device results (D6), no pilot data (D4) and no study results (D5) have arrived since Phase 6, so G2, G3, G4, G5 and G6 all stay **not assessed**, and no gate has failed, so no fallback applies. Their tables in §8.1 and §8.4 to §8.7 are unchanged. Phase 7 supplies none of the evidence they lack (§9).
+
+**Assumption.** The Phase 6 report asked whether to run the device checks and pilots first or to start Phase 7 now, and the reply was "Continue". It was taken to mean: start Phase 7 now, without device, pilot or study data. The reply did not include the Google Play policy text, and did not say that the build session could reach `support.google.com`.
+
+**Primary policy text.** The build session could not reach `support.google.com`, so, as the Phase 7 instruction requires, work stopped there until the owner allowed that host for the build environment (an approval in the app, 21 December 2026). The pages were then read directly, and every requirement is quoted in ADR-044.
+
 ### 8.7 End of Phase 6
 
 **Status, 20 December 2026: Phase 6 is built; every required CI check passes (run 50596638915, commit `890c395`). Gate G6 is not assessed: it needs a study with intended users under ethics approval, and owner decision D5 (ethics approval and clinical partners) is open. The study protocol is ready for ethics review ([docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md), draft 0.2); nobody has been recruited, and no study has been run or simulated. Nobody has used scanning, head control, the gesture switch or Quick answers with a real face.**

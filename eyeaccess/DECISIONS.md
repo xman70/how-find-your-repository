@@ -1,6 +1,6 @@
 # EyeAccess: Architecture Decision Records
 
-**Status:** Phase 0 baseline, 8 December 2026. Updated at the end of Phase 1, 9 December 2026: ADR-004, -005, -017 and -019. Updated in Phase 2, 9 December 2026: ADR-006, -014 and -015, and the new ADR-020. Updated in Phase 3, 9 December 2026: the new ADR-021 to ADR-025. Updated in Phase 4, 9 and 10 December 2026: ADR-016 (licence review outcome) and ADR-022 (eye-control switch), and the new ADR-026 to ADR-028. Updated in Phase 5, 10, 11 and 16 December 2026: ADR-009 (Safe Browsing becomes opt-in) and the new ADR-029 to ADR-035; on 16 December, ADR-032 gained the Media Integrity setting and a corrected source for the Safe Browsing test address. Updated in Phase 6, 18 December 2026: the new ADR-036 to ADR-042, recorded before the code that depends on them; on 20 December, ADR-036, -037 and -039 to -042 were corrected or completed to match the code as built, and ADR-043 was added.
+**Status:** Phase 0 baseline, 8 December 2026. Updated at the end of Phase 1, 9 December 2026: ADR-004, -005, -017 and -019. Updated in Phase 2, 9 December 2026: ADR-006, -014 and -015, and the new ADR-020. Updated in Phase 3, 9 December 2026: the new ADR-021 to ADR-025. Updated in Phase 4, 9 and 10 December 2026: ADR-016 (licence review outcome) and ADR-022 (eye-control switch), and the new ADR-026 to ADR-028. Updated in Phase 5, 10, 11 and 16 December 2026: ADR-009 (Safe Browsing becomes opt-in) and the new ADR-029 to ADR-035; on 16 December, ADR-032 gained the Media Integrity setting and a corrected source for the Safe Browsing test address. Updated in Phase 6, 18 December 2026: the new ADR-036 to ADR-042, recorded before the code that depends on them; on 20 December, ADR-036, -037 and -039 to -042 were corrected or completed to match the code as built, and ADR-043 was added. Phase 7, 20 December 2026: Gates G2 to G6 were re-assessed first and all stay not assessed, because no device, pilot or study results exist (PROJECT_PLAN §8.8); no decision record changed because of them. On 21 December 2026 the primary Google Play policy text was read (ADR-044), and ADR-045 to ADR-047 were added for the two Phase 7 spikes.
 
 Each record states:
 
@@ -55,6 +55,10 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 | 041 | Speech: Android `TextToSpeech` with on-device voices only, off by default | Accepted (Phase 6) |
 | 042 | Language choice inside the app on Android 13 and later; the phone's language on Android 9 to 12 | Accepted (Phase 6) |
 | 043 | Automated accessibility checks on the emulators: errors fail, warnings are recorded; low contrast of disabled controls accepted | Accepted (Phase 6) |
+| 044 | Google Play requirements for system-wide control, from the primary policy text | Accepted (Phase 7) |
+| 045 | Camera use while no EyeAccess screen is visible: tested with a separate probe app on emulators with a front camera | Accepted (Phase 7; the method) |
+| 046 | Spike A, a system pointer: an accessibility service in its own module, only in a separate `spike` build | Accepted (Phase 7; experimental, not for users) |
+| 047 | Spike B, an input method that reuses the gaze keyboard: its own app, with no network permission, no reading of the field and no learning | Accepted (Phase 7; experimental, not for users) |
 
 ---
 
@@ -940,3 +944,150 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - Passing the checks does not show that EyeAccess is accessible to its intended users; only the study can (Gate G6).
 - **Evidence.** CI run 50335351434 found one error, the empty answer display of Quick answers, which now reads "Chosen answer: none yet", and only inactive-control contrast warnings (2.41:1 to 2.49:1; ARCH §12).
 - **Review trigger.** A new ATF version, a finding on a device that the emulators did not report, or a change to WCAG's treatment of inactive components.
+
+## ADR-044: Google Play requirements for system-wide control, from the primary policy text
+
+- **Status.** Accepted in Phase 7, 21 December 2026. It applies to both Phase 7 spikes (ADR-046 and ADR-047) and to any production version of them.
+- **Context.**
+  - ADR-010 left system-wide control to Phase 7, to be decided only after the primary Google Play policy text was read. Before Phase 7 the build environment could not reach `support.google.com`, so FR §5.3 rested on search summaries.
+  - On 21 December 2026 the owner allowed that host for this build environment, and the pages below were read directly. The help pages show no date in their text. Each quote below was checked word for word against the saved page text.
+- **Requirements, as quoted.**
+  - *Who may declare an accessibility tool* (Google Play Console Help, n.d.a):
+    - "Only services that are designed to help people with disabilities access their device or otherwise overcome challenges stemming from their disabilities are eligible to declare that they are accessibility tools. This is done using the isAccessibilityTool attribute in the service's metadata file."
+    - The examples include "Switch-based input systems which support people with motor impairments".
+    - "The tools must support people with disabilities as their primary purpose."
+    - "It should be obvious when reading the Google Play Store description of an accessibility tool who those users are and how the app helps them meet the challenges they face."
+  - *Disclosure and the declaration* (n.d.a):
+    - "Apps declaring isAccessibilityTool are exempt from the prominent disclosure and consent requirement described below."
+    - A tool must still "tell us about how your app serves an accessibility need": "Describe one core feature in your app that requires a permitted use of the AccessibilityServices API."; "Which types of disability does your app serve? Select all that apply." (Motor is one of the choices); and "provide a link to a short video which shows your app being opened, the accessibility services being enabled, and the accessibility services being used."
+    - "If you change how your app uses this API, you must submit the form again with updated and accurate information."
+    - An app that is not a tool needs a prominent disclosure inside the app, shown in normal use, that describes the data and how it is used, and that "Must require affirmative user action for consent (for example, tap to accept, or tick a check box);".
+  - *No autonomous actions* (n.d.a): "Any use of the Accessibility API that enables an app to autonomously initiate, plan, and execute actions or decisions is strictly prohibited." Deterministic, rule-based automation is allowed, and verified tools are exempt "provided this functionality is for the app's core purpose of assisting people with disabilities."
+  - *Sensitive permissions and APIs* (n.d.c):
+    - The Accessibility API must not be used to "Change user settings without their permission or prevent the ability for users to disable or uninstall any app or service…", to "Work around Android built-in platform security controls, privacy controls and notifications; or" to "Change or leverage the user interface in a way that is deceptive…".
+    - "The use of the Accessibility API must be documented in the Google Play listing."
+    - "Apps must use more narrowly scoped APIs and permissions in lieu of the Accessibility API when possible to achieve the desired functionality."
+    - "Limit data collection and use strictly to the disclosed and declared purposes."
+    - The preview of this policy (n.d.d) has the same accessibility wording. The changes it announces concern location, contacts, AppFunctions and the local network.
+  - *User data* (n.d.e):
+    - Personal and sensitive user data includes "microphone, camera, and other sensitive device or usage data."
+    - Where access "may not be within the reasonable expectation of the user of the product or feature in question (for example, if data collection occurs in the background when the user is not engaging with your app)", a prominent disclosure and consent are needed. Consent "Must not interpret navigation away from the disclosure (including tapping away or pressing the back or home button) as consent;" and "Must be granted by the user before your app can begin to collect or access the personal and sensitive user data."
+  - *Data safety* (n.d.b):
+    - "Collect" means "transmitting data from your app off a user’s device."
+    - "User data accessed by your app that is only processed locally on the user’s device and not sent off device does not need to be disclosed."
+    - "Even developers with apps that do not collect any user data must complete this form and provide a link to their privacy policy."
+    - An on-device transfer to another app counts as sharing, except, among others, "Transferring user data to a third party based on a specific user-initiated action, where the user reasonably expects the data to be shared".
+  - *Foreground services* (n.d.f): the camera type of foreground service is for apps that "Continue to access the camera from the background. For example, video chat apps that allow for multitasking." It is declared in Play Console with a video (n.d.g).
+  - *The platform* (Android Developers, 2026w): for a service that does not set `isAccessibilityTool`, "If this flag is false, system will show a notification after a duration to inform the user about the privacy implications of the service."
+- **Decision.**
+  - (a) Spike A declares `android:isAccessibilityTool="true"`. EyeAccess's primary purpose is access for people with motor disabilities, and switch-based input for motor impairments is one of the policy's own examples. The Play declaration (core feature, Motor, target users, video) and the listing text are Phase 8 work, and only if Gate G7 says go. Neither spike is uploaded to Google Play.
+  - (b) Although tools are exempt from the policy's disclosure, each spike shows an explanation inside the app before it is used and needs an affirmative choice. Leaving the explanation (Back, Home or tapping away) is never taken as consent. Without consent Spike A turns itself off. The brief asks for explicit consent, and the policy text does not say whether the exemption also covers the User Data rule for camera access in the background, so the spikes meet both.
+  - (c) No autonomy: one dwell (or one switch press) by the user produces at most one tap, one swipe or one global action. Nothing is planned, chained or repeated without a new dwell.
+  - (d) The camera is used only as far as the platform allows it (ADR-045). Android's camera indicator is never hidden, no privacy control is worked around, and no camera foreground service is used.
+  - (e) Narrower APIs first. Text entry uses an input method (Spike B), not the accessibility service. Spike A reads no window content (`canRetrieveWindowContent="false"`) and asks for no accessibility events.
+  - (f) Data safety: both spikes collect nothing, because nothing leaves the device. Whether text that Spike B types into another app's field is an on-device transfer that counts as sharing is left to the Phase 8 review (TP-REL-05). The exception for a user-initiated transfer seems to apply, but the text does not settle it.
+- **Alternatives.**
+  - Not declaring `isAccessibilityTool`: the disclosure would then be required anyway, Android would show its privacy notification after a while, and the flag would be wrongly left off for an app that qualifies.
+  - Relying on the exemption and asking no consent in the app: allowed for tools, but the brief requires explicit consent.
+- **Consequences.**
+  - The Gate G7 decisions (PROJECT_PLAN §8.8) rest on these quotes.
+  - A production version would need the Play declaration, a video, a listing that documents the API use, a privacy policy and a Data safety form.
+  - Google can change these pages without notice. They are re-read before Phase 8 and before any upload.
+- **Evidence.** Google Play Console Help (n.d.a; n.d.b; n.d.c; n.d.d; n.d.e; n.d.f; n.d.g), accessed 21 December 2026. Android Developers (2026w). FR §5.3.
+- **Review trigger.** Any change to these pages, a rejected declaration, or a decision to publish either spike.
+
+## ADR-045: Camera use while no EyeAccess screen is visible: tested with a separate probe app on emulators with a front camera
+
+- **Status.** Accepted in Phase 7 as the test method. The results are in TEST_PLAN §3.7 (TP-SPIKE-03), and the Gate G7 decisions in PROJECT_PLAN §8.8 rest on them.
+- **Context.**
+  - Both spikes are meant to work while another app is in front, when EyeAccess has no visible activity.
+  - What the documentation says:
+    - Android 9: "If your app is running in the background on a device running Android 9, the system applies the following restrictions to your app:" … "Your app cannot access the microphone or camera." (Android Developers, 2026y).
+    - Android 11 and later: "If your app starts a foreground service while running in the background, the foreground service cannot access the microphone or camera." (Android Developers, 2026z), and "The CAMERA runtime permission is subject to while-in-use restrictions." (Android Developers, 2026e).
+    - The exemptions from the while-in-use restrictions include "A system component starts the service." (Android Developers, 2026f). "Your app is the device's current input method." is in a different list on the same page: the exemptions from the restrictions on *starting* a foreground service from the background.
+    - `Context.BIND_INCLUDE_CAPABILITIES`: "If binding from an app that has specific capabilities due to its foreground state such as an activity or foreground service, then this flag will allow the bound app to get the same capabilities, as long as it has the required permissions as well." When the client is the top app and targets Android 11 or later, "the app needs to explicitly use BIND_INCLUDE_CAPABILITIES flag to pass all capabilities to the service so the other app can have while-in-use access such as location, camera, microphone from background." (Android Developers, 2026x).
+    - Android 17's page on background audio grants while-in-use access to a "System started FGS: Foreground services are granted WIU access if they are started by system-server delegation (for example, from the Telecom jetpack library), or by system bindings representing an elevated foreground state to perform dedicated functionality (such as for a VoiceInteractionService)." (Android Developers, 2026aa).
+  - No page read says whether an enabled accessibility service or an input method may use the camera when its app has no visible activity. The Android 16 and Android 17 behaviour-change pages (Android Developers, 2026a; 2026b; 2026ab; 2026ac) and the Advanced Protection Mode page (Android Developers, 2026ad) name no change to camera access or to accessibility services.
+  - What the Android 16 source shows (the `android16-release` branch of the AOSP GitHub mirror; FR software sources):
+    - The system binds an enabled accessibility service with `BIND_AUTO_CREATE | BIND_FOREGROUND_SERVICE_WHILE_AWAKE | BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS | BIND_INCLUDE_CAPABILITIES` (`AccessibilityServiceConnection.java`).
+    - It binds an input method whose keyboard is showing with `BIND_AUTO_CREATE | BIND_TREAT_LIKE_ACTIVITY | BIND_FOREGROUND_SERVICE | BIND_INCLUDE_CAPABILITIES | BIND_SHOWING_UI` (`InputMethodBindingController.java`).
+    - `OomAdjuster.java` passes the client's capabilities through such a binding (`capability |= cstate.getCurCapability();`), and gives the system's own persistent processes `PROCESS_CAPABILITY_ALL`.
+  - Inference, not documented: the process of an enabled accessibility service has while-in-use camera access while the screen is on, and the process of an input method while its keyboard is shown. The mirror has no Android 17 source, so for API 37 only a test can tell.
+  - A confound: `OomAdjuster.java` gives a process that runs instrumentation `PROCESS_CAPABILITY_ALL_IMPLICIT`, which `ActivityManager.java` defines as the camera and microphone capabilities. An ordinary instrumented test inside the same app would therefore pass whatever the binding does.
+- **Decision.**
+  - The question is tested with a separate probe app, `:spike:cameraprobe`, a test fixture that is never shipped or uploaded. It is driven with `adb` only, without instrumentation.
+  - A CI job starts a plain emulator (not a Gradle Managed Device) with an emulated front camera (`-camera-front emulated`), once with the API 36 and once with the API 37 Google APIs x86_64 image. On each, in this order:
+    1. Control A, nothing running: a broadcast to the probe asks it to open the front camera and count frames for 3 s. Expected: refused.
+    2. Accessibility service: the probe's accessibility service is enabled (`settings put secure`), Home is pressed, and the broadcast is sent again.
+    3. Control B: the service is turned off and the broadcast sent again. Expected: refused, which shows that the result in step 2 came from the service.
+    4. Input method: the probe's input method is enabled and chosen (`ime enable`, `ime set`), and a text field in another app (Spike B's test field) is opened. The keyboard is then shown while the probe app has no activity. As it is shown it opens the camera, keeps the count in memory, and a broadcast reads it.
+  - The probe counts frames from an `ImageReader` and closes each frame at once without reading it. It stores, logs and sends nothing; each result goes back as the broadcast's result string, which `am broadcast` prints.
+  - The results count only if both controls were refused. Otherwise the job reports the method as not valid on that image.
+  - The job does not fail CI: it measures the platform, not EyeAccess.
+  - Device check D-14 asks the same question with the real Spike A on a phone, watching Android's camera indicator.
+  - If the camera is refused for a spike, that spike's Gate G7 decision is no-go. There is no workaround: no camera foreground service and no hidden or transparent activity.
+- **Alternatives.**
+  - An instrumented test inside the app: confounded by the instrumentation capabilities above.
+  - A camera foreground service: starting it from the background loses camera access (Android Developers, 2026z), and Play limits that type to apps that "Continue to access the camera from the background" (ADR-044).
+  - A transparent activity kept in front: it would work around Android's privacy controls, which the policy forbids (ADR-044).
+- **Consequences.**
+  - An emulator shows what Android itself allows on that image, not what a phone maker's build does. D-14 covers a phone.
+  - Android 9 to 15 (API 28 to 35) are not tested by this job.
+- **Evidence.** Android Developers (2026a; 2026b; 2026e; 2026f; 2026x; 2026y; 2026z; 2026aa; 2026ab; 2026ac; 2026ad). FR software sources: the AOSP files named above.
+- **Review trigger.** A new Android version, a device result that differs from the emulators, or documentation that states the rule.
+
+## ADR-046: Spike A, a system pointer: an accessibility service in its own module, only in a separate `spike` build
+
+- **Status.** Accepted in Phase 7 as an experiment. It is not part of the app's default experience or of any release, and it is not ready for users. Its Gate G7 decision is in PROJECT_PLAN §8.8.
+- **Context.**
+  - ADR-010 and the Phase 7 instruction: an accessibility-service pointer in its own optional module, off by default, enabled only in Android's own accessibility settings after an explanation in the app and the user's explicit consent, which serves only the user's assistive purpose.
+  - The service guide says `android:canRetrieveWindowContent` "Must be true if your service needs to inspect the UI hierarchy (for example, to read text from the screen)", and `android:canPerformGestures` "Must be true if you intend to dispatch gestures (like swipes or taps) programmatically." (Android Developers, 2026g). A pointer that taps where the user looks needs the second and not the first.
+  - The Google Play requirements are in ADR-044, and camera use without a visible activity is tested as ADR-045 describes.
+- **Decision.**
+  - *Where the code lives.* An Android library, `:spike:pointer`, used only by a new `spike` build type of `:app` (a copy of `debug` with the application ID suffix `.spike`). The debug and release builds, which the tests, pilots and device checks use, do not contain it. The manifest audit (TP-PRIV-01) fails for them if a spike component appears.
+  - *How it reaches the gaze tracker.* In the `spike` build only, an application class (`SpikeApplication`, in `app/src/spike`) extends `EyeAccessApplication` and gives the service the app's gaze tracker, calibration profiles, settings and camera through a small interface (`SystemPointerHost`). The service and the app therefore share one camera session, one calibration and one set of settings. Outside the spike build, nothing in the app refers to the spike.
+  - *What it asks Android for* (`res/xml/system_pointer_service.xml`): gestures only (`canPerformGestures="true"`), no window content (`canRetrieveWindowContent="false"`), no accessibility events (no `accessibilityEventTypes`), and `isAccessibilityTool="true"` (ADR-044 a). The service's settings activity is its explanation screen.
+  - *Consent.* The explanation screen says what the pointer does, that the camera then runs while other apps are in front, that Android shows its camera indicator, what is kept (only the consent itself) and how to turn it off. It needs an affirmative choice ("I agree"), and only then offers Android's accessibility settings. If the service is turned on without that consent, it opens the explanation and turns itself off (`disableSelf`). Consent can be withdrawn on the same screen, which also turns the service off.
+  - *What it does.* It draws a pointer ring with dwell progress over other apps, in an accessibility overlay that takes no touches, and a bar of large targets: Back, Home, Recent apps, Notifications, Scroll up, Scroll down, Pause and Turn off. A dwell outside the bar taps once at the mean of the fixation (`dispatchGesture`); a dwell on a bar target performs that one action. Each selection needs a new dwell, as in the app (ADR-044 c). The dwell time is the user's setting, and the dwell logic reuses the engine's `DwellStateMachine`.
+  - *When it stops.* The camera runs only while all of these hold: consent given, eye control on in the app's settings, a calibration that fits the screen (or head control set up), the screen on, the pointer not paused, and no EyeAccess screen visible (EyeAccess then uses its own gaze control). When the service stops the camera, it puts back the profile and pointer settings the app had set.
+  - *What it never does.* It reads no window content, no screenshots, no accessibility events and no text. It stores nothing but the consent. It logs, prints and sends nothing. The source audit (TP-PRIV-05) fails on any use of the window-content, event-source, screenshot or screen-capture APIs in the module.
+- **Alternatives.**
+  - The spike inside `:app`'s main code behind a setting: every debug and release build would contain the service, and a setting could turn it on by mistake.
+  - A separate app with its own camera and calibration: a second calibration and a second copy of the tracker, with no gain for the question Phase 7 asks.
+  - Reading the screen to place taps on controls (`canRetrieveWindowContent`): more accurate taps, but it reads the screen content of other apps, which the brief forbids unless pointing needs it, and the narrower gesture API is enough for a tap at a point (ADR-044 e).
+- **Consequences.**
+  - A tap goes where the pointer is, so its accuracy is the gaze accuracy (TP-ACC-01, not yet measured on a device). Small controls of other apps will often be missed. A production version would need a way to aim more finely without reading the screen, for example a second, magnified grid of targets around the first fixation.
+  - The explanation screen is operated by touch or by another assistive service; turning the service on in Android's settings is not operable by gaze. A production version needs both to work with EyeAccess's own gaze control, or a helper's setup (risk R4).
+  - Delete all data does not clear the spike's consent; withdrawing consent does.
+- **Evidence.** Android Developers (2026g; 2026v; 2026w). ADR-044 and ADR-045. Project Gameface declares its cursor service with `BIND_ACCESSIBILITY_SERVICE` and only the CAMERA permission (FR software sources).
+- **Review trigger.** The Gate G7 decision, the ADR-045 results, or a change in the policy text (ADR-044).
+
+## ADR-047: Spike B, an input method that reuses the gaze keyboard: its own app, with no network permission, no reading of the field and no learning
+
+- **Status.** Accepted in Phase 7 as an experiment. It is not part of the app's default experience or of any release, and it is not ready for users. Its Gate G7 decision is in PROJECT_PLAN §8.8.
+- **Context.**
+  - The Phase 7 instruction: an input method in its own optional module that reuses the gaze keyboard, with no network access, no logging of keys and no learning of typed words, and that respects each field's password and privacy flags, as the API reference defines them.
+  - The API reference and the input-method guide (Android Developers, 2026ae; 2026ag; 2026ah):
+    - `IME_FLAG_NO_PERSONALIZED_LEARNING`: "Flag of imeOptions: used to request that the IME should not update any personalized data such as typing history and personalized language model based on what the user typed on this text editing object."
+    - `TYPE_TEXT_FLAG_NO_SUGGESTIONS`: "Flag for TYPE_CLASS_TEXT: the input method does not need to display any dictionary-based candidates."
+    - For an input type it does not know: "IME authors: If the class is not one you understand, assume TYPE_CLASS_TEXT with NO variation or flags."
+    - Passwords: "Hide the password in your UI, both in the input view and in the candidates view. Don't store passwords on a device." and "Users might use punctuation in passwords or user names, so your IME must provide many different characters to let users enter a password and access the device."
+  - The gaze keyboard (`KeyboardScreen`, ADR-026 to ADR-028) already masks passwords, offers no suggestions for them, stores nothing and learns nothing (ADR-015, ADR-016).
+- **Decision.**
+  - *Where the code lives.* A separate application module, `:spike:keyboard`, with its own application ID. Its manifest requests no permission at all, so it has neither INTERNET nor CAMERA, and the manifest audit (TP-PRIV-01) checks that. Its release build is not made. It depends on `:feature:keyboard`, `:core:ui`, `:core:model` and `:core:engine`, so it reuses the keyboard unchanged.
+  - *The input method.* `GazeInputMethodService` shows `KeyboardScreen` in the keyboard window. Done sends the typed text to the field with `commitText`; Cancel hides the keyboard. A bar above the keys offers Delete in field (one Delete key press), Next keyboard and Hide.
+  - *What it reads from the field.* Only `EditorInfo.inputType` and `imeOptions`. It never reads the field's text, its selection, its hint or its extras, so the keyboard always starts empty. The source audit (TP-PRIV-05) fails on any use of the text-reading `InputConnection` calls or those `EditorInfo` fields in the input-method code.
+  - *Field rules* (`FieldPolicy`, pure Kotlin):
+    - The password variations (`TYPE_TEXT_VARIATION_PASSWORD`, `TYPE_TEXT_VARIATION_VISIBLE_PASSWORD`, `TYPE_TEXT_VARIATION_WEB_PASSWORD` and `TYPE_NUMBER_VARIATION_PASSWORD`) open the keyboard's password mode: the text is masked, no suggestions are shown, speech is off, and the keyboard window is marked secure (`FLAG_SECURE`).
+    - `TYPE_TEXT_FLAG_NO_SUGGESTIONS` turns suggestions off. Address and e-mail variations open the address layout; the search action opens the search mode; any input class the spike does not know is treated as plain text, as the reference says.
+    - Nothing is learned from any field, whatever `IME_FLAG_NO_PERSONALIZED_LEARNING` says, because the keyboard has no learning at all.
+  - *No camera of its own.* The keys respond to taps: from a touch, from Switch Access, or from Spike A's dwell taps. Gaze typing into another app therefore needs Spike A as well, or a camera in the input method, which ADR-045's results decide.
+  - *What it never does.* It stores, logs and sends nothing; the typed-text rules of the source audit apply to the whole input-method package. The app's explanation screen has two practice fields whose text Android does not save either (`isSaveEnabled = false`).
+- **Alternatives.**
+  - Reading the text around the cursor to offer corrections: more useful suggestions, but it reads what the user typed in other apps.
+  - The input method inside `:app`: it would give the input method the app's INTERNET permission, and a keyboard that can reach the network is what the instruction rules out.
+- **Consequences.**
+  - The keyboard window covers about 60 % of the screen, so the keys stay large enough (ADR-008), and the field may be hidden behind it. The keyboard shows the typed text itself.
+  - Whether the typed text going into another app's field counts as sharing in Play's Data safety form is left to Phase 8 (ADR-044 f).
+- **Evidence.** Android Developers (2026ae; 2026af; 2026ag; 2026ah). ADR-015, ADR-016, ADR-044 and ADR-045.
+- **Review trigger.** The Gate G7 decision, the ADR-045 results, or a change in the input-method reference.
