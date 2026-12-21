@@ -38,3 +38,5 @@ include(":feature:settings")
 include(":feature:calibration")
 include(":feature:keyboard")
 include(":feature:browser")
+// Phase 7 decision spikes (ADR-046, ADR-047): never part of the default or release app.
+include(":spike:pointer")

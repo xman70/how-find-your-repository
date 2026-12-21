@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Phase 7 `spike` build only (ADR-046): the application that also provides the system pointer's
+  host. Everything else, including every permission, comes from the main manifest and from
+  :spike:pointer, which adds the accessibility service and its explanation screen.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:name="eyeaccess.app.SpikeApplication"
+        tools:replace="android:name" />
+
+</manifest>

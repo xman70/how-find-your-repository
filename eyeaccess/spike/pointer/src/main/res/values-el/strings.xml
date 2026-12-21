@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Φάση 7, Spike A: ο πειραματικός δείκτης συστήματος (ADR-046). -->
+<resources>
+    <string name="pointer_service_label">Δείκτης συστήματος EyeAccess (πειραματικός)</string>
+    <string name="pointer_service_description">Πειραματικό, και δεν έχει δοκιμαστεί με τους ανθρώπους για τους οποίους προορίζεται. Δείχνει έναν δείκτη εκεί που κοιτάτε, σε οποιαδήποτε εφαρμογή, και πατά εκεί όπου κρατάτε το βλέμμα σας για τον χρόνο παραμονής βλέμματος. Όσο είναι ενεργό, λειτουργεί η μπροστινή κάμερα και το Android δείχνει την ένδειξη κάμερας. Δεν διαβάζει την οθόνη ούτε ό,τι πληκτρολογείτε, και κρατά μόνο τη συγκατάθεσή σας.</string>
+
+    <string name="pointer_back">Πίσω</string>
+    <string name="pointer_home">Αρχική</string>
+    <string name="pointer_recents">Πρόσφατες εφαρμογές</string>
+    <string name="pointer_notifications">Ειδοποιήσεις</string>
+    <string name="pointer_scroll_up">Κύλιση πάνω</string>
+    <string name="pointer_scroll_down">Κύλιση κάτω</string>
+    <string name="pointer_pause">Παύση</string>
+    <string name="pointer_resume">Συνέχιση</string>
+    <string name="pointer_turn_off">Απενεργοποίηση</string>
+
+    <string name="pointer_status_starting">Ο δείκτης συστήματος ξεκινά…</string>
+    <string name="pointer_status_paused">Ο δείκτης είναι σε παύση. Κοιτάξτε τη Συνέχιση για να συνεχίσετε.</string>
+    <string name="pointer_status_face_lost">Το πρόσωπό σας δεν εντοπίζεται. Ελέγξτε το φως και τη θέση σας.</string>
+    <string name="pointer_status_eye_control_off">Ο έλεγχος με το βλέμμα είναι απενεργοποιημένος στις ρυθμίσεις του EyeAccess.</string>
+    <string name="pointer_status_no_camera">Το EyeAccess χρειάζεται την άδεια χρήσης της κάμερας. Ανοίξτε το EyeAccess για να τη δώσετε.</string>
+    <string name="pointer_status_no_calibration">Καμία βαθμονόμηση δεν ταιριάζει σε αυτή την οθόνη. Ανοίξτε το EyeAccess και κάντε πρώτα βαθμονόμηση.</string>
+    <string name="pointer_status_no_head_centre">Ο έλεγχος με το κεφάλι δεν έχει ακόμη κέντρο. Ανοίξτε το EyeAccess και ορίστε το στη Ρύθμιση ελέγχου με το κεφάλι.</string>
+    <string name="pointer_status_dwell_only">Ο δείκτης συστήματος επιλέγει μόνο με παραμονή βλέμματος. Στις ρυθμίσεις του EyeAccess, στον Τρόπο επιλογής, επιλέξτε την Παραμονή βλέμματος.</string>
+    <string name="pointer_status_camera_error">Η κάμερα σταμάτησε να λειτουργεί. Απενεργοποιήστε τον δείκτη και ενεργοποιήστε τον ξανά.</string>
+
+    <string name="pointer_intro_title">Δείκτης συστήματος (πειραματικός)</string>
+    <string name="pointer_intro_experimental">Πρόκειται για πείραμα, όχι για ολοκληρωμένη λειτουργία. Δεν έχει δοκιμαστεί με τους ανθρώπους για τους οποίους προορίζεται και μπορεί να πατήσει σε λάθος σημείο.</string>
+    <string name="pointer_intro_what_title">Τι κάνει</string>
+    <string name="pointer_intro_what">Δείχνει έναν δείκτη εκεί που κοιτάτε, σε οποιαδήποτε εφαρμογή. Αν κρατήσετε το βλέμμα σας σε ένα σημείο για τον χρόνο παραμονής βλέμματος, πατά εκεί μία φορά. Μια γραμμή στο πάνω μέρος της οθόνης έχει Πίσω, Αρχική, Πρόσφατες εφαρμογές, Ειδοποιήσεις, Κύλιση πάνω, Κύλιση κάτω, Παύση και Απενεργοποίηση. Χρειάζεται τη βαθμονόμηση του EyeAccess και σταματά προσωρινά όσο είναι ανοιχτό το ίδιο το EyeAccess.</string>
+    <string name="pointer_intro_camera_title">Η κάμερα</string>
+    <string name="pointer_intro_camera">Όσο ο δείκτης είναι ενεργός, η μπροστινή κάμερα λειτουργεί ακόμη και όταν μπροστά είναι άλλη εφαρμογή, και το Android δείχνει την ένδειξη κάμερας. Οι εικόνες αναλύονται σε αυτό το τηλέφωνο, μόνο στη μνήμη. Δεν αποθηκεύονται ποτέ, δεν στέλνονται πουθενά και κανείς δεν τις βλέπει.</string>
+    <string name="pointer_intro_data_title">Τι διαβάζει και τι κρατά</string>
+    <string name="pointer_intro_data">Δεν διαβάζει τι υπάρχει στην οθόνη, τι πληκτρολογείτε ή ποιες εφαρμογές χρησιμοποιείτε. Κρατά μόνο τη συγκατάθεσή σας, σε αυτό το τηλέφωνο.</string>
+    <string name="pointer_intro_stop_title">Πώς σταματά</string>
+    <string name="pointer_intro_stop">Κοιτάξτε την Παύση στη γραμμή για να τον σταματήσετε για λίγο· κοιτάξτε τη Συνέχιση για να συνεχίσετε. Η Απενεργοποίηση τον σταματά μέχρι να ενεργοποιηθεί ξανά στις ρυθμίσεις προσβασιμότητας του Android, όπου ίσως χρειαστείτε τη βοήθεια κάποιου. Μπορείτε επίσης να τον απενεργοποιήσετε εκεί ή να ανακαλέσετε τη συγκατάθεσή σας σε αυτή την οθόνη.</string>
+    <string name="pointer_intro_agree">Συμφωνώ</string>
+    <string name="pointer_intro_not_now">Όχι τώρα</string>
+    <string name="pointer_intro_agreed">Έχετε συμφωνήσει. Για να ενεργοποιήσετε τον δείκτη, ανοίξτε τις ρυθμίσεις προσβασιμότητας του Android και επιλέξτε «Δείκτης συστήματος EyeAccess».</string>
+    <string name="pointer_intro_open_settings">Άνοιγμα ρυθμίσεων προσβασιμότητας</string>
+    <string name="pointer_intro_withdraw">Ανάκληση συγκατάθεσης</string>
+    <string name="pointer_intro_close">Κλείσιμο</string>
+</resources>

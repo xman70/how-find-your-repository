@@ -88,6 +88,19 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 -I scripts/annotate_results.py log --root "$GITHUB_WORKSPACE" ci-logs/gradle-g1.log
 
+      # Phase 7 decision spikes (ADR-046, ADR-047): the app's `spike` build, which alone contains
+      # the experimental system pointer. The root tasks above already build, unit-test and lint the
+      # spike modules themselves.
+      - name: Phase 7 spike build - assembleSpike and lintSpike
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p ci-logs
+          ./gradlew --stacktrace --continue :app:assembleSpike :app:lintSpike 2>&1 | tee ci-logs/gradle-spike.log
+
+      - name: Annotate spike build log
+        if: ${{ !cancelled() }}
+        run: python3 -I scripts/annotate_results.py log --root "$GITHUB_WORKSPACE" ci-logs/gradle-spike.log
+
       # Phase 5: builds the instrumented-test APKs of the modules that have device tests, so a
       # compile or packaging error in them shows here, minutes before the emulator jobs start.
       - name: Build the instrumented-test APKs
@@ -95,7 +108,8 @@ jobs:
         run: |
           mkdir -p ci-logs
           ./gradlew --stacktrace --continue :app:assembleDebugAndroidTest :core:ui:assembleDebugAndroidTest \
-            :feature:browser:assembleDebugAndroidTest 2>&1 | tee ci-logs/gradle-androidtest-apks.log
+            :feature:browser:assembleDebugAndroidTest :spike:pointer:assembleDebugAndroidTest \
+            2>&1 | tee ci-logs/gradle-androidtest-apks.log
 
       - name: Annotate instrumented-test build log
         if: ${{ !cancelled() }}
@@ -116,14 +130,25 @@ jobs:
           --config config/manifest-audit.json
           --blame app/build/outputs/logs/manifest-merger-debug-report.txt
 
+      # The `spike` build adds the system pointer's service and explanation screen and nothing
+      # else (ADR-046); the debug and release builds keep the configuration above, which lists
+      # neither, so the audit fails if the pointer ever reaches them.
+      - name: TP-PRIV-01 merged manifest audit of the spike build
+        if: ${{ !cancelled() }}
+        run: >
+          python3 -I scripts/audit_manifest.py --build-dir app/build --variant spike
+          --config config/manifest-audit-spike.json
+          --blame app/build/outputs/logs/manifest-merger-spike-report.txt
+
       - name: TP-PRIV-02 dependency audit
         if: ${{ !cancelled() }}
         run: |
           mkdir -p ci-logs
           ./gradlew -q :app:dependencies --configuration releaseRuntimeClasspath > ci-logs/deps-releaseRuntimeClasspath.txt
           ./gradlew -q :app:dependencies --configuration debugRuntimeClasspath > ci-logs/deps-debugRuntimeClasspath.txt
+          ./gradlew -q :app:dependencies --configuration spikeRuntimeClasspath > ci-logs/deps-spikeRuntimeClasspath.txt
           python3 -I scripts/audit_dependencies.py --denylist config/dependency-denylist.txt \
-            ci-logs/deps-releaseRuntimeClasspath.txt ci-logs/deps-debugRuntimeClasspath.txt
+            ci-logs/deps-releaseRuntimeClasspath.txt ci-logs/deps-debugRuntimeClasspath.txt ci-logs/deps-spikeRuntimeClasspath.txt
 
       - name: TP-PRIV-05 source audit
         if: ${{ !cancelled() }}
@@ -302,6 +327,13 @@ jobs:
         run: |
           find . -path '*androidTest-results*' -name 'logcat-eyeaccess.feature.browser.*.txt' -print0 \
             | sort -z | xargs -0 -r grep -H "EyeAccessTest" | sed 's#^.*/androidTest-results/#| #' | head -600 || true
+
+      # Phase 7: the spike tests' own lines (TP-SPIKE-02 and later), by device.
+      - name: Spike measurements from the emulator tests
+        if: ${{ !cancelled() }}
+        run: |
+          find . -path '*androidTest-results*' -name 'logcat-eyeaccess.spike.*.txt' -print0 \
+            | sort -z | xargs -0 -r grep -H "EyeAccessTest" | sed 's#^.*/androidTest-results/#| #' | head -300 || true
 
       # An app crash ends the instrumentation run before the reports can say why; the crash's own
       # lines in the per-test logcat files do. Emulator runs hold test data only, never a user's.

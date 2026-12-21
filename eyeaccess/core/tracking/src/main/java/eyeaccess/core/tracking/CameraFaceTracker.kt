@@ -136,6 +136,14 @@ class CameraFaceTracker(context: Context) : FaceTracker {
         }
     }
 
+    /**
+     * Runs the gaze session, image analysis without a preview, for a component that is not one
+     * of the app's screens: the Phase 7 system pointer spike (ADR-046), whose accessibility
+     * service is [lifecycleOwner]. As [run], it waits for any other session to end first.
+     */
+    @MainThread
+    suspend fun runGazeSession(lifecycleOwner: LifecycleOwner) = run(lifecycleOwner, withPreview = false)
+
     /** What the tracker needs to remember about a submitted frame until its result arrives. */
     private class PendingFrame(
         val timestampMillis: Long,

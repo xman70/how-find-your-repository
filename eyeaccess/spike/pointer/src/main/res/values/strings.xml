@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phase 7 Spike A, the experimental system pointer (ADR-046). Greek in values-el. -->
+<resources>
+    <string name="pointer_service_label">EyeAccess system pointer (experimental)</string>
+    <string name="pointer_service_description">Experimental, and not tested with the people it is meant for. It shows a pointer where you look, in any app, and taps where you keep your gaze for your dwell time. While it is on, the front camera runs and Android shows its camera indicator. It does not read the screen or what you type, and it keeps only your consent.</string>
+
+    <string name="pointer_back">Back</string>
+    <string name="pointer_home">Home</string>
+    <string name="pointer_recents">Recent apps</string>
+    <string name="pointer_notifications">Notifications</string>
+    <string name="pointer_scroll_up">Scroll up</string>
+    <string name="pointer_scroll_down">Scroll down</string>
+    <string name="pointer_pause">Pause</string>
+    <string name="pointer_resume">Resume</string>
+    <string name="pointer_turn_off">Turn off</string>
+
+    <string name="pointer_status_starting">Starting the system pointer…</string>
+    <string name="pointer_status_paused">The pointer is paused. Look at Resume to go on.</string>
+    <string name="pointer_status_face_lost">Your face is not found. Check the light and your position.</string>
+    <string name="pointer_status_eye_control_off">Eye control is off in EyeAccess\'s settings.</string>
+    <string name="pointer_status_no_camera">EyeAccess needs the camera permission. Open EyeAccess to allow it.</string>
+    <string name="pointer_status_no_calibration">No calibration fits this screen. Open EyeAccess and calibrate first.</string>
+    <string name="pointer_status_no_head_centre">Head control has no centre yet. Open EyeAccess and set it in Set up head control.</string>
+    <string name="pointer_status_dwell_only">The system pointer selects only by dwell. In EyeAccess\'s settings, under How to select, choose Dwell.</string>
+    <string name="pointer_status_camera_error">The camera stopped working. Turn the pointer off and on again.</string>
+
+    <string name="pointer_intro_title">System pointer (experimental)</string>
+    <string name="pointer_intro_experimental">This is an experiment, not a finished feature. It has not been tested with the people it is meant for, and it may tap in the wrong place.</string>
+    <string name="pointer_intro_what_title">What it does</string>
+    <string name="pointer_intro_what">It shows a pointer where you look, in any app. Keeping your gaze on one place for your dwell time taps there once. A bar at the top of the screen has Back, Home, Recent apps, Notifications, Scroll up, Scroll down, Pause and Turn off. It needs your EyeAccess calibration, and it pauses while EyeAccess itself is open.</string>
+    <string name="pointer_intro_camera_title">The camera</string>
+    <string name="pointer_intro_camera">While the pointer is on, the front camera runs even when another app is in front, and Android shows its camera indicator. The images are analysed on this phone, in memory only. They are never saved or sent, and no one sees them.</string>
+    <string name="pointer_intro_data_title">What it reads and keeps</string>
+    <string name="pointer_intro_data">It does not read what is on the screen, what you type or which apps you use. It keeps only your consent, on this phone.</string>
+    <string name="pointer_intro_stop_title">How to stop it</string>
+    <string name="pointer_intro_stop">Look at Pause on the bar to stop it for a while; look at Resume to go on. Turn off stops it until it is turned on again in Android\'s accessibility settings, which may need someone\'s help. You can also turn it off there, or withdraw your consent on this screen.</string>
+    <string name="pointer_intro_agree">I agree</string>
+    <string name="pointer_intro_not_now">Not now</string>
+    <string name="pointer_intro_agreed">You have agreed. To turn the pointer on, open Android\'s accessibility settings and choose EyeAccess system pointer.</string>
+    <string name="pointer_intro_open_settings">Open accessibility settings</string>
+    <string name="pointer_intro_withdraw">Withdraw consent</string>
+    <string name="pointer_intro_close">Close</string>
+</resources>

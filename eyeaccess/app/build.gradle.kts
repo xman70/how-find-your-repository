@@ -39,6 +39,17 @@ android {
                 "proguard-rules.pro",
             )
         }
+        // Phase 7 decision spike (ADR-046): the debug app plus the experimental system pointer
+        // (:spike:pointer), installed beside the normal app under its own application ID. Only
+        // this build type includes the pointer; the debug and release apps never do, which their
+        // manifest audit checks (TEST_PLAN TP-PRIV-01). Not for release or for users.
+        create("spike") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".spike"
+            versionNameSuffix = "-spike"
+            // Libraries have only debug and release build types.
+            matchingFallbacks += listOf("debug")
+        }
     }
 
     compileOptions {
@@ -112,6 +123,8 @@ dependencies {
     implementation(project(":feature:calibration"))
     implementation(project(":feature:keyboard"))
     implementation(project(":feature:browser"))
+    // The Phase 7 system pointer spike, in the `spike` build only (ADR-046).
+    "spikeImplementation"(project(":spike:pointer"))
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

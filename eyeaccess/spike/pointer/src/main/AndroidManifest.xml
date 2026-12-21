@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Phase 7 Spike A (ADR-046): the experimental system pointer. Only :app's `spike` build includes
+  this module; its debug and release builds do not, and their manifest audit fails if these
+  components appear (TEST_PLAN TP-PRIV-01).
+  - The service may be bound only by the system (BIND_ACCESSIBILITY_SERVICE), as the accessibility
+    service guide requires, and is off until the user turns it on in Android's settings.
+  - The explanation screen is exported because Android's accessibility settings open it as the
+    service's settings screen. It only explains; consent needs the user's own choice there.
+  - No permission is requested here. The camera permission is the app's own.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <activity
+            android:name=".SystemPointerIntroActivity"
+            android:exported="true"
+            android:label="@string/pointer_intro_title"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+
+        <service
+            android:name=".SystemPointerService"
+            android:exported="true"
+            android:label="@string/pointer_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/system_pointer_service" />
+        </service>
+    </application>
+
+</manifest>

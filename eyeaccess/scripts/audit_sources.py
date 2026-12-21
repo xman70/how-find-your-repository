@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TEST_PLAN TP-PRIV-05 (code-search rules), Phase 6.
+"""TEST_PLAN TP-PRIV-05 (code-search rules), Phase 7.
 
 Scans the production Kotlin sources (src/main of every app module) for calls that could log,
 print, store or send user content, or expose the app to web content.
@@ -40,6 +40,17 @@ Phase 6 rules (ADR-041, speech):
   * the speech output, the engine's speech package and the Speak button receive typed text, so
     the typed-text rules apply to them too.
 
+Phase 7 rules (ADR-044, ADR-046, the system pointer spike):
+  * the production sources include the app's `spike` source set and every other non-test source
+    set, not only src/main;
+  * nowhere: screen capture (MediaProjection, takeScreenshot, the screenshot global action);
+  * :spike:pointer reads nothing of other apps: no window content (rootInActiveWindow, nodes,
+    windows, focus, an event's source), no accessibility event beyond the empty override the
+    service class requires, no key-event filtering, and no change of its configuration at run
+    time (setServiceInfo), so it keeps the gestures-only capability its manifest declares;
+  * :spike:pointer stores nothing but the user's consent: SharedPreferences only in
+    PointerConsent.kt, and no DataStore, database or file access.
+
 Later phases relax a rule only for the module that owns the capability and record the change
 in TEST_PLAN.md.
 
@@ -56,6 +67,10 @@ import sys
 TRACKING = "core/tracking/"
 BROWSER = "feature/browser/"
 SPEECH = "app/src/main/java/eyeaccess/app/speech/"
+POINTER = "spike/pointer/"
+POINTER_CONSENT = "spike/pointer/src/main/java/eyeaccess/spike/pointer/PointerConsent.kt"
+# Source sets that are packaged into an app or library; test source sets are not scanned.
+PRODUCTION_SOURCE_SETS = ("/src/main/", "/src/debug/", "/src/release/", "/src/spike/")
 
 # Code that holds typed text (ADR-015).
 TYPED_TEXT = (
@@ -112,6 +127,11 @@ RULES = [
     (re.compile(r"\bsetGeolocationEnabled\(\s*true\b"), "geolocation for web pages", ()),
     (re.compile(r"\b(backToSafety|showInterstitial|proceed)\(\s*true\b"), "Safe Browsing report sent to Google", ()),
     (re.compile(r"\bMediaStore\b"), "shared media storage (never allowed)", ()),
+    (
+        re.compile(r"\bMediaProjection\w*\b|\btakeScreenshot\b|\bGLOBAL_ACTION_TAKE_SCREENSHOT\b"),
+        "screen capture (never allowed, ADR-044)",
+        (),
+    ),
     (re.compile(r"\bandroid\.speech\.tts\b|\bTextToSpeech\b"), "text-to-speech outside the app's speech output (ADR-041)", (SPEECH,)),
     (re.compile(r"\bsynthesizeToFile\b"), "speech written to a file (spoken text is never stored, ADR-041)", ()),
     (re.compile(r"\bSpeechRecognizer\b|\bRecognizerIntent\b"), "speech recognition (EyeAccess has no microphone access)", ()),
@@ -141,6 +161,32 @@ BROWSER_RULES = [
     (re.compile(r"\bDownloadManager\b"), "a download started by the browser (downloads are refused, TP-SEC-09)"),
     (re.compile(r"\bonCreateWindow\b"), "a new window for a page (pop-ups are never opened, TP-SEC-09)"),
 ]
+
+# Rules for :spike:pointer only (ADR-044 e, ADR-046): it moves a pointer and acts through gestures
+# and global actions, and reads nothing of other apps' windows or of what the user types.
+POINTER_RULES = [
+    (
+        re.compile(
+            r"\brootInActiveWindow\b|\bgetRootInActiveWindow\b|\bAccessibilityNodeInfo\w*\b|\bAccessibilityWindowInfo\b"
+            r"|\bgetWindows\(|\bwindows\b|\bfindFocus\(|\bgetSource\(|\.source\b|\bfindAccessibilityNodeInfos\w*\b"
+        ),
+        "window content read by the system pointer (it reads nothing of other apps, ADR-044 e)",
+    ),
+    (re.compile(r"\bonKeyEvent\b|\bKeyEvent\b"), "key events seen by the system pointer (it never sees what is typed)"),
+    (re.compile(r"\bsetServiceInfo\b|\bserviceInfo\s*="), "the system pointer's configuration changed at run time (gestures only, ADR-046)"),
+    (
+        re.compile(r"\bDataStore\b|\bdataStore\b|\bandroidx\.room\b|\bSQLite\w*"),
+        "persistent storage in the system pointer (it keeps only the consent, in PointerConsent.kt)",
+    ),
+]
+# The pointer names AccessibilityEvent only where the service class must: the import and the
+# empty override of onAccessibilityEvent. Android sends it no events (its configuration asks for none).
+POINTER_EVENT = re.compile(r"\bAccessibilityEvent\b")
+POINTER_EVENT_ALLOWED = re.compile(
+    r"^\s*import android\.view\.accessibility\.AccessibilityEvent\s*$|^\s*override fun onAccessibilityEvent\(event: AccessibilityEvent\?\) = Unit\s*$"
+)
+# SharedPreferences only for the consent.
+POINTER_PREFERENCES = re.compile(r"\bSharedPreferences\b|\bgetSharedPreferences\b")
 
 # Rules for :core:tracking only: frames must never reach storage.
 TRACKING_RULES = [
@@ -173,7 +219,9 @@ def production_sources(root):
     files = []
     for path in root.rglob("*.kt"):
         relative = path.relative_to(root).as_posix()
-        if "/src/main/" not in "/" + relative or "/build/" in "/" + relative or relative.startswith("build-logic/"):
+        if not any(part in "/" + relative for part in PRODUCTION_SOURCE_SETS):
+            continue
+        if "/build/" in "/" + relative or relative.startswith("build-logic/"):
             continue
         files.append(path)
     return sorted(files)
@@ -190,6 +238,7 @@ def main():
     typed_text_files = 0
     browser_files = 0
     speech_files = 0
+    pointer_files = 0
     for path in files:
         relative = path.relative_to(root).as_posix()
         in_tracking = relative.startswith(TRACKING)
@@ -201,6 +250,14 @@ def main():
             rules += TRACKING_RULES
         if relative.startswith(BROWSER):
             rules += BROWSER_RULES
+        in_pointer = relative.startswith(POINTER)
+        pointer_files += in_pointer
+        if in_pointer:
+            rules += POINTER_RULES
+            if relative != POINTER_CONSENT:
+                rules += [(POINTER_PREFERENCES, "SharedPreferences in the system pointer outside PointerConsent.kt (it keeps only the consent)")]
+            if relative.startswith(POINTER + "src/main/"):
+                rules += [(re.compile(FILE_ACCESS), "file access in the system pointer (it keeps only the consent)")]
         if relative.startswith(TYPED_TEXT):
             typed_text_files += 1
             rules += TYPED_TEXT_RULES
@@ -213,6 +270,8 @@ def main():
             for pattern, reason in rules:
                 if pattern.search(code):
                     findings.append((relative, number, reason, stripped))
+            if in_pointer and POINTER_EVENT.search(code) and not POINTER_EVENT_ALLOWED.search(code):
+                findings.append((relative, number, "accessibility events used by the system pointer (it asks for none, ADR-046)", stripped))
             if relative.startswith(BROWSER) and BROWSER_BITMAP.search(code) and not BROWSER_BITMAP_ALLOWED.search(code):
                 findings.append((relative, number, "image data in :feature:browser (only the ignored onPageStarted favicon is allowed)", stripped))
     for relative, number, reason, text in findings:
@@ -231,17 +290,22 @@ def main():
     if speech_files == 0:
         print("::error title=TP-PRIV-05 source audit::" + escape_data("No speech-output sources found; the Phase 6 rules checked nothing"))
         return 1
+    if pointer_files == 0:
+        print("::error title=TP-PRIV-05 source audit::" + escape_data("No :spike:pointer sources found; the Phase 7 pointer rules checked nothing"))
+        return 1
     print(
         "::notice title=TP-PRIV-05 source audit passed::"
         + escape_data(
             f"{len(files)} production Kotlin files checked ({tracking_files} in :core:tracking, {browser_files} in "
-            f":feature:browser, {speech_files} in the speech output, {typed_text_files} holding typed text). No logging, printing, network, JavaScript-bridge, "
-            "message-channel, image-encoding, shared-media or clipboard calls; WebView only in :feature:browser, with no "
+            f":feature:browser, {speech_files} in the speech output, {pointer_files} in :spike:pointer, {typed_text_files} holding typed text). "
+            "No logging, printing, network, JavaScript-bridge, "
+            "message-channel, image-encoding, shared-media, screen-capture or clipboard calls; WebView only in :feature:browser, with no "
             "proceed() call, remote debugging, mixed content, file access, pop-ups, geolocation or Safe Browsing reports, "
             "and no other app, download or window opened from it; camera, "
             "MediaPipe and image data only in :core:tracking, which has no file access; text-to-speech only in the "
             "speech output, with no speech file and no speech recognition; no saved state, storage or file "
-            "access where typed text is held."
+            "access where typed text is held; the system pointer reads no window content, events or keys, keeps its "
+            "gestures-only configuration and stores only the consent."
         )
     )
     return 0

@@ -55,10 +55,17 @@ fun rememberScreenGeometry(windowSizePx: IntSize): ScreenGeometry? {
         if (windowSizePx.width <= 0 || windowSizePx.height <= 0) {
             null
         } else {
-            ScreenGeometry(windowSizePx.width, windowSizePx.height, physicalPpi(context), displayRotation(context))
+            screenGeometryOf(context, windowSizePx.width, windowSizePx.height)
         }
     }
 }
+
+/**
+ * The geometry of a window of this size on the default display, measured as the app measures
+ * its own window; also used by the Phase 7 system pointer spike (ADR-046).
+ */
+internal fun screenGeometryOf(context: Context, widthPx: Int, heightPx: Int): ScreenGeometry =
+    ScreenGeometry(widthPx, heightPx, physicalPpi(context), displayRotation(context))
 
 private fun physicalPpi(context: Context): Double {
     val metrics = context.resources.displayMetrics

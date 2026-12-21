@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Phase 7 Spike A (ADR-046). What the system pointer asks Android for, and nothing more:
+  - canPerformGestures: it taps and swipes where the user dwells;
+  - canRetrieveWindowContent false: it cannot read other apps' windows or what is on screen;
+  - no accessibilityEventTypes: Android sends it no accessibility events;
+  - isAccessibilityTool: it exists to give people with motor disabilities access to their phone
+    (ADR-044 a). Android 12 (API 31) and later read this attribute; earlier versions ignore it.
+  The settings activity is the explanation and consent screen.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:canPerformGestures="true"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/pointer_service_description"
+    android:isAccessibilityTool="true"
+    android:notificationTimeout="0"
+    android:settingsActivity="eyeaccess.spike.pointer.SystemPointerIntroActivity"
+    tools:ignore="UnusedAttribute" />
