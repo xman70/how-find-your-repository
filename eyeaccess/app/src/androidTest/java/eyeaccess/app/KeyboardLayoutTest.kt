@@ -1,0 +1,211 @@
+package eyeaccess.app
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.util.Log
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import eyeaccess.core.model.KeyboardLanguage
+import eyeaccess.core.model.TextEntryRequest
+import eyeaccess.core.model.TextFieldKind
+import eyeaccess.core.ui.theme.EyeAccessTheme
+import eyeaccess.feature.keyboard.KeyboardScreen
+import eyeaccess.feature.keyboard.MINIMUM_PITCH_CM
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import eyeaccess.feature.keyboard.R as KeyboardR
+
+/**
+ * TEST_PLAN TP-INST-12: the gaze keyboard's layout on an emulator. The activity shows the
+ * keyboard alone, with texts of several lengths:
+ * - the keys stay in place while the text grows and the status line changes: a key that moves
+ *   while the user looks at it is missed, or another one is selected;
+ * - the end of a text that is longer than its preview stays in view;
+ * - the compact form, for the input-method spike (ADR-047), is only as high as its keys need and
+ *   shows all of them on one page. Where there is less room it uses more pages, and its keys keep
+ *   the smallest gaze size (ADR-008).
+ */
+@RunWith(AndroidJUnit4::class)
+class KeyboardLayoutTest {
+
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
+    private val container: AppContainer get() = (context as EyeAccessApplication).container
+    private val screens: ScreenDriver by lazy { ScreenDriver(compose, context) }
+    private lateinit var scenario: ActivityScenario<MainActivity>
+
+    @Before
+    fun startTheActivity() {
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        compose.waitForIdle()
+    }
+
+    @After
+    fun closeActivity() {
+        if (::scenario.isInitialized) scenario.close()
+    }
+
+    @Test
+    fun theKeysStayInPlaceWhileTheTextGrows() {
+        // An empty text field starts with a capital, so its status line is the longest.
+        show("")
+        val places = keyPlaces()
+        assertTrue("Only ${places.size} keys are shown", places.size > MANY_KEYS)
+        // One letter: the status line is short. Then a text of two lines, and one of many.
+        for (length in listOf(1, 45, LONG_TEXT.length)) {
+            show(LONG_TEXT.take(length))
+            assertEquals("The keys moved for a text of $length characters", places, keyPlaces())
+        }
+        Log.i(TAG, "TP-INST-12 layout: ${places.size} keys stay in place for 0 to ${LONG_TEXT.length} characters")
+    }
+
+    @Test
+    fun theEndOfALongTextStaysInView() {
+        for (compactHeight in listOf(null, ROOMY)) {
+            show(LONG_TEXT, compactHeight)
+            val image = previewImage(LONG_TEXT)
+            // Showing the same text again gives the same picture, so a difference means something.
+            show("", compactHeight)
+            show(LONG_TEXT, compactHeight)
+            assertTrue("The same text looks different (compact: ${compactHeight != null})", image.sameAs(previewImage(LONG_TEXT)))
+            show(LONG_TEXT + "m", compactHeight)
+            assertFalse(
+                "Another letter at the end of a long text cannot be seen (compact: ${compactHeight != null})",
+                image.sameAs(previewImage(LONG_TEXT + "m")),
+            )
+        }
+    }
+
+    @Test
+    fun theCompactKeyboardIsAsHighAsItsKeysNeed() {
+        show("", ROOMY)
+        val keys = keyPlaces()
+        val height = keyboardHeight()
+        Log.i(TAG, "TP-INST-12 compact: ${keys.size} keys on one page, $height high, keys at least ${smallestPitch(keys)} apart")
+        assertFalse("The compact keyboard needs more than one page although there is room", exists(moreKey()))
+        assertTrue("The compact keyboard fills $height of the $ROOMY it may take", height < ROOMY - SPARE)
+        assertTrue("The keys are smaller than the smallest gaze size: ${smallestPitch(keys)}", smallestPitch(keys) >= SMALLEST_PITCH - ROUNDING)
+
+        // The header with Cancel is left out: the window's own bar has Hide.
+        assertFalse("The compact keyboard shows Cancel", exists(hasText(screens.text(KeyboardR.string.keyboard_cancel)) and hasClickAction()))
+
+        // Too little room for all the keys: more pages, and keys of the same smallest size.
+        show("", CRAMPED)
+        val crampedKeys = keyPlaces()
+        assertTrue("The keys that do not fit cannot be reached", exists(moreKey()))
+        assertTrue("The compact keyboard is higher than the $CRAMPED it may take: ${keyboardHeight()}", keyboardHeight() <= CRAMPED + ROUNDING)
+        assertTrue("The keys became too small: ${smallestPitch(crampedKeys)}", smallestPitch(crampedKeys) >= SMALLEST_PITCH - ROUNDING)
+    }
+
+    /** Shows the keyboard alone with [text]; compact and at most [compactHeight] high when that is given. */
+    private fun show(text: String, compactHeight: Dp? = null) {
+        scenario.onActivity { activity ->
+            activity.setContent {
+                EyeAccessTheme {
+                    // The window's insets are applied here, so the keyboard itself adds none.
+                    Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
+                        KeyboardScreen(
+                            request = remember(text) {
+                                TextEntryRequest(label = LABEL, initialText = text, kind = TextFieldKind.TEXT, language = KeyboardLanguage.ENGLISH)
+                            },
+                            wordLists = container.wordLists,
+                            screen = null,
+                            pitchCm = null,
+                            onResult = {},
+                            modifier = (if (compactHeight == null) Modifier else Modifier.heightIn(max = compactHeight)).testTag(KEYBOARD),
+                            compact = compactHeight != null,
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        screens.awaitNode(preview(text), "The preview of a text of ${text.length} characters")
+        screens.awaitNode(isKey(), "The keys")
+        compose.waitForIdle()
+    }
+
+    /** Where each key is, in the order of the grid. */
+    private fun keyPlaces(): List<Rect> = compose.onAllNodes(isKey()).fetchSemanticsNodes().map { it.boundsInRoot }
+
+    private fun keyboardHeight(): Dp = dp(compose.onNode(hasTestTag(KEYBOARD)).fetchSemanticsNode().size.height.toFloat())
+
+    /** The smallest distance between neighbouring keys, across and down where there is more than one row. */
+    private fun smallestPitch(places: List<Rect>): Dp {
+        fun gap(edges: List<Float>) = edges.distinct().sorted().zipWithNext { a, b -> b - a }.minOrNull() ?: Float.MAX_VALUE
+        return dp(minOf(gap(places.map { it.left }), gap(places.map { it.top })))
+    }
+
+    private fun dp(pixels: Float): Dp = (pixels / context.resources.displayMetrics.density).dp
+
+    private fun previewImage(text: String): Bitmap = compose.onNode(preview(text)).captureToImage().asAndroidBitmap()
+
+    private fun preview(text: String): SemanticsMatcher = hasContentDescription(
+        if (text.isEmpty()) screens.text(KeyboardR.string.keyboard_preview_empty) else screens.text(KeyboardR.string.keyboard_preview_description, text),
+    )
+
+    /** A key: the only nodes with a click action and a content description on this screen. */
+    private fun isKey(): SemanticsMatcher = hasClickAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)
+
+    private fun moreKey(): SemanticsMatcher {
+        val prefix = screens.text(KeyboardR.string.keyboard_key_more, 0, 0).substringBefore("0")
+        return SemanticsMatcher("the More key") { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith(prefix) }
+        } and hasClickAction()
+    }
+
+    private fun exists(matcher: SemanticsMatcher): Boolean = compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+
+    private companion object {
+        const val TAG = "EyeAccessTest"
+        const val KEYBOARD = "keyboard"
+        const val LABEL = "Layout test"
+
+        /** More keys than any other view of the keyboard has: the main view is shown. */
+        const val MANY_KEYS = 12
+
+        /** Longer than the preview shows on a phone, and shorter than the 120 characters it is given. */
+        val LONG_TEXT = "the quick brown fox jumps over the lazy dog ".repeat(3).take(110)
+
+        /** More room than the compact keyboard needs on a phone, by at least [SPARE]. */
+        val ROOMY = 560.dp
+        val SPARE = 100.dp
+
+        /** Room for the text, the status line and one row of keys. */
+        val CRAMPED = 200.dp
+
+        /** The smallest pitch at the nominal 160 dots per inch, where 1 dp is one dot. */
+        val SMALLEST_PITCH = (MINIMUM_PITCH_CM * 160.0 / 2.54).toFloat().dp
+        val ROUNDING = 1.dp
+    }
+}

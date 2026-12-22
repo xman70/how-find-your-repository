@@ -161,6 +161,21 @@ object KeyboardLayouts {
     }
 
     /**
+     * The rows that show the whole grouped main view (Level B) on one page at [columns] columns,
+     * for a window that sizes itself to the keyboard, such as an input method's (ADR-047). It is
+     * the same for every language and kind of field, so that the window keeps its height.
+     */
+    fun groupedRows(columns: Int): Int {
+        require(columns >= 1) { "At least one column is needed" }
+        val keys = KeyboardLanguage.entries.maxOf { language ->
+            TextFieldKind.entries.maxOf { kind ->
+                mainKeys(KeyboardLevel.GROUPED, language, kind, withSuggestions = suggestsWords(kind)).size
+            }
+        }
+        return (keys + columns - 1) / columns
+    }
+
+    /**
      * Cuts [keys] into pages of at most [cells] keys. When they do not all fit, every page ends
      * with More, which leads to the next page and from the last back to the first.
      */

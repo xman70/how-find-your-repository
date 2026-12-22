@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -54,12 +57,16 @@ import eyeaccess.core.ui.gaze.dwellProgressOutline
 import eyeaccess.core.ui.gaze.gazeTarget
 
 /**
- * The typed text, its end always in view, with a caret. Passwords show only bullets; the
- * snapshot never holds their characters in its visible text.
+ * The typed text, its end always in view, with a caret. It always takes the height of [lines]
+ * lines, so that the keys below stay in place while the text grows: a longer text loses its first
+ * lines or, with one line, its first characters. Passwords show only bullets; the snapshot never
+ * holds their characters in its visible text.
  */
 @Composable
-internal fun TextPreview(snapshot: KeyboardSnapshot, modifier: Modifier = Modifier) {
+internal fun TextPreview(snapshot: KeyboardSnapshot, modifier: Modifier = Modifier, lines: Int = PREVIEW_LINES) {
     val colors = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.headlineSmall
+    val height = with(LocalDensity.current) { style.lineHeight.toDp() } * lines
     val empty = snapshot.length == 0
     val shown = snapshot.visibleText.let { if (it.length > PREVIEW_CHARACTERS) "…" + it.takeLast(PREVIEW_CHARACTERS) else it }
     val description = when {
@@ -70,9 +77,10 @@ internal fun TextPreview(snapshot: KeyboardSnapshot, modifier: Modifier = Modifi
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 72.dp)
             .border(BorderStroke(2.dp, colors.outline), MaterialTheme.shapes.medium)
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .height(height)
+            .clipToBounds()
             .semantics {
                 contentDescription = description
                 liveRegion = LiveRegionMode.Polite
@@ -80,23 +88,38 @@ internal fun TextPreview(snapshot: KeyboardSnapshot, modifier: Modifier = Modifi
     ) {
         Text(
             text = if (empty) stringResource(R.string.keyboard_preview_empty) else shown + CARET,
-            style = MaterialTheme.typography.headlineSmall,
+            style = style,
             color = if (empty) colors.onSurfaceVariant else colors.onSurface,
-            maxLines = PREVIEW_LINES,
-            overflow = TextOverflow.Clip,
-            modifier = Modifier.clearAndSetSemantics { },
+            softWrap = lines > 1,
+            // A text that is larger than the box is aligned to its end; the box cuts the start.
+            modifier = Modifier
+                .then(
+                    if (lines > 1) {
+                        Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true)
+                    } else {
+                        Modifier.wrapContentWidth(Alignment.End, unbounded = true)
+                    },
+                )
+                .clearAndSetSemantics { },
         )
     }
 }
 
-/** One line of state in words: language, capitals, a waiting accent, length, or the open question. */
+/**
+ * One line of state in words: language, capitals, a waiting accent, length, or the open question.
+ * It stays on one line, so that the keys below stay in place while it changes: where it does not
+ * fit, its end is cut, and what matters most comes first. Accessibility services read all of it.
+ * Only a question may take more lines, because its keys replace the others anyway.
+ */
 @Composable
 internal fun KeyboardStatus(snapshot: KeyboardSnapshot, modifier: Modifier = Modifier) {
+    val question = snapshot.confirmingClear || snapshot.confirmingCancel
     val parts = buildList {
         when {
             snapshot.confirmingClear -> add(stringResource(R.string.keyboard_question_clear))
             snapshot.confirmingCancel -> add(stringResource(R.string.keyboard_question_cancel))
             else -> {
+                if (snapshot.isFull) add(stringResource(R.string.keyboard_status_full))
                 add(
                     stringResource(
                         if (snapshot.language == KeyboardLanguage.GREEK) R.string.keyboard_status_language_greek else R.string.keyboard_status_language_english,
@@ -108,13 +131,7 @@ internal fun KeyboardStatus(snapshot: KeyboardSnapshot, modifier: Modifier = Mod
                     ShiftState.LOCKED -> add(stringResource(R.string.keyboard_status_shift_locked))
                 }
                 snapshot.mark?.let { add(markDescription(it)) }
-                add(
-                    if (snapshot.isFull) {
-                        stringResource(R.string.keyboard_status_full)
-                    } else {
-                        stringResource(R.string.keyboard_status_length, snapshot.length, snapshot.maxLength)
-                    },
-                )
+                if (!snapshot.isFull) add(stringResource(R.string.keyboard_status_length, snapshot.length, snapshot.maxLength))
             }
         }
     }
@@ -123,6 +140,8 @@ internal fun KeyboardStatus(snapshot: KeyboardSnapshot, modifier: Modifier = Mod
         modifier = modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onBackground,
+        maxLines = if (question) Int.MAX_VALUE else 1,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -248,9 +267,9 @@ private val KEY_GAP = 3.dp
 private val PROGRESS_WIDTH = 5.dp
 
 /** Upper bounds for very large screens: beyond these the keys simply grow. */
-private const val MAX_COLUMNS = 10
+internal const val MAX_COLUMNS = 10
 private const val MAX_ROWS = 12
 
 private const val PREVIEW_CHARACTERS = 120
-private const val PREVIEW_LINES = 3
+private const val PREVIEW_LINES = 2
 private const val CARET = "▏"

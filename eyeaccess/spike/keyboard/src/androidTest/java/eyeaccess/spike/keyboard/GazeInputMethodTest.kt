@@ -16,6 +16,7 @@ import android.view.inputmethod.InputMethodInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import androidx.annotation.IdRes
+import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -40,6 +41,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.net.DatagramSocket
 import java.net.SocketException
+import kotlin.math.roundToInt
 import eyeaccess.feature.keyboard.R as KeyboardR
 
 /**
@@ -49,9 +51,12 @@ import eyeaccess.feature.keyboard.R as KeyboardR
  * - the app requests no permission and cannot open a network socket;
  * - the input method is declared as ADR-047 says, and its field rules use the platform's values
  *   and read real text fields correctly;
+ * - all the main keys are on one page, in a window that leaves some of the app in view;
  * - typed text reaches the field only with Done, and the keyboard never shows the field's text;
  * - passwords are masked, offered no suggestions, and the keyboard window is secure only then;
- * - the bar deletes in the field and hides the keyboard, and Back asks before dropping text.
+ * - the bar deletes in the field and hides the keyboard;
+ * - Back, Hide and Next keyboard ask before dropping typed text. The practice screen has
+ *   predictive back on, as an app that targets Android 16 has unless it opts out.
  *
  * Every typed text here is test text. The log lines (tag EyeAccessTest) hold states and counts.
  */
@@ -154,6 +159,18 @@ class GazeInputMethodTest {
     }
 
     @Test
+    fun allTheMainKeysFitInAWindowThatLeavesRoomForTheApp() {
+        openKeyboardOn(R.id.practice_text, TextFieldKind.TEXT)
+        val keys = compose.onAllNodes(hasClickAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).fetchSemanticsNodes().size
+        val paged = exists(moreKey())
+        val height = GazeInputMethodService.instance?.keyboardHeight ?: 0
+        val screen = context.resources.displayMetrics.heightPixels
+        Log.i(TAG, "TP-SPIKE-03 window: $keys keys on the first page, more pages=$paged, $height of $screen px high (${100 * height / screen} %)")
+        assertFalse("The main keys do not fit on one page: $keys keys in $height px", paged)
+        assertTrue("The keyboard takes $height of $screen px", height in 1..(screen * GazeInputMethodService.MAX_HEIGHT_FRACTION).roundToInt())
+    }
+
+    @Test
     fun typedTextReachesTheFieldOnlyWithDone() {
         openKeyboardOn(R.id.practice_text, TextFieldKind.TEXT)
         // Ordinary text: the suggestion slots are there.
@@ -208,9 +225,9 @@ class GazeInputMethodTest {
     fun theBarDeletesInTheFieldAndHidesTheKeyboard() {
         setFieldText(R.id.practice_text, "abc")
         openKeyboardOn(R.id.practice_text, TextFieldKind.TEXT)
-        clickNode(hasText(text(R.string.keyboard_bar_delete)) and hasClickAction())
+        clickNode(barButton(R.string.keyboard_bar_delete))
         awaitCondition("one character to be deleted in the field") { fieldText(R.id.practice_text) == "ab" }
-        clickNode(hasText(text(R.string.keyboard_bar_hide)) and hasClickAction())
+        clickNode(barButton(R.string.keyboard_bar_hide))
         awaitCondition("the keyboard to hide") { GazeInputMethodService.instance?.isInputViewShown != true }
         Log.i(TAG, "TP-SPIKE-03 bar: delete in field and hide work")
     }
@@ -226,6 +243,27 @@ class GazeInputMethodTest {
         awaitCondition("the keyboard to hide") { GazeInputMethodService.instance?.isInputViewShown != true }
         assertEquals("Discarded text reached the field", "", fieldText(R.id.practice_text))
         Log.i(TAG, "TP-SPIKE-03 back: asks before dropping typed text")
+    }
+
+    @Test
+    fun hideAndNextKeyboardAskBeforeDroppingTypedText() {
+        openKeyboardOn(R.id.practice_text, TextFieldKind.TEXT)
+        typeText("A")
+        // Next keyboard is in the bar only when Android asks keyboards to offer it.
+        val nextOffered = exists(barButton(R.string.keyboard_bar_next))
+        val buttons = if (nextOffered) listOf(R.string.keyboard_bar_hide, R.string.keyboard_bar_next) else listOf(R.string.keyboard_bar_hide)
+        for (button in buttons) {
+            clickNode(barButton(button))
+            awaitNode(hasText(text(KeyboardR.string.keyboard_question_cancel), substring = true), "the discard question")
+            assertTrue("The keyboard closed without asking", GazeInputMethodService.instance?.isInputViewShown == true)
+            selectKey(text(KeyboardR.string.keyboard_key_keep_typing))
+            awaitNode(hasContentDescription(text(KeyboardR.string.keyboard_preview_description, "A")), "the typed text, kept")
+        }
+        clickNode(barButton(R.string.keyboard_bar_hide))
+        selectKey(text(KeyboardR.string.keyboard_key_discard))
+        awaitCondition("the keyboard to hide") { GazeInputMethodService.instance?.isInputViewShown != true }
+        assertEquals("Discarded text reached the field", "", fieldText(R.id.practice_text))
+        Log.i(TAG, "TP-SPIKE-03 hide: asks before dropping typed text (next keyboard offered and tested: $nextOffered)")
     }
 
     // --- Helpers ---
@@ -301,6 +339,8 @@ class GazeInputMethodTest {
             throw AssertionError("Timed out waiting for $what", timeout)
         }
     }
+
+    private fun barButton(@StringRes label: Int): SemanticsMatcher = hasText(text(label)) and hasClickAction()
 
     private fun exists(matcher: SemanticsMatcher): Boolean = compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
 

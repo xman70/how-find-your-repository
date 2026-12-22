@@ -33,7 +33,7 @@
     <string name="pointer_intro_data_title">What it reads and keeps</string>
     <string name="pointer_intro_data">It does not read what is on the screen, what you type or which apps you use. It keeps only your consent, on this phone.</string>
     <string name="pointer_intro_stop_title">How to stop it</string>
-    <string name="pointer_intro_stop">Look at Pause on the bar to stop it for a while; look at Resume to go on. Turn off stops it until it is turned on again in Android\'s accessibility settings, which may need someone\'s help. You can also turn it off there, or withdraw your consent on this screen.</string>
+    <string name="pointer_intro_stop">Look at Pause on the bar to stop it for a while; look at Resume to go on. While it is paused, the camera keeps running, so that you can select Resume by looking at it. Turn off stops the pointer and the camera until the pointer is turned on again in Android\'s accessibility settings, which may need someone\'s help. You can also turn it off there, or withdraw your consent on this screen.</string>
     <string name="pointer_intro_agree">I agree</string>
     <string name="pointer_intro_not_now">Not now</string>
     <string name="pointer_intro_agreed">You have agreed. To turn the pointer on, open Android\'s accessibility settings and choose EyeAccess system pointer.</string>

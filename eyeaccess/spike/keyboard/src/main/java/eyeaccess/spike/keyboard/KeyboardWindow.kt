@@ -8,9 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import eyeaccess.core.model.TextEntryResult
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
@@ -31,8 +32,9 @@ import eyeaccess.feature.keyboard.WordLists
 internal enum class BarAction { ENTER, DELETE, NEXT_KEYBOARD, CHOOSE_KEYBOARD, HIDE }
 
 /**
- * The keyboard window: a bar that acts on the field, then the app's own gaze keyboard. The
- * keyboard shows the typed text itself, because the window may cover the field.
+ * The keyboard window: a bar that acts on the field, then the app's own gaze keyboard in its
+ * compact form, together only as high as they need to be. The keyboard shows the typed text
+ * itself, because the window may cover the field.
  */
 @Composable
 internal fun KeyboardWindow(
@@ -45,9 +47,10 @@ internal fun KeyboardWindow(
     EyeAccessTheme {
         // The keyboard's Back handling needs a dispatcher; the service forwards the Back key to it.
         CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides backOwner) {
-            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Surface(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.background) {
                 if (session != null) {
-                    Column(modifier = Modifier.fillMaxSize()) {
+                    // The insets are applied here for the bar too; the keyboard then adds none.
+                    Column(modifier = Modifier.fillMaxWidth().safeDrawingPadding()) {
                         FieldBar(offerNextKeyboard = session.offerNextKeyboard, onAction = onAction)
                         KeyboardScreen(
                             request = session.request,
@@ -58,7 +61,8 @@ internal fun KeyboardWindow(
                             screen = null,
                             pitchCm = null,
                             onResult = onResult,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f, fill = false),
+                            compact = true,
                         )
                     }
                 }
@@ -95,6 +99,12 @@ private fun RowScope.BarButton(@StringRes label: Int, gazeId: String, onClick: (
         style = DwellButtonStyle.Secondary,
         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
     ) {
-        Text(text = stringResource(label), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
+        // Smaller than the app's buttons, so that three lines, which the long Greek words need on
+        // a phone, still fit the button's height.
+        Text(
+            text = stringResource(label),
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, lineHeight = 20.sp),
+        )
     }
 }

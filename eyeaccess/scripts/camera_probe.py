@@ -44,8 +44,10 @@ import os
 import pathlib
 import re
 import shlex
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 
@@ -97,12 +99,12 @@ def escape_property(text):
     return escape_data(text).replace(":", "%3A").replace(",", "%2C")
 
 
-def run(args, timeout=120, check=True, stdin=None, quiet=False):
+def run(args, timeout=120, check=True, stdin=None, quiet=False, env=None):
     args = [str(arg) for arg in args]
     if not quiet:
         log("$ " + " ".join(shlex.quote(arg) for arg in args))
     try:
-        result = subprocess.run(args, input=stdin, capture_output=True, text=True, timeout=timeout)
+        result = subprocess.run(args, input=stdin, capture_output=True, text=True, timeout=timeout, env=env)
     except subprocess.TimeoutExpired as expired:
         raise InfraError(f"{pathlib.Path(args[0]).name} timed out after {timeout} s") from expired
     except OSError as error:
@@ -175,6 +177,11 @@ class Emulator:
         self.log_path = log_dir / f"emulator-{name}.log"
         self.process = None
         self.log_file = None
+        # The virtual device lives in a folder of its own, named for both tools: avdmanager and
+        # the emulator can otherwise look in different places (CI run 50847990581). The emulator
+        # searches $ANDROID_AVD_HOME first (developer.android.com/tools/variables).
+        self.avd_home = pathlib.Path(tempfile.mkdtemp(prefix="eyeaccess-avd-"))
+        self.env = dict(os.environ, ANDROID_AVD_HOME=str(self.avd_home))
 
     @property
     def serial(self):
@@ -182,21 +189,23 @@ class Emulator:
 
     def create(self):
         avdmanager = find_tool(self.sdk, "cmdline-tools/latest/bin/avdmanager", "cmdline-tools/*/bin/avdmanager")
-        devices = run([avdmanager, "list", "device", "-c"], check=False).split()
+        devices = run([avdmanager, "list", "device", "-c"], check=False, env=self.env).split()
         args = [avdmanager, "create", "avd", "--force", "--name", self.name, "--package", self.image]
         if "pixel_2" in devices:
             args += ["--device", "pixel_2"]
         # avdmanager asks whether to make a custom hardware profile; the answer is no.
-        log(run(args, stdin="no\n", timeout=300).strip())
+        log(run(args, stdin="no\n", timeout=300, env=self.env).strip())
+        if not (self.avd_home / f"{self.name}.ini").is_file():
+            found = ", ".join(sorted(path.name for path in self.avd_home.iterdir())) or "nothing"
+            raise InfraError(f"avdmanager created no {self.name}.ini in {self.avd_home}; found {found}")
 
     def start(self):
         emulator = find_tool(self.sdk, "emulator/emulator")
-        log(tail(run([emulator, "-version"], check=False), 2))
         options = run([emulator, "-help"], check=False)
         args = [
             emulator, "-avd", self.name, "-port", self.port,
             "-no-window", "-no-audio", "-no-snapshot", "-no-boot-anim",
-            "-gpu", "swiftshader_indirect", "-memory", "2048",
+            "-gpu", "swiftshader_indirect", "-memory", "4096",
             "-camera-front", "emulated", "-camera-back", "none",
         ]
         if "-no-metrics" in options:
@@ -205,7 +214,9 @@ class Emulator:
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
         self.log_file = open(self.log_path, "w", encoding="utf-8")
         log("$ " + " ".join(shlex.quote(str(arg)) for arg in args) + f" > {self.log_path}")
-        self.process = subprocess.Popen([str(arg) for arg in args], stdout=self.log_file, stderr=subprocess.STDOUT)
+        self.process = subprocess.Popen(
+            [str(arg) for arg in args], stdout=self.log_file, stderr=subprocess.STDOUT, env=self.env,
+        )
 
     def wait_for_boot(self, device):
         deadline = time.monotonic() + BOOT_TIMEOUT
@@ -214,14 +225,18 @@ class Emulator:
                 raise InfraError(f"the emulator exited with {self.process.returncode}:\n{self.log_tail()}")
             output = device.shell("getprop sys.boot_completed", timeout=30, check=False, quiet=True)
             if output.strip() == "1":
-                log(f"{self.serial} booted")
+                log(f"{self.serial} booted; {self.log_head()}")
                 return
             time.sleep(5)
         raise InfraError(f"the emulator did not boot within {BOOT_TIMEOUT} s:\n{self.log_tail()}")
 
     def stop(self, device):
-        if self.process is None:
-            return
+        """Stops the emulator, if it runs, and deletes its virtual device."""
+        if self.process is not None:
+            self.stop_process(device)
+        shutil.rmtree(self.avd_home, ignore_errors=True)
+
+    def stop_process(self, device):
         if self.process.poll() is None:
             run([device.adb_path, "-s", device.serial, "emu", "kill"], timeout=60, check=False)
             try:
@@ -235,13 +250,18 @@ class Emulator:
         if self.log_file:
             self.log_file.close()
 
-    def log_tail(self):
-        if self.log_file:
-            self.log_file.flush()
+    def log_lines(self):
         try:
-            return tail(self.log_path.read_text(encoding="utf-8", errors="replace"), 40)
+            return self.log_path.read_text(encoding="utf-8", errors="replace").strip().splitlines()
         except OSError:
-            return "(no emulator log)"
+            return ["(no emulator log)"]
+
+    def log_head(self):
+        """The first line, which names the emulator's version."""
+        return next(iter(self.log_lines()), "(empty emulator log)")
+
+    def log_tail(self):
+        return "\n".join(self.log_lines()[-40:])
 
 
 @dataclasses.dataclass

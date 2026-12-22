@@ -52,6 +52,24 @@ class KeyboardControllerTest {
     }
 
     @Test
+    fun groupedRowsShowTheWholeMainViewOnOnePage() {
+        for (columns in 1..10) {
+            val rows = KeyboardLayouts.groupedRows(columns)
+            for (language in KeyboardLanguage.entries) {
+                for (kind in TextFieldKind.entries) {
+                    val keys = KeyboardLayouts.mainKeys(KeyboardLevel.GROUPED, language, kind, withSuggestions = KeyboardLayouts.suggestsWords(kind))
+                    assertEquals("$columns columns, $language, $kind", 1, KeyboardLayouts.paginate(keys, rows * columns).size)
+                }
+            }
+            // One row less would not hold the view with suggestions, the largest.
+            val largest = KeyboardLayouts.mainKeys(KeyboardLevel.GROUPED, ENGLISH, TextFieldKind.TEXT, withSuggestions = true)
+            assertTrue("$columns columns", largest.size > (rows - 1) * columns)
+        }
+        // A phone about 7 cm wide has 5 columns at the smallest pitch, 1.2 cm.
+        assertEquals(4, KeyboardLayouts.groupedRows(5))
+    }
+
+    @Test
     fun mainKeyCountsForEachLevel() {
         fun count(level: KeyboardLevel, language: KeyboardLanguage, kind: TextFieldKind) =
             KeyboardLayouts.mainKeys(level, language, kind, KeyboardLayouts.suggestsWords(kind)).size

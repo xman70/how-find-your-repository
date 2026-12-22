@@ -47,7 +47,9 @@ import kotlinx.coroutines.launch
  *   accessibility events, so it sees nothing of other apps' content or of what the user types.
  * - The camera runs only while the pointer is shown, through the app's own camera session; no
  *   image leaves memory (ADR-015). It stops while the screen is off, while EyeAccess itself is
- *   open, while eye control is off in EyeAccess, and when the user turns the pointer off.
+ *   open, while eye control is off in EyeAccess, and when the user turns the pointer off. It
+ *   runs on while the pointer is paused, because Resume is selected by looking at it; the
+ *   explanation screen says so.
  *
  * Main thread only: every callback and coroutine here runs on it.
  */
@@ -282,6 +284,9 @@ class SystemPointerService : AccessibilityService(), LifecycleOwner {
 
     /** The bar targets' bounds on the screen, for the instrumented test. */
     internal fun barTargetBounds(): Map<BarTarget, Rect> = overlay?.targetBounds().orEmpty()
+
+    /** The bar's status line, for the instrumented test; null while there is none. */
+    internal val barStatus: String? get() = overlay?.statusText
 
     /** Whether the pointer is paused, for the instrumented test. */
     internal val isPaused: Boolean get() = paused

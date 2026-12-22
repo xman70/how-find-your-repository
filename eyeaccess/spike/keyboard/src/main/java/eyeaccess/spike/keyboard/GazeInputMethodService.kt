@@ -34,9 +34,9 @@ import kotlin.math.roundToInt
 /**
  * Phase 7 Spike B (ADR-047): the gaze keyboard as an Android input method. Not for users.
  *
- * - It shows the app's own `KeyboardScreen`, unchanged, in the keyboard window. The typed text
- *   stays in the keyboard until the user chooses Done, which sends it to the field with
- *   `commitText`; Cancel and Hide close the keyboard and drop it.
+ * - It shows the app's own `KeyboardScreen`, in its compact form, in the keyboard window. The
+ *   typed text stays in the keyboard until the user chooses Done, which sends it to the field
+ *   with `commitText`. Back, Hide and Next keyboard ask before they drop typed text.
  * - From the field it reads only `inputType` and `imeOptions` ([FieldPolicy]). It never reads
  *   the field's text, selection, hint, label or extras, so the keyboard always starts empty.
  * - It stores, logs and sends nothing, and learns nothing; its app has no network permission
@@ -52,6 +52,11 @@ class GazeInputMethodService : InputMethodService(), OnBackPressedDispatcherOwne
 
     /** The field being typed for; null while the keyboard is hidden. Read by the composition. */
     private var session by mutableStateOf<KeyboardSession?>(null)
+
+    /** What to do once the keyboard has nothing more to lose: [leave] sets it. */
+    private var leaving = BarAction.HIDE
+
+    private var frame: KeyboardFrame? = null
 
     override val lifecycle: Lifecycle get() = lifecycleRegistry
     override val savedStateRegistry: SavedStateRegistry get() = savedStateController.savedStateRegistry
@@ -89,7 +94,7 @@ class GazeInputMethodService : InputMethodService(), OnBackPressedDispatcherOwne
                 )
             }
         }
-        return KeyboardFrame(this).apply { addView(content) }
+        return KeyboardFrame(this).apply { addView(content) }.also { frame = it }
     }
 
     /**
@@ -140,7 +145,7 @@ class GazeInputMethodService : InputMethodService(), OnBackPressedDispatcherOwne
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK && event.isTracking && !event.isCanceled && handlesBack()) {
             // The keyboard's own Back: it asks before dropping changed text, as in the app.
-            onBackPressedDispatcher.onBackPressed()
+            leave(BarAction.HIDE)
             return true
         }
         return super.onKeyUp(keyCode, event)
@@ -149,6 +154,7 @@ class GazeInputMethodService : InputMethodService(), OnBackPressedDispatcherOwne
     override fun onDestroy() {
         if (instance === this) instance = null
         session = null
+        frame = null
         lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
         scope.cancel()
         super.onDestroy()
@@ -175,8 +181,26 @@ class GazeInputMethodService : InputMethodService(), OnBackPressedDispatcherOwne
             }
             TextEntryResult.Cancelled -> {
                 session = newSession(current.rules)
-                requestHideSelf(0)
+                finishLeaving()
             }
+        }
+    }
+
+    /**
+     * Hides the keyboard or changes to the next one: at once when nothing has been typed, and
+     * otherwise only after the keyboard's own question whether to discard the text. Typing by eye
+     * is slow and a wrong target is easily selected, so one selection never loses the text.
+     */
+    private fun leave(action: BarAction) {
+        leaving = action
+        if (onBackPressedDispatcher.hasEnabledCallbacks()) onBackPressedDispatcher.onBackPressed() else finishLeaving()
+    }
+
+    private fun finishLeaving() {
+        if (leaving == BarAction.NEXT_KEYBOARD) {
+            if (!switchToNextInputMethod(false)) showPicker()
+        } else {
+            requestHideSelf(0)
         }
     }
 
@@ -187,9 +211,9 @@ class GazeInputMethodService : InputMethodService(), OnBackPressedDispatcherOwne
             // One press of the Delete key, as on a physical keyboard: it also deletes a selection,
             // which deleting around the cursor would not, and needs nothing read from the field.
             BarAction.DELETE -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
-            BarAction.NEXT_KEYBOARD -> if (!switchToNextInputMethod(false)) showPicker()
+            BarAction.NEXT_KEYBOARD, BarAction.HIDE -> leave(action)
+            // The list is itself a second step: typed text is lost only by choosing in it.
             BarAction.CHOOSE_KEYBOARD -> showPicker()
-            BarAction.HIDE -> requestHideSelf(0)
         }
     }
 
@@ -209,13 +233,16 @@ class GazeInputMethodService : InputMethodService(), OnBackPressedDispatcherOwne
     /** For the instrumented tests (TEST_PLAN TP-SPIKE-03): the rules of the field being typed for. */
     internal val currentRules: FieldRules? get() = session?.rules
 
+    /** For the instrumented tests: the height of the bar and the keyboard together, in pixels. */
+    internal val keyboardHeight: Int get() = frame?.height ?: 0
+
     /** For the instrumented tests: whether the keyboard window is marked secure. */
     internal val windowIsSecure: Boolean
         get() = (window.window?.attributes?.flags ?: 0) and WindowManager.LayoutParams.FLAG_SECURE != 0
 
     internal companion object {
-        /** The keyboard window's height, as a share of the screen's (ADR-047). */
-        const val HEIGHT_FRACTION = 0.6
+        /** The most of the screen's height that the keyboard window takes (ADR-047). */
+        const val MAX_HEIGHT_FRACTION = 0.8
 
         /** The running input method, for the instrumented tests. */
         @Volatile
@@ -235,12 +262,23 @@ internal class KeyboardSession(
 )
 
 /**
- * The keyboard window's content at a fixed share of the screen height, so the keys stay large
- * enough (ADR-008). The framework adds the input view with a height that wraps its content.
+ * The keyboard window's content: as high as the keyboard needs for keys of the smallest gaze size
+ * (ADR-008), and at most [GazeInputMethodService.MAX_HEIGHT_FRACTION] of the screen, so that some
+ * of the app stays in view. The framework adds the input view with a height that wraps its content.
  */
 private class KeyboardFrame(context: Context) : FrameLayout(context) {
+    private var lastHeight = 0
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val height = (resources.displayMetrics.heightPixels * GazeInputMethodService.HEIGHT_FRACTION).roundToInt()
-        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
+        val share = (resources.displayMetrics.heightPixels * GazeInputMethodService.MAX_HEIGHT_FRACTION).roundToInt()
+        val offered = MeasureSpec.getSize(heightMeasureSpec)
+        val most = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) share else minOf(share, offered)
+        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(most, MeasureSpec.AT_MOST))
+        if (measuredHeight > 0) {
+            lastHeight = measuredHeight
+        } else if (lastHeight > 0) {
+            // Without a field the content is empty, while the window opens or closes: it keeps its height.
+            super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(minOf(lastHeight, most), MeasureSpec.EXACTLY))
+        }
     }
 }

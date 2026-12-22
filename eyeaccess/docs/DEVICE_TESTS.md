@@ -1,7 +1,7 @@
 # EyeAccess: Device test procedures
 
-**Status:** D-1 to D-7 written in Phase 2 (9 December 2026); D-8 to D-10 added in Phase 5 (11 December 2026); D-11 to D-13 added in Phase 6 (18 December 2026; D-13 step 2.6 added on 20 December). **None has been run yet**, so no device results exist.
-**Related:** [Test plan](../TEST_PLAN.md) §3.2, §4.3 and §7 · [Project plan](../PROJECT_PLAN.md) Gates G2 and G5 · [Architecture](../ARCHITECTURE.md) §3.4, §11, §13.2 and §18 · [Decisions](../DECISIONS.md) ADR-032, ADR-033 and ADR-036 to ADR-042 · [Study protocol](STUDY_PROTOCOL.md), which needs D-1 to D-3 and D-11 to D-13 first
+**Status:** D-1 to D-7 written in Phase 2 (9 December 2026); D-8 to D-10 added in Phase 5 (11 December 2026); D-11 to D-13 added in Phase 6 (18 December 2026; D-13 step 2.6 added on 20 December); D-14 added in Phase 7 (21 December 2026). **None has been run yet**, so no device results exist.
+**Related:** [Test plan](../TEST_PLAN.md) §3.2, §4.3 and §7 · [Project plan](../PROJECT_PLAN.md) Gates G2 and G5 · [Architecture](../ARCHITECTURE.md) §3.4, §11, §13.2 and §18 · [Decisions](../DECISIONS.md) ADR-032, ADR-033, ADR-036 to ADR-042 and ADR-045 to ADR-047 · [Study protocol](STUDY_PROTOCOL.md), which needs D-1 to D-3 and D-11 to D-13 first
 
 > These procedures are for the development team's own checks of the camera pipeline on real devices. They are not a study with participants. EyeAccess has **not** been tested with people with disabilities and must not be described as ready for them.
 
@@ -13,7 +13,7 @@
 - **A stand or mount** that holds the device upright with the front camera at about eye level, and a tape measure.
 - **For D-6 (memory readings), D-7 and D-9:** a computer with the Android platform tools (`adb`) and USB debugging turned on in the device's developer options.
 - **For D-8:** a computer with the Android emulator and Wireshark's command-line tool `tshark`.
-- **The debug build**, from a CI run that passed (§3): version `0.3.0-phase3` or later for D-1 to D-7, `0.5.0-phase5` or later for D-8 to D-10, and `0.6.0-phase6` or later for D-11 to D-13. The About screen shows the version and, from Phase 5, the version of Android System WebView, which shows the web pages; record both.
+- **The debug build**, from a CI run that passed (§3): version `0.3.0-phase3` or later for D-1 to D-7, `0.5.0-phase5` or later for D-8 to D-10, and `0.6.0-phase6` or later for D-11 to D-13. D-14 uses the Phase 7 `spike` build (`0.7.0-phase7-spike` or later) and the spikes' own builds instead. The About screen shows the version and, from Phase 5, the version of Android System WebView, which shows the web pages; record both.
 
 ## 2. Privacy rules for testers
 
@@ -340,6 +340,45 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 9. **Storage after Phase 6.** Run D-7 again with these settings on: no new file holds camera images, typed text or browsing activity.
 
 **Pass:** every step behaves as written. For step 3.2, record the count; any natural blink counted is a finding for ADR-040. Record every step that does not behave as written, with what happened.
+
+
+### D-14 Phase 7 spikes on a test phone (ADR-045 to ADR-047)
+
+**What it shows.** What the emulators cannot: whether the system pointer (Spike A) runs the front camera and taps in other apps with a real face, whether Android's camera indicator shows while it runs, and whether the keyboard spike (Spike B) types into other apps and keeps password fields private. The camera probe (TEST_PLAN TP-SPIKE-04) also asks the camera question of the phone maker's own Android build. This is a team check on a test phone, never on a participant's phone, and not a study. Neither spike is ready for users.
+
+**Set-up.**
+
+- A test phone with Android 16 or 17 (API 36 or 37), without personal accounts or data, with a PIN screen lock and with USB debugging on.
+- A computer with this repository and the Android SDK's `adb`, and the three builds: `./gradlew :app:assembleSpike :spike:keyboard:assembleDebug :spike:cameraprobe:assembleDebug`.
+- The mount at 35 cm (§4).
+
+1. **Camera probe** (TP-SPIKE-04, ADR-045). Connect and unlock the phone, then run:
+   `python3 -I scripts/camera_probe.py --sdk "$ANDROID_HOME" --label "<model>, Android <version>" --serial <serial> --probe-apk spike/cameraprobe/build/outputs/apk/debug --keyboard-apk spike/keyboard/build/outputs/apk/debug`.
+   Keep the screen on and unlocked for the 2 minutes or so that it runs, and do not touch the phone. Record the table it prints. Afterwards check that *Settings*, *Accessibility* lists the probe's service as off and that the keyboard is the one used before (the script puts both back). Then uninstall the probe: `adb uninstall com.example.eyeaccess.spike.cameraprobe`.
+2. **Spike A, the system pointer** (ADR-046).
+   1. Install the spike build (`adb install app/build/outputs/apk/spike/app-spike.apk`). Open EyeAccess, allow the camera and calibrate.
+   2. In Android's *Settings*, *Accessibility*, open *EyeAccess system pointer (experimental)* and turn it on without having agreed: the explanation screen opens and the service turns itself off.
+   3. Read every section of the explanation screen. Choose *I agree*, then *Open accessibility settings*, and turn the pointer on.
+   4. Open another app, for example the phone's Calculator: the pointer ring and the bar appear. Record whether **Android's camera indicator** shows in the status bar.
+   5. Look at a large control in the other app for the dwell time: it is tapped once. Keep looking at it: it is not tapped again until you look away and back. Use each bar target: Back, Home, Recent apps, Notifications, Scroll up and Scroll down.
+   6. Look at *Pause*: nothing is tapped while it is paused. *Resume* needs 1.5 times the dwell time.
+   7. Open EyeAccess: the pointer hides and the app's own gaze control works; leave EyeAccess: the pointer returns. Turn eye control off in EyeAccess's settings: the camera indicator goes off and the bar says that eye control is off.
+   8. Lock the phone and turn the screen on without unlocking it. Record whether the pointer shows and whether it can tap on the lock screen (the spike does not check for the lock screen; ADR-046).
+   9. Turn the screen off: the camera indicator goes off. Turn the screen on and unlock the phone.
+   10. Look at *Turn off* (1.5 times the dwell time): the service turns itself off and the camera indicator goes off.
+   11. Turn the pointer on again in Android's settings, open its explanation screen and choose *Withdraw consent*: the service turns off.
+3. **Spike B, the keyboard spike** (ADR-047).
+   1. Install `spike/keyboard/build/outputs/apk/debug/keyboard-debug.apk` and open *EyeAccess keyboard test*. Check *Settings*, *Apps*, *EyeAccess keyboard test*, *Permissions*: none.
+   2. *Open keyboard settings*, turn on *EyeAccess gaze keyboard (experimental)* and read Android's warning; then *Choose keyboard* and choose it.
+   3. Tap *Practice text*: the keyboard opens empty, about 60 % of the screen high. Type a word by touch and choose *Done*: the word appears in the field. Open the keyboard on the same field again: it starts empty and does not show the word.
+   4. Type something and press Android's Back: the keyboard asks before dropping the text. Try each bar button: *Enter in field*, *Delete in field*, *Next keyboard*, *Choose keyboard*, *Hide keyboard*.
+   5. Tap *Practice password*: the typed text is masked and no word suggestions appear. Take a screenshot while the keyboard is shown: the keyboard is missing or black in it, or Android refuses the screenshot.
+   6. In another app's text field, type a word with the keyboard and choose *Done*: the word appears there.
+   7. With Spike A on (step 2.3), type a short word into another app's field by gaze alone. Record the time taken and the number of taps in the wrong place.
+   8. Choose the phone's usual keyboard again and turn the spike keyboard off.
+4. **Afterwards.** Uninstall both spikes (`adb uninstall com.example.eyeaccess.spike` and `adb uninstall com.example.eyeaccess.spike.keyboard`).
+
+**Pass:** every step behaves as written. Record the probe's table (step 1), whether the camera indicator showed (2.4), what the pointer did on the lock screen (2.8) and the times and wrong taps of step 3.7, with every step that did not behave as written. These results feed the Gate G7 decisions (PROJECT_PLAN §8.8).
 
 ---
 

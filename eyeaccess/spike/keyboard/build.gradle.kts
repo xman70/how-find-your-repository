@@ -68,7 +68,7 @@ androidComponents {
 }
 
 dependencies {
-    // The gaze keyboard itself, unchanged: KeyboardScreen and its word lists.
+    // The gaze keyboard itself: KeyboardScreen, in its compact form, and its word lists.
     implementation(project(":feature:keyboard"))
     implementation(project(":core:model"))
     implementation(project(":core:ui"))

@@ -116,7 +116,9 @@ A module is added **in the phase that first needs it** (ADR-014), so the project
 | `:feature:calibration` | Android library | 2 (camera setup); 3 (calibration); 6 (head control, gestures, Quick answers) | Camera setup: permission flow, positioning guide and tester panel (Phase 2). Calibration and validation screens, accuracy report (Phase 3). Head control setup, the gesture switch's Try it screen and Quick answers (Phase 6). It receives the camera view from `:app` as a composable slot and never touches the camera itself (R-1). | `:core:model`, `:core:engine`, `:core:ui` |
 | `:feature:keyboard` | Android library | 4 | Gaze keyboard (English and Greek): the full-screen keyboard screen, the practice screen and the typing test (TP-UX-02); loads the bundled word lists. The editing rules and prediction are pure code in `:core:engine`. | `:core:model`, `:core:engine`, `:core:ui` |
 | `:feature:browser` | Android library | 5 | WebView browser, tabs, bookmarks, links list, zoom-to-select, scrolling | `:core:model`, `:core:ui` |
-| `:feature:ime`, `:feature:a11yservice` | Android library | 7 (experimental, optional) | System-wide keyboard or pointer spikes (§20) | To be decided in Phase 7 |
+| `:spike:pointer` | Android library | 7 (decision spike, not for users) | Spike A, the system pointer: an accessibility service with an overlay pointer and bar that taps where the user looks, and its explanation and consent screen (§20.1, ADR-046). Used only by `:app`'s `spike` build | `:core:model`, `:core:engine`, `:core:ui`, Compose, Lifecycle and coroutines |
+| `:spike:keyboard` | Android application | 7 (decision spike, not for users) | Spike B, the gaze keyboard as an input method for other apps, in an app of its own with no permission (§20.2, ADR-047) | `:feature:keyboard`, `:core:ui`, `:core:model` |
+| `:spike:cameraprobe` | Android application | 7 (test fixture, never published) | The camera probe for TP-SPIKE-04: no activity, an accessibility service and an input method that only count camera frames (§20.3, ADR-045) | Android platform only |
 
 ### 3.2 Dependency rules
 
@@ -777,6 +779,9 @@ Settings has a **Control methods** screen (`ControlSettingsScreen` in `:feature:
 | Scanning position, gesture-switch state, rest-reminder counters | Memory (Phase 6) | Session | **Never** | n/a |
 | Text that is spoken | Passed to the system's text-to-speech engine (Phase 6) | While it is spoken; EyeAccess keeps no copy | To the speech engine, another app on the device. EyeAccess uses only voices that need no network, but cannot check what the engine does with the text (ADR-041) | Speech off (the default) |
 | In-app interface language | Kept by Android (`LocaleManager`), not by EyeAccess (Phase 6) | Until changed; delete all data resets it | No | Settings, Language; Android's App languages page |
+| System pointer consent (one yes or no; Phase 7 `spike` build only) | App-private preferences of the spike build | Until withdrawn on the explanation screen; Delete all data does not clear it (ADR-046) | No | Withdraw consent |
+| Text typed with the keyboard spike (Phase 7, an app of its own) | Memory, the keyboard spike's process | Until Done sends it to the other app's field, or Cancel drops it | Into the other app's field only; the spike has no network permission | Cancel; Hide keyboard |
+| Text that Android passes with a field to the keyboard spike (`EditorInfo`'s initial surrounding text, API 30 and later) | Memory, in Android's `EditorInfo` object in the keyboard spike's process | While the field is being typed in | No: the spike never reads it, which TP-PRIV-05 checks (ADR-047) | n/a |
 
 ### 13.2 Controls
 
@@ -900,7 +905,8 @@ eyeaccess/
 ├── gradlew, gradlew.bat           (Phase 1)
 ├── config/                        (Phase 1: manifest-audit.json, dependency-denylist.txt)
 ├── scripts/                       (Phase 1: audit_manifest.py, audit_dependencies.py,
-│                                   audit_sources.py, annotate_results.py)
+│                                   audit_sources.py, annotate_results.py; Phase 7:
+│                                   camera_probe.py)
 ├── gradle/
 │   ├── libs.versions.toml         (Phase 1)
 │   └── wrapper/                   (Phase 1)
@@ -911,11 +917,15 @@ eyeaccess/
 │   ├── data/                      (Phase 1)
 │   ├── ui/                        (Phase 1)
 │   └── tracking/                  (Phase 2)
-└── feature/
-    ├── settings/                  (Phase 1)
-    ├── calibration/               (Phase 3)
-    ├── keyboard/                  (Phase 4)
-    └── browser/                   (Phase 5)
+├── feature/
+│   ├── settings/                  (Phase 1)
+│   ├── calibration/               (Phase 3)
+│   ├── keyboard/                  (Phase 4)
+│   └── browser/                   (Phase 5)
+└── spike/                         (Phase 7 decision spikes; never in the debug or release app)
+    ├── pointer/                   (Spike A, used only by :app's `spike` build)
+    ├── keyboard/                  (Spike B, an app of its own)
+    └── cameraprobe/               (the TP-SPIKE-04 test fixture, never published)
 ```
 
 **Continuous integration (ADR-017).** `.github/workflows/eyeaccess-android.yml`, at the repository root, builds `eyeaccess/` on every push that touches it. The build job runs the Gate G1 command with `--continue`, turns compiler diagnostics, test results and lint findings into GitHub annotations, runs the privacy audits and an informational R8 release build, and uploads the reports. The instrumented job runs the Compose and navigation tests on Gradle-managed API 28 and API 36 emulators, with `--continue`, so that one module's failures do not hide another's results. Before that, it installs the API 28 system image and accepts that package's SDK licence, which the runner image had not accepted (ADR-017). It writes the full text of every failing test to the job log, because the session cannot download artifacts.
@@ -1020,24 +1030,51 @@ Lint's `NewerVersionAvailable` warnings are recorded in the notes column. A newe
 | Drift correction | **Working target** | 6 |
 | Pursuit Yes/No/Help/Recalibrate panel | **Experimental** | 6 |
 | Facial-gesture switch; "long close to confirm" | **Experimental, off by default** | 6 |
-| System-wide IME or AccessibilityService control | **Experimental, optional** | 7 |
+| System-wide IME or AccessibilityService control | **Experimental decision spikes only**, outside the debug and release app; not ready for users (Gate G7, PROJECT_PLAN §8.8) | 7 |
 | Appearance-based CNN estimator | **Research track** | After the MVP |
 
 ---
 
-## 20. Phase 7 options (experimental, not part of the MVP)
+## 20. Phase 7 decision spikes (experimental, not part of the MVP)
 
-**A. AccessibilityService pointer.**
+**Status.** Built in Phase 7 to answer one question each: can EyeAccess offer system-wide control within Android's rules and Google Play's policy (ADR-044), and what would a production version need? Neither spike is part of the debug or release app, neither is ready for users, and neither has been used with a real face. The Gate G7 go or no-go for each is in PROJECT_PLAN §8.8. The Phase 0 plan for this section (an accessibility-service pointer on the Project Gameface pattern, and an input method) was kept; the open questions it named are answered in ADR-044 (policy) and ADR-045 (the camera).
 
-- Follows the Project Gameface pattern: an overlay cursor, with actions through `dispatchGesture` and `GestureDescription.StrokeDescription`, and `performGlobalAction(GLOBAL_ACTION_BACK)` (all verified in the accessibility-service guide).
-- **Open questions:**
-  - Whether camera access from an accessibility service is permitted while no EyeAccess activity is visible, on API 36 and 37. Gameface declares only `CAMERA`, but the mechanism is unverified.
-  - Play policy (the `isAccessibilityTool` declaration; the prohibition on autonomous actions; secondary sources).
+### 20.1 Spike A: the system pointer (`:spike:pointer`, ADR-046)
 
-**B. Input method (IME).**
+```
+front camera ──▶ :core:tracking ──▶ GazeTracker samples ──▶ SystemPointerService
+ (the app's own camera session,       (the app's calibration    ├─ PointDwell ──▶ dispatchGesture: one tap at the fixation
+  shared through SystemPointerHost)    and settings)             └─ bar target ─▶ performGlobalAction (Back, Home, Recent apps,
+                                                                                  Notifications), a scroll stroke, Pause, Turn off
+nothing is read back from the screen; the only stored item is the consent
+```
 
-- An EyeAccess keyboard usable in other apps.
-- "Current input method" is a verified exemption from the background start restrictions on foreground services.
-- Gaze control is still needed outside the keyboard window, which is why this option is combined with option A or limited to typing.
+- **Build.** An Android library used only by `:app`'s `spike` build type (application ID suffix `.spike`), whose `SpikeApplication` gives the service the app's gaze tracker, calibration profiles, settings, visibility and camera through `SystemPointerHost`. The debug and release builds do not contain it, and their manifest audit (TP-PRIV-01) fails if a spike component appears.
+- **What it asks Android for.** Gestures only: `canPerformGestures="true"`, `canRetrieveWindowContent="false"`, no accessibility event types, `isAccessibilityTool="true"`. The service's settings screen is its explanation screen.
+- **Consent.** The explanation screen says what the pointer does, that the camera then runs while other apps are in front with Android's camera indicator, what is kept and how to stop it, and needs *I agree*. A service turned on without consent opens the explanation and turns itself off; withdrawing consent turns it off.
+- **Running.** An accessibility overlay that takes no touches shows the pointer ring with dwell progress and a bar of large targets (Back, Home, Recent apps, Notifications, Scroll up, Scroll down, Pause, Turn off). The camera runs only while consent is given, eye control is on, a calibration fits the screen (or head control is set up), the screen is on, the pointer is not paused and no EyeAccess screen is visible.
+- **Tests.** TP-SPIKE-01 (`PointDwellTest`, `PointerAvailabilityTest`, `PointerGesturesTest`) and TP-SPIKE-02 (`SystemPointerServiceTest`, API 36 emulator).
 
-**Spike exit criterion:** a written go or no-go for each option, with policy text read from primary sources, before any implementation.
+### 20.2 Spike B: the keyboard spike (`:spike:keyboard`, ADR-047)
+
+```
+another app's field ──(inputType, imeOptions only)──▶ GazeInputMethodService ──▶ FieldPolicy rules
+                                                       │  KeyboardWindow: bar + the app's KeyboardScreen
+                                                       └─ Done: commitText(typed text) ──▶ the field
+no network permission, no storage, no learning; the field's text is never read
+```
+
+- **Build.** An application of its own whose manifest requests no permission, so it has no network and no camera; the merged manifest adds only the signature permission that AndroidX Core defines for its own receivers, as in the app. It reuses `:feature:keyboard` unchanged. `GazeInputMethodService` hosts Compose in the input method's window: it is its own lifecycle, saved-state and back-press owner, and it restores no saved state.
+- **Field rules** (`FieldPolicy`): passwords give the masked keyboard without suggestions in a window marked `FLAG_SECURE`; no-suggestions, address, e-mail, number, phone and date fields get no word suggestions; nothing is ever learned.
+- **The window.** 60 % of the screen's height, never fullscreen, shown even with a hardware keyboard, with a bar for Enter, Delete in field, Next keyboard, Choose keyboard and Hide. Text goes to the field only on Done.
+- **Tests.** TP-SPIKE-01 (`FieldPolicyTest`) and TP-SPIKE-03 (`GazeInputMethodTest`, API 36 emulator).
+
+### 20.3 The camera probe (`:spike:cameraprobe`, ADR-045)
+
+A test fixture, never published, that answers the camera question for both spikes. It has no activity. It has a broadcast receiver that only the shell can reach (it requires `DUMP`), an accessibility service with the same configuration as Spike A, and an input method with no keys. Each counts the frames the front camera delivers in 3 seconds and closes every frame unread. `scripts/camera_probe.py` drives it through adb, without instrumentation, with three controls (TEST_PLAN TP-SPIKE-04); the `camera-probe` CI job runs it on API 36 and API 37 emulators with an emulated front camera, and D-14 on a test phone.
+
+### 20.4 Privacy controls for the spikes
+
+- **TP-PRIV-01:** separate manifest audits for the `spike` build (`config/manifest-audit-spike.json`: the pointer's service and explanation screen and nothing else), the keyboard spike (`manifest-audit-keyboard.json`: no permission but AndroidX Core's signature permission; only the system can bind the input method; backup off) and the probe (`manifest-audit-cameraprobe.json`: CAMERA only; its parts reachable only by the system and the shell; backup off).
+- **TP-PRIV-02:** the dependency audit covers the `spike` build's, the keyboard spike's and the probe's runtime classpaths.
+- **TP-PRIV-05** (`scripts/audit_sources.py`): in `:spike:pointer`, no window-content, event-source, screenshot, screen-capture or key-event APIs, and only the consent stored; in `:spike:keyboard`, no `InputConnection` text or cursor reads, no `EditorInfo` field other than `inputType` and `imeOptions`, no dictionary, spell checker or saved state, and the typed-text rules; in the probe, no image data, files, screen content, keys, gestures, fields, activities or foreground services. The typed-text rules apply to the keyboard spike as to the app.

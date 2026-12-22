@@ -63,6 +63,9 @@ internal class PointerOverlay(
 
     fun setStatus(text: String?) = bar.setStatus(text)
 
+    /** The status line's text, for the instrumented test; null while there is none. */
+    val statusText: String? get() = bar.shownStatus
+
     fun setPaused(paused: Boolean) = bar.setPaused(paused)
 
     /** The bar target at [point] (screen pixels), or null. */
@@ -178,7 +181,10 @@ internal class PointerRingView(
     }
 }
 
-/** The action bar: a status line and two rows of four large buttons. */
+/**
+ * The action bar: two rows of four large buttons, and a status line below them. The status comes
+ * and goes while the user is aiming, so it must never move a button.
+ */
 @SuppressLint("ViewConstructor")
 internal class ActionBarView(
     context: Context,
@@ -188,11 +194,11 @@ internal class ActionBarView(
     private val density = resources.displayMetrics.density
     private val status = TextView(context)
     private val buttons = LinkedHashMap<BarTarget, Button>()
-    private val bounds = HashMap<BarTarget, Rect>()
     private val location = IntArray(2)
     private var highlighted: BarTarget? = null
     private var paused = false
-    private var shownStatus: String? = null
+    var shownStatus: String? = null
+        private set
 
     init {
         orientation = VERTICAL
@@ -203,10 +209,9 @@ internal class ActionBarView(
         status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         status.setPadding(padding * 2, padding, padding * 2, padding)
         status.visibility = GONE
-        addView(status, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addRow(listOf(BarTarget.BACK, BarTarget.HOME, BarTarget.RECENTS, BarTarget.NOTIFICATIONS))
         addRow(listOf(BarTarget.SCROLL_UP, BarTarget.SCROLL_DOWN, BarTarget.PAUSE, BarTarget.TURN_OFF))
-        addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> measureTargets() }
+        addView(status, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
 
     private fun addRow(targets: List<BarTarget>) {
@@ -245,7 +250,7 @@ internal class ActionBarView(
         if (highlight) setStroke((5 * density).toInt(), Color.YELLOW) else setStroke((2 * density).toInt(), Color.WHITE)
     }
 
-    /** Shows [text] above the buttons, or no status line; called for every sample, so unchanged text is skipped. */
+    /** Shows [text] below the buttons, or no status line; called for every sample, so unchanged text is skipped. */
     fun setStatus(text: String?) {
         if (text == shownStatus) return
         shownStatus = text
@@ -270,16 +275,18 @@ internal class ActionBarView(
         if (visibility != VISIBLE) return null
         val x = point.x.toInt()
         val y = point.y.toInt()
-        return bounds.entries.firstOrNull { it.value.contains(x, y) }?.key
+        return targetBounds().entries.firstOrNull { it.value.contains(x, y) }?.key
     }
 
-    fun targetBounds(): Map<BarTarget, Rect> = bounds.mapValues { Rect(it.value) }
-
-    private fun measureTargets() {
-        bounds.clear()
+    /**
+     * Where the laid-out buttons are on the screen now. Not kept from the last layout: Android
+     * moves the bar, without laying it out again, when the app below hides its status bar.
+     */
+    fun targetBounds(): Map<BarTarget, Rect> = buildMap {
         for ((target, button) in buttons) {
+            if (button.width == 0) continue
             button.getLocationOnScreen(location)
-            bounds[target] = Rect(location[0], location[1], location[0] + button.width, location[1] + button.height)
+            put(target, Rect(location[0], location[1], location[0] + button.width, location[1] + button.height))
         }
     }
 

@@ -31,10 +31,14 @@ import org.junit.runner.RunWith
 
 /**
  * TEST_PLAN TP-SPIKE-02 (ADR-044, ADR-046): the system pointer asks Android for gestures only,
- * stays off without consent, taps once per dwell, goes back from its bar, pauses, hides while
- * EyeAccess is open and turns itself off. A scripted tracker replaces the camera, which the
- * emulators do not have; whether the camera itself runs from the service is the camera probe's
- * question (TP-SPIKE-04).
+ * stays off without consent, taps once per dwell, goes back from its bar, keeps the bar's buttons
+ * in place, pauses, hides while EyeAccess is open and turns itself off. A scripted tracker
+ * replaces the camera, which the emulators do not have; whether the camera itself runs from the
+ * service is the camera probe's question (TP-SPIKE-04).
+ *
+ * Where a selection is expected, the test looks until it happens: the dwell engine counts at most
+ * 100 ms per sample, so an emulator that stutters needs longer than the dwell time. Where none
+ * may happen, it looks for a fixed time.
  */
 @RunWith(AndroidJUnit4::class)
 class SystemPointerServiceTest {
@@ -105,13 +109,15 @@ class SystemPointerServiceTest {
             val service = startPointer()
             assertEquals(Lifecycle.State.STARTED, host.cameraLifecycle)
             val centre = onActivity(scenario) { it.buttonCentreOnScreen() }
-            // Four dwell times on one place: one tap, never a series.
-            look(centre, DWELL_MILLIS * 4)
+            val clicks = onActivity(scenario) { it.clicks }
+            val millis = lookUntil(centre, "the tap arrives") { clicks.get() > 0 }
+            // Looking on at the same place for three more dwell times: one tap, never a series.
+            look(centre, DWELL_MILLIS * 3)
             SystemClock.sleep(SETTLE_MILLIS)
-            assertEquals(1, onActivity(scenario) { it.clicks.get() })
+            assertEquals(1, clicks.get())
             // It cannot read other apps' windows: Android gives it no window content.
             assertNull(onMain { service.rootInActiveWindow })
-            log("one tap at $centre")
+            log("one tap at $centre after $millis ms of looking (dwell time $DWELL_MILLIS ms)")
         }
     }
 
@@ -120,10 +126,26 @@ class SystemPointerServiceTest {
         consent.give()
         ActivityScenario.launch(PointerTargetActivity::class.java).use { scenario ->
             val service = startPointer()
-            val back = onMain { service.barTargetBounds().getValue(BarTarget.BACK) }
-            look(ScreenPoint(back.exactCenterX(), back.exactCenterY()), DWELL_MILLIS * 2)
-            waitUntil("the screen goes back") { scenario.state == Lifecycle.State.DESTROYED }
+            lookUntil(service.centreOf(BarTarget.BACK), "the screen goes back") { scenario.state == Lifecycle.State.DESTROYED }
         }
+    }
+
+    @Test
+    fun theBarsButtonsStayInPlaceWhileTheStatusLineChanges() {
+        consent.give()
+        val service = startPointer()
+        // Until the first tracked sample the status line says that the pointer is starting.
+        waitUntil("the status line shows") { onMain { service.barStatus } != null }
+        settle()
+        val places = onMain { service.barTargetBounds() }
+        // One sample of each kind, too few for a dwell: tracked (no status line), then no face.
+        for (state in listOf(TrackingState.TRACKING, TrackingState.FACE_LOST)) {
+            send(ScreenPoint(1f, 1f), state)
+            waitUntil("the status line follows $state") { (onMain { service.barStatus } == null) == (state == TrackingState.TRACKING) }
+            settle()
+            assertEquals("The bar's buttons moved with the status line ($state)", places, onMain { service.barTargetBounds() })
+        }
+        log("bar: ${places.size} buttons stay in place with and without the status line")
     }
 
     @Test
@@ -131,20 +153,18 @@ class SystemPointerServiceTest {
         consent.give()
         ActivityScenario.launch(PointerTargetActivity::class.java).use { scenario ->
             val service = startPointer()
-            val pause = onMain { service.barTargetBounds().getValue(BarTarget.PAUSE) }
-            val pauseCentre = ScreenPoint(pause.exactCenterX(), pause.exactCenterY())
+            val pause = service.centreOf(BarTarget.PAUSE)
             val centre = onActivity(scenario) { it.buttonCentreOnScreen() }
-            look(pauseCentre, DWELL_MILLIS * 2)
-            assertTrue(onMain { service.isPaused })
+            val clicks = onActivity(scenario) { it.clicks }
+            lookUntil(pause, "the pointer pauses") { onMain { service.isPaused } }
             look(centre, DWELL_MILLIS * 3)
             SystemClock.sleep(SETTLE_MILLIS)
-            assertEquals(0, onActivity(scenario) { it.clicks.get() })
-            // Resume needs 1.5 times the dwell time.
-            look(pauseCentre, DWELL_MILLIS * 3)
-            assertFalse(onMain { service.isPaused })
-            look(centre, DWELL_MILLIS * 2)
-            SystemClock.sleep(SETTLE_MILLIS)
-            assertEquals(1, onActivity(scenario) { it.clicks.get() })
+            assertEquals(0, clicks.get())
+            // Resume needs 1.5 times the dwell time: less than that leaves the pointer paused.
+            look(pause, DWELL_MILLIS * 5 / 4)
+            assertTrue("Resume took no longer than an ordinary dwell", onMain { service.isPaused })
+            lookUntil(pause, "the pointer resumes") { !onMain { service.isPaused } }
+            lookUntil(centre, "the tap arrives") { clicks.get() > 0 }
         }
     }
 
@@ -174,11 +194,13 @@ class SystemPointerServiceTest {
     fun turnOffTurnsThePointerOff() {
         consent.give()
         val service = startPointer()
-        val off = onMain { service.barTargetBounds().getValue(BarTarget.TURN_OFF) }
-        // Turn off needs 1.5 times the dwell time.
-        look(ScreenPoint(off.exactCenterX(), off.exactCenterY()), DWELL_MILLIS * 3)
-        waitUntil("the service turns itself off") { !isEnabled() && SystemPointerService.instance == null }
+        val off = service.centreOf(BarTarget.TURN_OFF)
+        // Turn off needs 1.5 times the dwell time: less than that leaves the pointer on.
+        look(off, DWELL_MILLIS * 5 / 4)
+        assertTrue("Turn off took no longer than an ordinary dwell", isEnabled())
+        val millis = lookUntil(off, "the service turns itself off") { !isEnabled() && SystemPointerService.instance == null }
         waitUntil("the camera stops") { !host.cameraRunning }
+        log("turned off after ${DWELL_MILLIS * 5 / 4 + millis} ms of looking (it needs ${DWELL_MILLIS * 3 / 2} ms of dwell)")
     }
 
     @Test
@@ -200,13 +222,46 @@ class SystemPointerServiceTest {
         return service
     }
 
+    private fun SystemPointerService.centreOf(target: BarTarget): ScreenPoint {
+        val bounds = onMain { barTargetBounds().getValue(target) }
+        return ScreenPoint(bounds.exactCenterX(), bounds.exactCenterY())
+    }
+
+    private fun send(point: ScreenPoint, state: TrackingState = TrackingState.TRACKING) {
+        host.tracker.samples.value = GazeSample(System.nanoTime(), point, 1f, state, InputKind.HEAD_POINTER)
+    }
+
     /** Sends a tracked sample at [point] every frame for [millis]. */
     private fun look(point: ScreenPoint, millis: Long) {
         val end = SystemClock.uptimeMillis() + millis
         while (SystemClock.uptimeMillis() < end) {
-            host.tracker.samples.value = GazeSample(System.nanoTime(), point, 1f, TrackingState.TRACKING, InputKind.HEAD_POINTER)
+            send(point)
             SystemClock.sleep(FRAME_MILLIS)
         }
+    }
+
+    /** Sends a tracked sample at [point] every frame until [condition] holds; returns how long that took. */
+    private fun lookUntil(point: ScreenPoint, what: String, condition: () -> Boolean): Long {
+        val start = SystemClock.uptimeMillis()
+        var samples = 0
+        while (!condition()) {
+            val millis = SystemClock.uptimeMillis() - start
+            check(millis < TIMEOUT_MILLIS) {
+                "Looked at $point for $millis ms ($samples samples) without this: $what. " +
+                    "Enabled ${isEnabled()}, running ${SystemPointerService.instance != null}, " +
+                    "paused ${SystemPointerService.instance?.isPaused}, camera ${host.cameraRunning}"
+            }
+            send(point)
+            samples++
+            SystemClock.sleep(FRAME_MILLIS)
+        }
+        return SystemClock.uptimeMillis() - start
+    }
+
+    /** Lets the overlay's windows lay themselves out. */
+    private fun settle() {
+        instrumentation.waitForIdleSync()
+        SystemClock.sleep(SETTLE_MILLIS)
     }
 
     private fun AccessibilityServiceInfo.isOurs(): Boolean {
