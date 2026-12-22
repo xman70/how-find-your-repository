@@ -1,7 +1,7 @@
 # EyeAccess: Test Plan
 
-**Status:** Phase 1 to Phase 6 tests implemented and run in CI. Every automated test passes on the API 28 and API 36 emulators (Phase 1: run 48230691601; Phase 2: run 48288739609; Phase 3: run 48404084466; Phase 4: run 48539056532; Phase 5: run 49802061438; Phase 6: run 50596638915). On the 16 KB page-size emulator, which has 2 GB of memory, the tests are cut short when Android's low-memory killer ends the test process (§3.5). The manual checks, the device procedures, the pilots and the study with intended users have not been run. Results are in §3.1 to §3.6, one section per phase. Each phase adds its tests and reports the real results.
-**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026; Phase 5 update 16 December 2026; Phase 6 update 20 December 2026
+**Status:** Phase 1 to Phase 7 tests implemented and run in CI. Every automated test passes on the API 28 and API 36 emulators (Phase 1: run 48230691601; Phase 2: run 48288739609; Phase 3: run 48404084466; Phase 4: run 48539056532; Phase 5: run 49802061438; Phase 6: run 50596638915; Phase 7: run 51128375353). On the 16 KB page-size emulator, which has 2 GB of memory, they passed too in run 51128375353 (§3.7); earlier runs there were often cut short when Android's low-memory killer ended the test process (§3.5). The manual checks, the device procedures, the pilots and the study with intended users have not been run. Results are in §3.1 to §3.7, one section per phase. Each phase adds its tests and reports the real results.
+**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026; Phase 5 update 16 December 2026; Phase 6 update 20 December 2026; Phase 7 update 22 December 2026
 **Related:** [Project plan](PROJECT_PLAN.md) (gates in §4) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Feasibility report](docs/FEASIBILITY_REPORT.md)
 
 ---
@@ -250,7 +250,7 @@
 
 **Gates before Phase 7.** No device, pilot or study results arrived after Phase 6, so no result in §3.1 to §3.6 changed, and Gates G2 to G6 stay not assessed (PROJECT_PLAN §8.8).
 
-**Where the results come from.** CI run 51128375353 on commit `0b75af1`, 22 December 2026. JVM: 437 tests, no failures, 1 skipped (TP-REPLAY-01, no recorded traces yet). Emulators: *pending: the emulator tests of run 51128375353 are still running*. Lint: 20 warnings, all about newer versions of libraries, build tools or the target API level (more than in Phase 6 because lint now also checks the spike build and the spikes' own modules). TP-PRIV-01 (the app, the spike build, the keyboard spike and the camera probe), TP-PRIV-02 and TP-PRIV-05 (148 production Kotlin files), the R8 release build and TP-REL-02 passed. **Nobody has used either spike with a real face.** In TP-SPIKE-02 the gaze samples are scripted inside the test, and the camera is a stand-in that only records whether it runs. In TP-SPIKE-03 the keys are pressed with a click.
+**Where the results come from.** CI run 51128375353 on commit `0b75af1`, 22 December 2026. JVM: 437 tests, no failures, 1 skipped (TP-REPLAY-01, no recorded traces yet). Emulators: API 28 and API 36, 201 tests, no failures, 4 skipped (`CameraSetupTest` step 3 on both, for want of a front camera; on API 28 the Safe Browsing opt-in and renderer-crash tests, which that image's WebView 69 cannot run); 16 KB emulator, 80 tests, no failures, 1 skipped. Lint: 20 warnings, all about newer versions of libraries, build tools or the target API level (more than in Phase 6 because lint now also checks the spike build and the spikes' own modules). TP-PRIV-01 (the app, the spike build, the keyboard spike and the camera probe), TP-PRIV-02 and TP-PRIV-05 (148 production Kotlin files), the R8 release build and TP-REL-02 passed. **Nobody has used either spike with a real face.** In TP-SPIKE-02 the gaze samples are scripted inside the test, and the camera is a stand-in that only records whether it runs. In TP-SPIKE-03 the keys are pressed with a click.
 
 **Local JVM tests:**
 
@@ -272,7 +272,16 @@
 
 **Measured on the emulators** (Pixel 2 profile; printed by the tests):
 
-*pending: the emulator tests of run 51128375353 are still running*
+| What | Result |
+|---|---|
+| Spike A: a tap | One tap at the point looked at, after 867 ms of looking with a dwell time of 600 ms |
+| Spike A: Turn off | Off after 2,463 ms of looking; it needs 900 ms of dwell, and the emulator dropped frames during the test |
+| Spike A: the bar | All 8 buttons stay in place with and without the status line |
+| Spike A: what the installed service asks for | Capability 32 only (perform gestures), no event types |
+| Spike B: the window | 19 keys, all on one page; 1,421 of 1,920 px high (74 %) |
+| Spike B: network | The app requests one permission, AndroidX Core's signature permission; Android refuses it a socket (`EPERM`) |
+| TP-INST-12: the app's keyboard | All 19 keys stay in place while the text grows from 0 to 110 characters (API 28 and API 36) |
+| TP-INST-12: the compact keyboard | 19 keys on one page, 405 dp high, keys at least 75 dp apart (API 28 and API 36) |
 
 **TP-SPIKE-04, the camera while no activity of the app is visible** (the informational `camera-probe` job, 157899825434, of the same run):
 
@@ -292,7 +301,7 @@ What the probe does not show: what a phone maker's Android does, whether Android
 
 **Found by these tests and by the review, and fixed:** PROJECT_PLAN §8.8.
 
-**16 KB page-size emulator** (informational job): *pending: the emulator tests of run 51128375353 are still running*
+**16 KB page-size emulator** (informational job): for the first time every test of both modules passed: `:app`'s 33 (1 skipped, no front camera) and all 47 of `:feature:browser`. The emulator still has 2 GB of memory (`hw.ramSize = 2G`). Its low-memory killer ended 399 processes during the job, but none of the running tests; in the two earlier Phase 7 runs (168 and 239 kills) it had ended the app's process during its tests. So the browser's code runs on 16 KB pages, on an emulator, in one run. The job stays informational, and a 16 KB device is still to be tested (R5).
 
 **Device procedure:** D-14 (both spikes and the camera probe on a test phone) in `docs/DEVICE_TESTS.md`. It has not been run.
 
