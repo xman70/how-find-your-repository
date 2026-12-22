@@ -250,6 +250,52 @@
 
 **Gates before Phase 7.** No device, pilot or study results arrived after Phase 6, so no result in §3.1 to §3.6 changed, and Gates G2 to G6 stay not assessed (PROJECT_PLAN §8.8).
 
+**Where the results come from.** CI run 51128375353 on commit `0b75af1`, 22 December 2026. JVM: 437 tests, no failures, 1 skipped (TP-REPLAY-01, no recorded traces yet). Emulators: *pending: the emulator tests of run 51128375353 are still running*. Lint: 20 warnings, all about newer versions of libraries, build tools or the target API level (more than in Phase 6 because lint now also checks the spike build and the spikes' own modules). TP-PRIV-01 (the app, the spike build, the keyboard spike and the camera probe), TP-PRIV-02 and TP-PRIV-05 (148 production Kotlin files), the R8 release build and TP-REL-02 passed. **Nobody has used either spike with a real face.** In TP-SPIKE-02 the gaze samples are scripted inside the test, and the camera is a stand-in that only records whether it runs. In TP-SPIKE-03 the keys are pressed with a click.
+
+**Local JVM tests:**
+
+| Test class | Tests | Covers |
+|---|---|---|
+| `PointDwellTest` (`:spike:pointer`) | 16 | **TP-SPIKE-01:** one tap per fixation, at its mean point; a new dwell for every tap; noisy samples do not re-arm a second one; nothing before the dwell time, without a point or with unusable tracking; bar targets; while paused only Resume can be selected, and pausing by dwell does not resume by itself |
+| `PointerAvailabilityTest` (`:spike:pointer`) | 8 | **TP-SPIKE-01:** the pointer runs only with the settings loaded, eye control on, the camera permission, a calibration that fits the screen (or a head centre), no scanning, the screen on and no EyeAccess screen open |
+| `PointerGesturesTest` (`:spike:pointer`) | 4 | **TP-SPIKE-01:** scroll strokes through the middle of the screen, in the right direction; no tap off the screen |
+| `FieldPolicyTest` (`:spike:keyboard`) | 9 | **TP-SPIKE-01:** every password type masked, secure and without suggestions; address, e-mail, number, phone, date and no-suggestions fields without suggestions; an unknown field type treated as plain text; nothing learned, whatever a field asks |
+| `KeyboardControllerTest` (`:core:engine`) | 1 new | The number of rows that shows the grouped main keys on one page |
+
+**Instrumented tests:**
+
+| Test class | Tests | Emulators | Covers |
+|---|---|---|---|
+| `SystemPointerServiceTest` (`:spike:pointer`) | 10 | API 36 | **TP-SPIKE-02** |
+| `GazeInputMethodTest` (`:spike:keyboard`) | 10 | API 36 | **TP-SPIKE-03** |
+| `KeyboardLayoutTest` (`:app`) | 3 | API 28 and API 36 | **TP-INST-12** |
+
+**Measured on the emulators** (Pixel 2 profile; printed by the tests):
+
+*pending: the emulator tests of run 51128375353 are still running*
+
+**TP-SPIKE-04, the camera while no activity of the app is visible** (the informational `camera-probe` job, 157899825434, of the same run):
+
+| Step | What ran | Expected | API 36 (Android 16, build BE2A.250530.026.F3) | API 37.2 (Android 17, build CE4A.260930.018) |
+|---|---|---|---|---|
+| A | Control: nothing of the probe | Refused | Refused at opening (`CAMERA_DISABLED`) | Refused at opening (`CAMERA_DISABLED`) |
+| 1 | The probe's accessibility service on, the Home screen in front | Frames, if Android passes the camera on (ADR-045) | **81 frames in 3 s** | **87 frames in 3 s** |
+| B | Control: the service off again | Refused | Opened, then ended with error 4 (`ERROR_CAMERA_DEVICE`); no frame | Refused at opening (`CAMERA_DISABLED`) |
+| 2 | The probe's keyboard shown for a field of another app | Frames, if Android passes the camera on (ADR-045) | **89 frames in 3 s** | **88 frames in 3 s** |
+| C | Control: the keyboard hidden, the Home screen in front | Refused | Opened, then ended with error 4 (`ERROR_CAMERA_DEVICE`); no frame | Refused at opening (`CAMERA_DISABLED`) |
+
+**Answer: on both images Android let an app use the camera while it showed no screen, both when its accessibility service was on and when its keyboard was shown.** The answer counts under ADR-045's rules: both emulators had a front camera, the probe held the camera permission, and all three controls were refused. The process state agrees: in steps 1 and 2 Android listed the camera among the probe's capabilities (`C` in `curCapability=LCMNFUAT`), and in controls B and C it did not.
+
+On API 36, controls B and C ended differently from the others: the camera opened, and then closed with error 4 before any frame. This was read as Android's refusal, not as a fault of the emulated camera. The camera worked again in step 2, between the two controls. Android's camera service also checks an app's access a second time, when the pictures start, and if the app no longer has it, ends the stream with this error ("Camera access permission lost mid-operation"; `CameraService.cpp`, `Camera2ClientBase.cpp` and `Camera3Device.cpp`, read in LineageOS's copy of Android 16, because the official source could not be reached). An app that lost its access a few seconds earlier can still open the camera, which fits controls B and C, and one that never had it cannot, which fits control A. The device's own log was not kept, so this reading is an inference.
+
+What the probe does not show: what a phone maker's Android does, whether Android's camera indicator shows (both D-14), or Android 9 to 15. It opens the camera directly, so Spike A's own camera session (CameraX and the face model) has not yet run in an accessibility service with a real camera.
+
+**Found by these tests and by the review, and fixed:** PROJECT_PLAN §8.8.
+
+**16 KB page-size emulator** (informational job): *pending: the emulator tests of run 51128375353 are still running*
+
+**Device procedure:** D-14 (both spikes and the camera probe on a test phone) in `docs/DEVICE_TESTS.md`. It has not been run.
+
 ## 4. Accuracy and performance
 
 ### 4.1 Metric definitions
@@ -359,7 +405,7 @@ These turn the privacy constraints of the brief into tests. A failure blocks the
 
 ### 8.2 Studies with intended users (Phase 6)
 
-**Protocol:** [docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md), draft 0.2, ready for ethics review. It has not been submitted, no participant has been recruited, and no data exists. The points below are its minimum conditions.
+**Protocol:** [docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md), draft 0.3, ready for ethics review. It has not been submitted, no participant has been recruited, and no data exists. The points below are its minimum conditions.
 
 **Before any session:**
 

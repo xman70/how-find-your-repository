@@ -21,7 +21,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 | 007 | Dwell is the default selection method; blinking never is | Accepted |
 | 008 | Accuracy-adaptive UI; grouped two-step keyboard by default on phones | Accepted |
 | 009 | Browser: hardened Android System WebView | Accepted (amended in Phase 5 by ADR-032: Safe Browsing off unless the user turns it on) |
-| 010 | In-app first; system-wide control only as a Phase 7 experiment | Accepted |
+| 010 | In-app first; system-wide control only as a Phase 7 experiment | Accepted; Gate G7 keeps it for the release |
 | 011 | No foreground service in the MVP | Accepted |
 | 012 | Persistence: DataStore and kotlinx.serialization; no Room, no history, no backup | Accepted |
 | 013 | Manual dependency injection | Accepted |
@@ -56,7 +56,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 | 042 | Language choice inside the app on Android 13 and later; the phone's language on Android 9 to 12 | Accepted (Phase 6) |
 | 043 | Automated accessibility checks on the emulators: errors fail, warnings are recorded; low contrast of disabled controls accepted | Accepted (Phase 6) |
 | 044 | Google Play requirements for system-wide control, from the primary policy text | Accepted (Phase 7) |
-| 045 | Camera use while no EyeAccess screen is visible: tested with a separate probe app on emulators with a front camera | Accepted (Phase 7; the method) |
+| 045 | Camera use while no EyeAccess screen is visible: tested with a separate probe app on emulators with a front camera | Accepted (Phase 7); result: allowed for both spikes on API 36 and API 37 |
 | 046 | Spike A, a system pointer: an accessibility service in its own module, only in a separate `spike` build | Accepted (Phase 7; experimental, not for users) |
 | 047 | Spike B, an input method that reuses the gaze keyboard: its own app, with no network permission, no reading of the field and no learning | Accepted (Phase 7; experimental, not for users) |
 
@@ -292,7 +292,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 
 - **Context.**
   - Controlling other apps needs an AccessibilityService or an IME.
-  - Both carry Play-policy obligations (secondary sources) and unresolved background-camera questions.
+  - Both carry Play-policy obligations (secondary sources when this was written; read from the primary text in Phase 7, ADR-044) and unresolved background-camera questions (answered on emulators in Phase 7, ADR-045).
 - **Decision.** The MVP (Phases 1–5) works only inside EyeAccess. Phase 7 holds spikes for:
   - (a) an AccessibilityService pointer, following the Gameface pattern;
   - (b) an IME.
@@ -302,8 +302,9 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 - **Consequences.**
   - Users cannot control other apps with EyeAccess in the MVP.
   - First-run setup needs help (risk R4).
+- **Outcome (Gate G7, 22 December 2026).** Neither option goes into the Phase 8 release, so this decision stands for the release. Afterwards the accessibility-service pointer may be developed further under stated conditions, and the IME only together with it (PROJECT_PLAN §8.8; ADR-046; ADR-047).
 - **Evidence.** FR §5.2 and §5.3; ARCH §20.
-- **Review trigger.** The MVP passes Gate G5, and the owner wants system-wide control.
+- **Review trigger.** The MVP passes Gate G5, the owner wants system-wide control, and the Gate G7 conditions are met.
 
 ## ADR-011: No foreground service in the MVP
 
@@ -1044,15 +1045,16 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - An instrumented test inside the app: confounded by the instrumentation capabilities above.
   - A camera foreground service: starting it from the background loses camera access (Android Developers, 2026z), and Play limits that type to apps that "Continue to access the camera from the background" (ADR-044).
   - A transparent activity kept in front: it would work around Android's privacy controls, which the policy forbids (ADR-044).
+- **Result (22 December 2026, run 51128375353).** On the API 36 and API 37.2 emulators the camera delivered frames to the probe while it had no visible activity: 81 and 87 frames in 3 s with its accessibility service on, and 89 and 88 frames in 3 s with its keyboard shown. All three controls were refused on both, so the results count (TEST_PLAN §3.7). The inference above from the Android 16 source held, and Android 17 behaves in the same way.
 - **Consequences.**
   - An emulator shows what Android itself allows on that image, not what a phone maker's build does. D-14 covers a phone.
   - Android 9 to 15 (API 28 to 35) are not tested by this job.
-- **Evidence.** Android Developers (2026a; 2026b; 2026e; 2026f; 2026x; 2026y; 2026z; 2026aa; 2026ab; 2026ac; 2026ad). FR software sources: the AOSP files named above.
+- **Evidence.** Android Developers (2026a; 2026b; 2026e; 2026f; 2026x; 2026y; 2026z; 2026aa; 2026ab; 2026ac; 2026ad; 2026aj; 2026ak). FR software sources: the AOSP files named above, and LineageOS's copy of Android 16's camera service. TEST_PLAN §3.7.
 - **Review trigger.** A new Android version, a device result that differs from the emulators, or documentation that states the rule.
 
 ## ADR-046: Spike A, a system pointer: an accessibility service in its own module, only in a separate `spike` build
 
-- **Status.** Accepted in Phase 7 as an experiment. It is not part of the app's default experience or of any release, and it is not ready for users. Its Gate G7 decision is in PROJECT_PLAN §8.8.
+- **Status.** Accepted in Phase 7 as an experiment. It is not part of the app's default experience or of any release, and it is not ready for users. **Gate G7 (22 December 2026): not in the Phase 8 release; it may be developed further afterwards, under the conditions in PROJECT_PLAN §8.8.**
 - **Context.**
   - ADR-010 and the Phase 7 instruction: an accessibility-service pointer in its own optional module, off by default, enabled only in Android's own accessibility settings after an explanation in the app and the user's explicit consent, which serves only the user's assistive purpose.
   - The service guide says `android:canRetrieveWindowContent` "Must be true if your service needs to inspect the UI hierarchy (for example, to read text from the screen)", and `android:canPerformGestures` "Must be true if you intend to dispatch gestures (like swipes or taps) programmatically." (Android Developers, 2026g). A pointer that taps where the user looks needs the second and not the first.
@@ -1079,11 +1081,11 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - The spike does not check for the lock screen. With the screen on and the device locked, the pointer keeps running and can tap what the lock screen shows. A production version must decide what the pointer may do there.
   - Each tap ends any touch the user is making: for `dispatchGesture` the reference says "Any gestures currently in progress, whether from the user, this service, or another service, will be cancelled." (Android Developers, 2026v).
 - **Evidence.** Android Developers (2026g; 2026v; 2026w). ADR-044 and ADR-045. Project Gameface declares its cursor service with `BIND_ACCESSIBILITY_SERVICE` and only the CAMERA permission (FR software sources).
-- **Review trigger.** The Gate G7 decision, the ADR-045 results, or a change in the policy text (ADR-044).
+- **Review trigger.** One of the Gate G7 conditions is met or fails (PROJECT_PLAN §8.8), D-14's results, or a change in the policy text (ADR-044).
 
 ## ADR-047: Spike B, an input method that reuses the gaze keyboard: its own app, with no network permission, no reading of the field and no learning
 
-- **Status.** Accepted in Phase 7 as an experiment. It is not part of the app's default experience or of any release, and it is not ready for users. Its Gate G7 decision is in PROJECT_PLAN §8.8.
+- **Status.** Accepted in Phase 7 as an experiment. It is not part of the app's default experience or of any release, and it is not ready for users. **Gate G7 (22 December 2026): not in the Phase 8 release; it may be developed further afterwards only together with Spike A (PROJECT_PLAN §8.8).**
 - **Context.**
   - The Phase 7 instruction: an input method in its own optional module that reuses the gaze keyboard, with no network access, no logging of keys and no learning of typed words, and that respects each field's password and privacy flags, as the API reference defines them.
   - The API reference and the input-method guide (Android Developers, 2026ae; 2026ag; 2026ah):
@@ -1118,4 +1120,4 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - The Android 16 behaviour-change page calls the opt-out temporary (Android Developers, 2026a). A production version needs Back handling that keeps typed text with predictive back on, for example by keeping the text when the keyboard is closed.
   - Whether the typed text going into another app's field counts as sharing in Play's Data safety form is left to Phase 8 (ADR-044 f).
 - **Evidence.** Android Developers (2026a; 2026ae; 2026af; 2026ag; 2026ah; 2026ai). FR software sources: AOSP `BaseInputConnection.java`, `InputMethodService.java`, `ParsingPackageUtils.java` and `ImeBackAnimationController.java` (`android16-release`). ADR-015, ADR-016, ADR-044 and ADR-045.
-- **Review trigger.** The Gate G7 decision, the ADR-045 results, or a change in the input-method reference.
+- **Review trigger.** Spike A's Gate G7 conditions (PROJECT_PLAN §8.8), D-14's results, or a change in the input-method reference.

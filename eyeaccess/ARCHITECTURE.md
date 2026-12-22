@@ -1032,14 +1032,14 @@ Lint's `NewerVersionAvailable` warnings are recorded in the notes column. A newe
 | Drift correction | **Working target** | 6 |
 | Pursuit Yes/No/Help/Recalibrate panel | **Experimental** | 6 |
 | Facial-gesture switch; "long close to confirm" | **Experimental, off by default** | 6 |
-| System-wide IME or AccessibilityService control | **Experimental decision spikes only**, outside the debug and release app; not ready for users (Gate G7, PROJECT_PLAN §8.8) | 7 |
+| System-wide IME or AccessibilityService control | **Experimental decision spikes only**, outside the debug and release app; not ready for users. Gate G7: not in the Phase 8 release (PROJECT_PLAN §8.8) | 7 |
 | Appearance-based CNN estimator | **Research track** | After the MVP |
 
 ---
 
 ## 20. Phase 7 decision spikes (experimental, not part of the MVP)
 
-**Status.** Built in Phase 7 to answer one question each: can EyeAccess offer system-wide control within Android's rules and Google Play's policy (ADR-044), and what would a production version need? Neither spike is part of the debug or release app, neither is ready for users, and neither has been used with a real face. The Gate G7 go or no-go for each is in PROJECT_PLAN §8.8. The Phase 0 plan for this section (an accessibility-service pointer on the Project Gameface pattern, and an input method) was kept; the open questions it named are answered in ADR-044 (policy) and ADR-045 (the camera).
+**Status.** Built in Phase 7 to answer one question each: can EyeAccess offer system-wide control within Android's rules and Google Play's policy (ADR-044), and what would a production version need? Neither spike is part of the debug or release app, neither is ready for users, and neither has been used with a real face. **Gate G7 (22 December 2026):** neither goes into the Phase 8 release; afterwards the system pointer may be developed further under stated conditions, and the keyboard only together with it (PROJECT_PLAN §8.8). The Phase 0 plan for this section (an accessibility-service pointer on the Project Gameface pattern, and an input method) was kept; the open questions it named are answered in ADR-044 (policy) and ADR-045 (the camera: on the API 36 and API 37 emulators Android let both kinds of service use it while their app showed no screen).
 
 ### 20.1 Spike A: the system pointer (`:spike:pointer`, ADR-046)
 

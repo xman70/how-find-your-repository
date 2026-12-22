@@ -378,7 +378,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
    8. Choose the phone's usual keyboard again and turn the spike keyboard off.
 4. **Afterwards.** Uninstall both spikes (`adb uninstall com.example.eyeaccess.spike` and `adb uninstall com.example.eyeaccess.spike.keyboard`).
 
-**Pass:** every step behaves as written. Record the probe's table (step 1), whether the camera indicator showed (2.4), what the pointer did on the lock screen (2.8) and the times and wrong taps of step 3.7, with every step that did not behave as written. These results feed the Gate G7 decisions (PROJECT_PLAN §8.8).
+**Pass:** every step behaves as written. Record the probe's table (step 1), whether the camera indicator showed (2.4), what the pointer did on the lock screen (2.8) and the times and wrong taps of step 3.7, with every step that did not behave as written. Passing D-14 is one of the conditions Gate G7 sets for developing the system pointer further (PROJECT_PLAN §8.8).
 
 ---
 

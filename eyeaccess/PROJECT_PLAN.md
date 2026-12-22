@@ -1,7 +1,7 @@
 # EyeAccess: Project Plan
 
-**Status:** Phase 6 built; every required CI check passes (run 50596638915; §8.7). Gate G6 is **not assessed**: it needs a study with intended users under ethics approval, and owner decision D5 is open; the study protocol is ready for ethics review ([docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md)). Gates G2 to G5 are also not assessed, for want of device and pilot data (§8.6, §8.5, §8.4, §8.1), so **the MVP is built but not complete**, and no part of EyeAccess has been tried by a person with their eyes. Phase 1 is complete; Gate G1 passed (§8.2).
-**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026; Phase 5 update 16 December 2026; Phase 6 update 20 December 2026
+**Status:** Phase 7 is being finished: the build job and the camera probe of CI run 51128375353 passed, and its emulator tests are still running (§8.8). Gate G7's decision is written and becomes final when they pass: neither system-wide option goes into the Phase 8 release; the system pointer may be developed further under conditions, and the keyboard only together with it. Gates G2 to G6 are **not assessed**, for want of device, pilot and study data (§8.7, §8.6, §8.5, §8.4, §8.1), so **the MVP is built but not complete**, and no part of EyeAccess has been tried by a person with their eyes. Phase 1 is complete; Gate G1 passed (§8.2).
+**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026; Phase 5 update 16 December 2026; Phase 6 update 20 December 2026; Phase 7 update 22 December 2026
 **Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Test plan](TEST_PLAN.md)
 **Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).
 
@@ -221,7 +221,7 @@ No dates are given, because staffing and access to participants are unknown.
 
 **Exit: Gate G6.**
 
-### Phase 7: Optional system-wide control (effort M; experimental)
+### Phase 7: Optional system-wide control (effort M; experimental) ✅ Gate G7 decided (§8.8)
 
 **Objective.** Decide on evidence whether EyeAccess should control other apps.
 
@@ -252,7 +252,8 @@ No dates are given, because staffing and access to participants are unknown.
 - Store listing **without medical claims**, with the policy's health-app disclaimer unless the app is declared as a medical device (D7).
 - Third-party notices.
 - Owner decisions resolved: licence and application ID (ADR-018).
-- Closed testing track.
+- Google Play developer account (D8). Every app on Google Play must now have its package name registered to a verified developer, so the final application ID is needed before the first upload (Google Play Console Help, n.d.n).
+- Closed testing track. A personal developer account created after 13 November 2023 must run a closed test with at least 12 testers, opted in for 14 days in a row, before it can publish to everyone (Google Play Console Help, n.d.m).
 
 **Exit: Gate G8.**
 
@@ -341,9 +342,10 @@ The gates are **binding**. A failed gate triggers the stated response. It is nev
 | D2 | Before Phase 8 | Code licence (Apache-2.0 proposed) and application ID (ADR-018) | Open |
 | D3 | Before public release (Phase 8) | Legal review of the Greek and English lexicon licences (ADR-016) | **Engineering review done in Phase 4** ([docs/LEXICON_LICENCES.md](docs/LEXICON_LICENCES.md)); the legal confirmation is open. |
 | D4 | Phase 3 | Pilot participants (n ≥ 10) and a consent procedure | Open |
-| D5 | Before the Phase 6 study | **Ethics approval and clinical partners** (occupational therapists or speech and language therapists) for studies with intended users | **Open.** The study protocol is ready for the ethics application ([docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md), draft 0.2); its sponsor, chief investigator, clinical partners, committee and data protection officer are to be named. |
+| D5 | Before the Phase 6 study | **Ethics approval and clinical partners** (occupational therapists or speech and language therapists) for studies with intended users | **Open.** The study protocol is ready for the ethics application ([docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md), draft 0.3); its sponsor, chief investigator, clinical partners, committee and data protection officer are to be named. |
 | D6 | Phase 2 onwards | Test devices: low-end Android 9–10, mid-range Android 13–15, Android 16/17 flagship, a 10-inch or larger tablet, and a stable mount. **Gate G2 cannot be assessed without at least one physical device.** | **Open.** Phase 2 was built without devices (the Phase 2 reply was "Continue"). Its device criteria wait for the procedures in [docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md) (§8.1). |
 | D7 | Before the Phase 6 study (regulatory status of the study); Phase 8 (the release) | Medical-device regulatory advice for the intended markets (feasibility report §5.4) | **Open.** Moved forward in Phase 6: a written opinion on whether the study is a clinical investigation under the MDR or national law is a precondition of the first session (STUDY_PROTOCOL §1, item 3). |
+| D8 | Phase 8 | **Google Play developer account** with a verified identity: personal or organisation; who keeps the signing key; the closed test's testers; where the privacy policy is published. The pilots and device checks do not need it: an app installed with `adb` needs no registration (Android Developers, 2026al) | Open (added in Phase 7) |
 
 ---
 
@@ -372,7 +374,7 @@ The gates are **binding**. A failed gate triggers the stated response. It is nev
 | R6 | Battery drain and thermal throttling | Medium | Medium | TL | G2 soak test | Adaptive frame rate; idle pause; lower resolution | Open. The thermal frame-rate limit is built (Phase 2); the soak test waits for a device (D6). |
 | R7 | Synthetic input into WebView is unreliable (focus, text insertion, Greek characters) | Medium | High | TL | Phase 5 spike | Script-based insertion; links-list fallback; narrower scope | Open |
 | R8 | Greek prediction resources not licence-compatible | Medium | Medium | LEG | Licence review | Build our own frequency list; ship without prediction | **Reduced in Phase 4:** the engineering review cleared the FrequencyWords lists (ADR-016); open until the legal confirmation (D3) |
-| R9 | Policy friction for system-wide features | Medium | Medium | PO | Phase 7 policy reading | Keep the MVP in-app; prepare the accessibility-tool declaration | Open |
+| R9 | Policy friction for system-wide features | Medium | Medium | PO | Phase 7 policy reading | Keep the MVP in-app; prepare the accessibility-tool declaration | **Reduced in Phase 7:** the primary text has been read (ADR-044). The app itself uses no accessibility service and needs no such declaration; a system pointer would need it, with a video. Open for any later release of Spike A |
 | R10 | No build environment in the research container (no SDK; `dl.google.com` unreachable) | Certain (today) | Medium | PO | Observed in Phase 0 | D1: CI, a local build or an allowlist; never claim "compiles" without a build log | **Mitigated in Phase 1**: GitHub Actions builds, tests and audits every push (ADR-017). Physical-device work still needs the owner (D6). |
 | R13 | Toolchain drift: AndroidX raises the required compileSdk (it rose to 37.1 in Phase 1); pinned versions fall behind (kotlinx-serialization 1.9.0 against 1.13.0); the Kotlin 2.4 line loses support on 3 December 2027 | High | Medium | TL | Lint `NewerVersionAvailable`; AAR-metadata failures in CI | Upgrade deliberately, one change at a time, with CI evidence; the ADR-005 review triggers | Open |
 | R14 | CI tooling and evidence access: the session reads job logs and annotations, but not artifact downloads or GitHub's documentation; the `actions/*@v4` steps warn that Node.js 20 is deprecated | Certain (today) | Low–Medium | TL | A warning turns into an error; evidence needed from an artifact | The audit scripts print their evidence into the log, and the test annotator prints the full text of every failing test, including the semantics tree of the screen, so no artifact download is needed; move to newer action versions once verified | Open |
@@ -383,6 +385,7 @@ The gates are **binding**. A failed gate triggers the stated response. It is nev
 | R12 | Fairness: lower accuracy for some groups (glasses, skin tone, eye shape, age) | Medium | High | HCI | Stratified pilot analysis | Diverse pilots; report by group; per-user target sizing | Open |
 | R18 | Unintended selections from the Phase 6 inputs: a facial gesture made while speaking or smiling, a natural blink taken for the eye-close gesture, a pursuit matched by chance, or a switch key pressed by accident | Medium | High | HCI | D-13 step 3.2 (natural blinks counted); study observations; stop rule of STUDY_PROTOCOL §11 | All off by default; holds, hysteresis and refractory times; the Try it screen; the facial gesture works only in scanning mode; Help calls no one | Open (Phase 6) |
 | R19 | The intended-user study is a clinical investigation of a medical device under the MDR or national law, which would need authorisations the protocol does not plan for | Medium | High | LEG | The regulatory adviser's written opinion (D7) | Precondition of the first session (STUDY_PROTOCOL §1, item 3); no medical claims; the protocol is revised to the adviser's opinion | Open (Phase 6) |
+| R20 | The system pointer (Spike A) taps the wrong control in another app or in one of Android's own dialogs: a call, a purchase, a deletion, a permission. EyeAccess cannot know what is under the pointer without reading the screen | High | High | HCI | D-14; any unintended action in a trial | In no release build (Gate G7); before any wider use, a second step before every tap outside the bar, a pointer that starts paused, and a measured rate of wrong taps | Open (Phase 7; the spike build only) |
 
 **Review:** the register is reviewed at the end of every phase. New risks get the next free ID.
 
@@ -391,6 +394,8 @@ The gates are **binding**. A failed gate triggers the stated response. It is nev
 **Review at the end of Phase 2** (9 December 2026): R5 is mitigated for MediaPipe 1.3.0; R15 was triggered, because no device results exist; R16 (third-party data flows) and R17 (app size) were added; R6 waits for the soak test; the other risks are unchanged.
 
 **Review at the end of Phase 6** (20 December 2026): R1's responses, head control and scanning, are built but untested with a face; R3 and R11 now have the study protocol's measures (own AAC kept available, stop rules); R13: lint also reports MediaPipe Tasks Vision 1.5.0 and activity-compose 1.13.1, not adopted yet; R15 is unchanged, because no device check has been run; R18 (unintended selections from the new inputs) and R19 (regulatory status of the study) were added; the other risks are unchanged.
+
+**Review at the end of Phase 7** (22 December 2026): R9 is reduced, because the primary policy text has been read; R20 (wrong taps in other apps) was added; R14: Google's help pages can now be read, but artifact downloads and `dl.google.com` still cannot; R15 is unchanged, because no device check has been run, although the camera probe now runs on emulators with a software front camera; the other risks are unchanged.
 
 ---
 
@@ -422,13 +427,122 @@ PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md are updated in t
 
 Newest first. The section numbers do not change when a checkpoint is added, so references from the other documents stay valid.
 
-### 8.8 Phase 7 (started 20 December 2026)
+### 8.8 End of Phase 7
+
+**Status, 22 December 2026: DRAFT. In CI run 51128375353 (commit `0b75af1`) the build job and the camera probe passed, and the emulator tests are still running. The Gate G7 decision below becomes final when they pass: no-go for both options in the Phase 8 release. After it, the system pointer may be developed further under stated conditions, and the keyboard only together with it. Neither spike is ready for users, neither is in the app's debug or release build, neither has been uploaded anywhere, and nobody has used either with a real face.**
 
 **Gates G2 to G6, assessed first,** as the Phase 7 instruction (§9) asks: no device results (D6), no pilot data (D4) and no study results (D5) have arrived since Phase 6, so G2, G3, G4, G5 and G6 all stay **not assessed**, and no gate has failed, so no fallback applies. Their tables in §8.1 and §8.4 to §8.7 are unchanged. Phase 7 supplies none of the evidence they lack (§9).
 
 **Assumption.** The Phase 6 report asked whether to run the device checks and pilots first or to start Phase 7 now, and the reply was "Continue". It was taken to mean: start Phase 7 now, without device, pilot or study data. The reply did not include the Google Play policy text, and did not say that the build session could reach `support.google.com`.
 
-**Primary policy text.** The build session could not reach `support.google.com`, so, as the Phase 7 instruction requires, work stopped there until the owner allowed that host for the build environment (an approval in the app, 21 December 2026). The pages were then read directly, and every requirement is quoted in ADR-044.
+**Primary policy text.** The build session could not reach `support.google.com`, so, as the Phase 7 instruction requires, work stopped there until the owner allowed that host for the build environment (an approval in the app, 21 December 2026). The pages were then read directly, and every requirement is quoted in ADR-044. On 22 December the complete Developer Program Policy was read too, because none of the pages named keyboards; it does not name them either.
+
+**What was built** (details in ARCHITECTURE §20, TEST_PLAN §3.7 and ADR-044 to ADR-047):
+
+- `:spike:pointer` (Spike A, ADR-046): an Android accessibility service that draws a pointer over other apps, taps where the user dwells, and has a bar with Back, Home, Recent apps, Notifications, Scroll up, Scroll down, Pause and Turn off; an explanation screen that needs an explicit "I agree"; in English and Greek. It exists only in the app's new `spike` build (application ID suffix `.spike`), where it shares the app's camera session, calibration and settings.
+- `:spike:keyboard` (Spike B, ADR-047): an app of its own whose manifest requests no permission; an Android keyboard that reuses the gaze keyboard; `FieldPolicy`, which turns each field's password and privacy flags into the keyboard's rules; a practice screen; in English and Greek.
+- `:spike:cameraprobe` and `scripts/camera_probe.py` (ADR-045): a test fixture that asks Android itself, without test instrumentation, whether an app may use the camera while it shows no screen, with three controls; an informational `camera-probe` CI job runs it on API 36 and API 37 emulators with a software front camera.
+- The app: the `spike` build type; an application class that the spike build can extend and one function that runs the camera session for a component without a screen; the gaze keyboard's keys no longer move while the typed text grows, the end of a long text stays in view, and the keyboard has a compact form for Spike B; version 0.7.0-phase7 (versionCode 6).
+- Audits: TP-PRIV-01 for the spike build, the keyboard spike and the probe, each with its own list of what is allowed; TP-PRIV-02 for their dependencies; TP-PRIV-05 rules for what each may read, keep or send.
+- Tests: TP-SPIKE-01 (37 JVM tests), TP-SPIKE-02 and TP-SPIKE-03 (10 tests each on API 36), TP-SPIKE-04 (the camera probe) and TP-INST-12 (the keyboard's layout, on API 28 and API 36).
+- Documents: ADR-044 (the policy, quoted) to ADR-047; ARCHITECTURE §20; device procedure D-14; feasibility report §5.3, rewritten from the primary policy text.
+
+**Gate G7** (§4): "A written go or no-go for each option, citing primary policy text and spike results."
+
+**Decision, 22 December 2026:**
+
+| Option | In the Phase 8 release | After the release |
+|---|---|---|
+| **Spike A:** a system pointer (accessibility service) | **No-go** | **Go for further development, under the conditions below** |
+| **Spike B:** the gaze keyboard as an Android keyboard (input method) | **No-go** | **Go only together with Spike A** |
+
+*Why not in the release.* No gate that measures gaze has been assessed (G2 to G5), and a pointer over other apps needs more accuracy than EyeAccess itself: other apps' controls are often small, and a missed tap can do something there. What a production version needs, listed below, is not built.
+
+*Why it is worth continuing.* The main doubt was the camera, and Android 16 and Android 17 both allowed it on the emulators (TP-SPIKE-04). Google Play's policy has a place for such a tool. Both spikes work on an emulator without reading the screen or the text in a field.
+
+**Spike A, the system pointer**
+
+- **Policy text it rests on** (ADR-044; Google Play Console Help, n.d.a; n.d.c):
+  - Eligibility: "Only services that are designed to help people with disabilities access their device or otherwise overcome challenges stemming from their disabilities are eligible to declare that they are accessibility tools." EyeAccess has that purpose, and "Switch-based input systems which support people with motor impairments" is one of the policy's examples.
+  - No autonomy: "Any use of the Accessibility API that enables an app to autonomously initiate, plan, and execute actions or decisions is strictly prohibited." Each action here needs its own dwell.
+  - No workarounds: the API must not be used to "Work around Android built-in platform security controls, privacy controls and notifications". Android itself gives an enabled accessibility service the camera; the spike uses no foreground service and no hidden screen to get it.
+  - Consent: an accessibility tool is exempt from the policy's disclosure. The spike explains and asks all the same.
+- **Spike results it rests on:** TP-SPIKE-01 (28 of its tests), TP-SPIKE-02 (*pending: the emulator tests of run 51128375353 are still running*) and TP-SPIKE-04 (camera frames with only the accessibility service on, on API 36 and API 37; all controls refused).
+- **Privacy and security risks:**
+  1. **A missed tap can act** in another app or in one of Android's own dialogs: call, send, buy, delete or grant a permission. EyeAccess cannot know what is under the pointer without reading the screen (R20).
+  2. **The camera runs while other apps are in front**, also while the pointer is paused. Nothing is stored or sent, the user agrees first, and Android's camera indicator should show; whether it does is for D-14 to see.
+  3. **The lock screen:** with the screen on and the phone locked, the pointer can tap what the lock screen shows.
+  4. **The user can be left without control:** gaze can turn the pointer off, but only Android's settings can turn it on again. Each tap also cancels a touch in progress.
+  5. **An accessibility service could do much more.** A later change could ask Android for the screen's content; the manifest audit and the source audit fail if it does.
+- **What a production version would need**, as conditions for continuing:
+  1. Gates G2 and G3 passed with real faces, and D-14 passed on at least one phone, with the camera indicator seen.
+  2. A second step before every tap outside the bar, for example a magnified grid around the first fixation, and a measured rate of wrong taps before anyone relies on it.
+  3. A pointer that starts paused, a rule for the lock screen, a smaller bar, and no bar at all while the pointer cannot work.
+  4. A way to set it up and turn it on again without touch, or a written procedure for a helper (R4).
+  5. The Play declaration with its video, a listing that documents the use of the API, a privacy policy, the Data safety form and the Health apps declaration (ADR-044).
+  6. A record of which version of the explanation the user agreed to, so that a changed explanation is shown again.
+  7. The study protocol extended before any intended user tries it.
+
+**Spike B, the gaze keyboard as an Android keyboard**
+
+- **Policy text it rests on** (ADR-044; Google Play Console Help, n.d.b; n.d.e; n.d.h): the complete Developer Program Policy names no rule for keyboards, so its general rules apply:
+  - "Spyware is a malicious application, code, or behavior that collects, exfiltrates, or shares user or device data that is not related to policy compliant functionality."
+  - "User data accessed by your app that is only processed locally on the user’s device and not sent off device does not need to be disclosed."
+  - Whether text typed into another app's field counts as sharing is not settled by the text (ADR-044 f).
+- **Spike results it rests on:** TP-SPIKE-01 (9 of its tests) and TP-SPIKE-03 (*pending: the emulator tests of run 51128375353 are still running*). TP-SPIKE-04 also shows that a keyboard could use the camera itself while it is shown. The spike does not, because it would need the camera permission and a second copy of the face tracking.
+- **Why only together with Spike A.** With gaze alone, nobody can open a text field in another app, or press this keyboard's keys, without the system pointer. On its own it helps only people who can touch the screen or use Switch Access, and they can use other keyboards already.
+- **Privacy and security risks:**
+  1. **A keyboard receives everything typed on it, passwords included.** This one holds no network permission and stores, logs and learns nothing (TP-PRIV-01, TP-PRIV-05, TP-SPIKE-03).
+  2. **Android can hand a keyboard some of the text already in the field.** The spike never reads it, which the source audit checks, but it is in the keyboard's memory.
+  3. **The secure window for passwords was checked only as a setting** (`FLAG_SECURE`); no screenshot was taken (D-14).
+  4. **Unsent text lives only in the keyboard's memory:** it is lost if Android ends the keyboard, or if the user chooses another keyboard in Android's own list.
+- **What a production version would need:** everything Spike A needs; a much smaller keyboard, because this one took up to 80 % of the CI emulator's small phone; typed text kept when the keyboard closes, with predictive back on; real key presses for fields that accept nothing else; an app of its own, so that it never gains the browser's network permission; and the answer on sharing for the Data safety form.
+
+**The rest of the Phase 7 instruction:**
+
+| Item | Outcome |
+|---|---|
+| Read the primary policy text and record each requirement, quoted with its source and date, before building on it | ADR-044, committed before the first spike code (`59e7ac6`), and extended on 22 December. Every quote was checked word for word against the saved pages |
+| Spike A in its own optional module, off by default, enabled only in Android's accessibility settings, after an explanation and explicit consent | `:spike:pointer`, only in the `spike` build. Turned on without consent, it opens the explanation and turns itself off (TP-SPIKE-02) |
+| It acts through gestures and global actions, reads no more of the screen than pointing needs, and never collects screen content or typed text | It reads nothing of the screen (`canRetrieveWindowContent="false"`, no events). TP-SPIKE-02 checks what the installed service asks of Android; TP-PRIV-05 fails on any window-content, event, screenshot or key API |
+| Whether the camera can be used while no EyeAccess screen is visible, on API 36 and API 37, from documentation and from a test | Documentation: no page read answers it (ADR-045). Test: TP-SPIKE-04: yes on both, with an enabled accessibility service and with a shown keyboard; the three controls were refused |
+| Spike B in its own optional module, reusing the gaze keyboard, with no network access, no logging of keys and no learning | `:spike:keyboard`. TP-SPIKE-03 checks that it holds no permission and that Android refuses it a socket; TP-PRIV-05 that it logs, stores and learns nothing |
+| It respects each field's password and privacy flags, verified in the API reference | ADR-047 quotes the reference; TP-SPIKE-01 and TP-SPIKE-03 test the rules with the platform's own values and with real fields |
+| Every ADR-015 rule stands | TP-PRIV-05 passes on 148 production files. The only new stored item is the consent to the system pointer, one yes-or-no value |
+| TP-PRIV-01 and TP-PRIV-05 extended to every new service, permission and module; audits passing; CI green | Done, and TP-PRIV-02 as well |
+| The 16 KB browser tests stay open | Still open (below) |
+| Neither spike presented as ready for users | Their names in Android's settings end in "(experimental)"; the explanation screens, the README and the ADRs say that they are not ready |
+
+**Found and fixed in Phase 7.** Items 1 to 4 came from the CI runs, and items 5 to 8 from reading the code and the documents against each other.
+
+1. **Spike A's tests could not open their target screen** (run 50834785892): its name in the test manifest was relative to the test package. Three tests failed; fixed in `1354a5d`.
+2. **A test read the camera's state too early** (the same run): the service cleared its test hook before it had stopped the camera. It now stops the camera first, and the tests wait for it (`1354a5d`).
+3. **The camera probe could not start its emulators** (run 50847990581): the tool that creates an emulator and the emulator itself looked in different folders. The script now gives both the same folder (`0b75af1`).
+4. **Spike B's window was too short** (the same run): at a fixed 60 % of the screen, the main keys did not fit on one page on the small emulator phone, so five tests could not find Done. The window is now as high as its keys need, up to 80 % of the screen (`0b75af1`). In that run Spike A's Turn off test also timed out once; the cause was not proven. The tests now look at a target until something happens, because an emulator that stutters needs longer than the dwell time, and they print how long it took.
+5. **The app's own keyboard moved its keys while the user typed** (Phase 4 code): the typed text grew to a second line and the status line came and went, so keys slid from under the user's gaze; and the end of a long text could be cut off. Both have a fixed height now, and TP-INST-12 tests it (`0b75af1`). No typing pilot has been run, so no result is affected.
+6. **The pointer bar's buttons moved by about 29 dp** when its message came and went, and their stored positions could go out of date. The message is now below the buttons, and the positions are read when they are needed (`0b75af1`).
+7. **Spike B could lose typed text with one selection**: Hide and Next keyboard dropped it, and Back on Android 16 could close the keyboard without asking it. All three now ask first (ADR-047, `0b75af1`).
+8. **The documents and the consent text were wrong about the camera during a pause.** ADR-046 and the architecture said that it stops while the system pointer is paused. It keeps running, because Resume is selected by looking at it, and the explanation did not say so. The explanation (English and Greek), the ADR and the architecture now do (`0b75af1`, `1046772`).
+
+**CI runs in Phase 7:**
+
+| Run | Commit | Result | What it showed |
+|---|---|---|---|
+| 50834785892 | `24d2a8b` | Failed (emulator job) | Build job passed: 427 JVM tests, no failures, 1 skipped (TP-REPLAY-01). API 28 and API 36: 184 tests, 4 failures, all in Spike A (items 1 and 2). |
+| 50847990581 | `1354a5d` | Failed (emulator job) | Build job passed: 436 JVM tests, no failures, 1 skipped. API 28 and API 36: 192 tests, 6 failures: five in Spike B and one in Spike A (item 4). Camera probe: could not start (item 3). |
+| 51128375353 | `0b75af1` | Running | Build job passed: 437 JVM tests, no failures, 1 skipped. Camera probe: answered on API 36 and API 37.2. Emulator tests: still running. |
+
+**Limitations and risks carried forward:**
+
+- **No real face, again.** Nobody has used either spike with their eyes. The tests press the keyboard's keys and place the pointer's gaze themselves; the camera probe shows only that pictures arrive. Gates G2 to G6 stay not assessed.
+- **D-14 has not been run.** What a phone maker's Android allows, Android's camera indicator, the keyboard and the pointer working together, and the secure window on a real screen are all unknown. The probe ran on API 36 and API 37.2 emulators only; Android 9 to 15 were not probed.
+- **Spike A's own camera session has not run in the service with a real camera.** The probe opens the camera directly; the CI emulators that run Spike A's tests have no front camera.
+- **What is under the pointer is unknown** to EyeAccess, by design (R20). TalkBack, Switch Access and Voice Access were not tried together with it.
+- **The 16 KB emulator:** in runs 50834785892 and 50847990581 Android's low-memory killer ended the app's process there, as in §8.6; run 51128375353 is still running.
+- **Policy text can change.** ADR-044's pages were read on 21 and 22 December 2026 and must be re-read before any upload.
+- **Newer library versions** are reported by lint (R13) and were not adopted in this phase.
+- **From Phase 6:** everything in its list (§8.7) still stands, because no device check, pilot or study has been run since.
+
 
 ### 8.7 End of Phase 6
 
@@ -870,7 +984,23 @@ Newest first. The section numbers do not change when a checkpoint is added, so r
 
 **Next step (at the time):** Phase 1 (Foundation). Phase 1 is now complete (§8.2).
 
-## 9. Exact instruction to start Phase 7
+## 9. Exact instruction to start Phase 8
+
+Phase 8 prepares a release candidate and a closed test (§3, Phase 8; Gate G8). Several of its items need decisions and accounts that only the owner has. **A release candidate is not evidence that EyeAccess works for anyone.** Gates G2 to G6 still wait for devices, pilots and the study, so the most useful next step is still the device checks and the pilots, and the app must not be described as ready for people with disabilities before they pass. Before sending the message below, if you can:
+
+1. Run the device procedures in docs/DEVICE_TESTS.md, D-1 to D-14, on at least the reference device (D6). Gate G8 needs the whole device matrix.
+2. Run the pilots in docs/PILOT_PROTOCOL.md with consenting adults (D4), and submit the ethics application with docs/STUDY_PROTOCOL.md (D5).
+3. Decide the code licence and the app's permanent application ID and name, after a trademark and store-name check (D2; ADR-018).
+4. Ask for the legal confirmation of the word-list licences (D3) and for regulatory advice on the release (D7).
+5. Open a Google Play developer account, and decide who keeps the signing key, who the testers are and where the privacy policy will be published (D8).
+
+Then replace the square brackets, writing "none yet" or "not decided" where that is the case, and send:
+
+> Here are my device results [paste one results block per device from D-1 to D-14, or "none yet"], my pilot results for gaze, typing and browsing [paste the TP-ACC, TP-UX-01, TP-UX-02 and TP-UX-03 tables, or "none yet"], with pseudonymous IDs only, the status of ethics approval and clinical partners [approved / applied / not started], my decision on the code licence [Apache-2.0 / another / not decided], on the application ID and the app's name [your choice / not decided], the legal confirmation of the word lists [received / requested / not started], the regulatory advice for the release [received / requested / not started], my Google Play developer account [none yet / personal, created on DATE / organisation] and the address where the privacy policy will be published [address / not decided]. First assess whatever these results allow of Gates G2 to G6 in `eyeaccess/PROJECT_PLAN.md` §4, and record the outcome in PROJECT_PLAN §8, TEST_PLAN §3 and DECISIONS.md; if a gate fails, apply its fallback exactly as written there and stop with a report. Otherwise proceed with **PHASE 8 — Testing and release** for EyeAccess, exactly as defined in PROJECT_PLAN §3 (Phase 8) and Gate G8 in §4, on the working branch. Both system-wide spikes stay out of every release build (Gate G7, §8.8). Work in this order: (1) re-read the primary Google Play pages that ADR-044 quotes and record any change, quoted with its source and date; (2) do the target-37 review of ADR-004 from Android's own behaviour-change pages, and raise targetSdk only if the review and CI support it; (3) prepare the **release build**: R8, an Android App Bundle (R17), the 16 KB check (TP-REL-02), and tests of the release build itself on the CI emulators; add a baseline profile only if its effect can be measured; (4) show the **third-party notices** in the app: MediaPipe's NOTICE, the model cards' terms and the word lists' attribution (TP-REL-04); (5) do the **privacy review** on the release build (TP-PRIV-01 to TP-PRIV-06), and write the privacy policy in English and Greek and the answers for the Data safety form and the Health apps declaration, each answer tied to the code or the audit that supports it; (6) run the accessibility checks on the release build, and give me step-by-step procedures for the TalkBack, Switch Access and Accessibility Scanner checks that need a device; (7) write the **store listing** in English and Greek: no medical claims, what is experimental, the "not an emergency or sole communication channel" statement, and the policy's health-app disclaimer unless the app is declared as a medical device; (8) fill in the TEST_PLAN §10 checklist with the evidence for each item, and give me step-by-step instructions for what only I can do: the signing key, Play Console, the closed testing track and the testers. Do not create accounts, sign with a real key, upload or publish anything, and never ask me to paste a key or a password into the chat or the repository. Where a decision of mine is missing, mark it as open instead of deciding it for me. Every ADR-015 rule stands: no camera image, typed text or browsing activity is stored, logged or sent, and nothing is collected for analytics. Keep the privacy audits passing and keep CI green; the 16 KB browser tests stay open until a device or a larger emulator runs them (§8.6). Do not describe the app as ready for people with disabilities, and do not call Gate G8 passed unless every item of the checklist is met and I have signed off. At the end, report the objective, architecture, files, implementation, build commands and output, test results, limitations and the status of Gate G8; update PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md; commit and push; and list exactly what remains for me to do before a closed test.
+
+## 9d. Instruction proposed for Phase 7 (kept for the record)
+
+The reply to the Phase 6 report was "Continue", without the device results or pilot data asked for below, and the owner allowed `support.google.com` in the network settings during the phase; Phase 7 was built on that basis (§8.8).
 
 Phase 7 is optional and experimental: it decides, on evidence, whether EyeAccess should ever control other apps (§3, Phase 7; Gate G7). **It supplies none of the evidence that the earlier gates lack.** Gates G2 to G6 wait for devices, pilots and the study, not for more code, so the most useful next step is still the device checks and the pilots. Before sending the message below, if you can:
 

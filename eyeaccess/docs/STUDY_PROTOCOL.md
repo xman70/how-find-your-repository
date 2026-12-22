@@ -4,9 +4,9 @@
 |---|---|
 | **Full title** | Usability, workload and safety of a camera-based eye-gaze, head-control and scanning interface on Android phones for adults with severe motor impairments: a descriptive mixed-methods study |
 | **Short title** | EyeAccess intended-user study |
-| **Protocol version** | Draft 0.2, 20 December 2026, written in Phase 6. Draft 0.1 (18 December 2026) was changed for the selection test and key sizes with head control (§1 item 8, §9.3, §9.4, §18). |
+| **Protocol version** | Draft 0.3, 22 December 2026. Draft 0.1 (18 December 2026) was changed for the selection test and key sizes with head control (§1 item 8, §9.3, §9.4, §18), and draft 0.2 (20 December 2026) for the build to study (§1 item 8). |
 | **Status** | **Draft for ethics review. Not submitted and not approved. No participant has been recruited and no data exists.** Nothing in this document reports a result. |
-| **App version studied** | 0.6.0-phase6 as finished in Phase 6 (commit `bd75500` or later), or a later version fixed before the first session (§1, item 8). The version is recorded at every session and never changed during a participant's sessions. |
+| **App version studied** | 0.7.0-phase7 as finished in Phase 7 (commit `0b75af1` or later), or a later version fixed before the first session (§1, item 8). The version is recorded at every session and never changed during a participant's sessions. |
 | **Sponsor** | To be named (owner decision D5) |
 | **Chief investigator** | To be named |
 | **Clinical partners** | To be named: occupational therapists, speech and language therapists, or the participants' own clinicians (D5) |
@@ -35,7 +35,7 @@
    - the Phase 3 to 5 pilots with adults without motor impairments (owner decision D4; [pilot protocol](PILOT_PROTOCOL.md)), so that the study is not the first use of each task by anyone;
    - the [device tests](DEVICE_TESTS.md) D-1 to D-3 and D-11 to D-13 on every study phone, with results recorded. A study phone that fails D-1, D-2 or D-13 is not used.
 7. **Participant materials in each language** (English, Greek or both). Each translation is checked by a bilingual clinician, with back-translation where the committee requires it.
-8. **The study build is fixed and recorded.** It is the Phase 6 build (version 0.6.0-phase6, commit `bd75500` or later) or a later one, in which the selection test (TP-UX-01) also works with head control and key sizes from an eye-gaze calibration are not used with head control (ADR-037). Every study phone runs the same build for the whole study.
+8. **The study build is fixed and recorded.** It is the Phase 7 build (version 0.7.0-phase7, commit `0b75af1` or later; the debug or release build, never the `spike` build) or a later one, in which the selection test (TP-UX-01) also works with head control, key sizes from an eye-gaze calibration are not used with head control (ADR-037), and the gaze keyboard's keys stay in place while the typed text grows (PROJECT_PLAN §8.8). Every study phone runs the same build for the whole study.
 
 ---
 
