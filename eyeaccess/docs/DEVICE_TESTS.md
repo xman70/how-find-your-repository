@@ -361,7 +361,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
    3. Read every section of the explanation screen. Choose *I agree*, then *Open accessibility settings*, and turn the pointer on.
    4. Open another app, for example the phone's Calculator: the pointer ring and the bar appear. Record whether **Android's camera indicator** shows in the status bar.
    5. Look at a large control in the other app for the dwell time: it is tapped once. Keep looking at it: it is not tapped again until you look away and back. Use each bar target: Back, Home, Recent apps, Notifications, Scroll up and Scroll down.
-   6. Look at *Pause*: nothing is tapped while it is paused. *Resume* needs 1.5 times the dwell time.
+   6. Look at *Pause*: nothing is tapped while it is paused. The camera indicator stays on, as the explanation screen says, because *Resume* is selected by looking at it. *Resume* needs 1.5 times the dwell time. The bar's buttons do not move when the message below them appears and disappears.
    7. Open EyeAccess: the pointer hides and the app's own gaze control works; leave EyeAccess: the pointer returns. Turn eye control off in EyeAccess's settings: the camera indicator goes off and the bar says that eye control is off.
    8. Lock the phone and turn the screen on without unlocking it. Record whether the pointer shows and whether it can tap on the lock screen (the spike does not check for the lock screen; ADR-046).
    9. Turn the screen off: the camera indicator goes off. Turn the screen on and unlock the phone.
@@ -370,8 +370,8 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 3. **Spike B, the keyboard spike** (ADR-047).
    1. Install `spike/keyboard/build/outputs/apk/debug/keyboard-debug.apk` and open *EyeAccess keyboard test*. Check *Settings*, *Apps*, *EyeAccess keyboard test*, *Permissions*: none.
    2. *Open keyboard settings*, turn on *EyeAccess gaze keyboard (experimental)* and read Android's warning; then *Choose keyboard* and choose it.
-   3. Tap *Practice text*: the keyboard opens empty, about 60 % of the screen high. Type a word by touch and choose *Done*: the word appears in the field. Open the keyboard on the same field again: it starts empty and does not show the word.
-   4. Type something and press Android's Back: the keyboard asks before dropping the text. Try each bar button: *Enter in field*, *Delete in field*, *Next keyboard*, *Choose keyboard*, *Hide keyboard*.
+   3. Tap *Practice text*: the keyboard opens empty, with all its keys on one page (no *More* key) and part of the app above it. Record how much of the screen it takes. Turn the phone on its side: record how many keys are on the first page. Type a word by touch and choose *Done*: the word appears in the field. Open the keyboard on the same field again: it starts empty and does not show the word.
+   4. Type something and go back, once with Android's Back gesture from the screen's edge and once with the navigation bar's button, if the phone has one: the keyboard asks each time before dropping the text. Do the same with *Hide keyboard* and, if the bar has it, *Next keyboard*. Then try *Enter in field*, *Delete in field* and, if the bar has it, *Choose keyboard*. The keys do not move while the text grows.
    5. Tap *Practice password*: the typed text is masked and no word suggestions appear. Take a screenshot while the keyboard is shown: the keyboard is missing or black in it, or Android refuses the screenshot.
    6. In another app's text field, type a word with the keyboard and choose *Done*: the word appears there.
    7. With Spike A on (step 2.3), type a short word into another app's field by gaze alone. Record the time taken and the number of taps in the wrong place.

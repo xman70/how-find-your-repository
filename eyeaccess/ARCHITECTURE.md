@@ -610,6 +610,8 @@ The plan above holds, with these refinements (ADR-026 to ADR-028).
 - Letters are in **alphabetical order**, so they read the same at any number of columns.
 - **Level A** (a key per letter) is used only when every main key fits on one page; otherwise **Level B** groups the letters as phone keypads do: English `abc def ghi jkl mno pqrs tuv wxyz`, Greek `αβγ δεζ ηθι κλμ νξο πρσ τυφ χψω`. Opening a group shows its letters, with each Greek vowel followed by its marked forms, so every letter takes at most two selections. Level C remains Phase 6.
 - Without a calibration, the keys have the smallest size, 1.2 cm, and the screen says so.
+- **The keys stay in place while the user types** (Phase 7; TP-INST-12). The typed text always takes the height of two lines and the status line one line, whatever they show: a longer text loses its first lines, so its end stays in view, and a status that does not fit loses its end. Before, both grew with their content, and the keys below them moved.
+- A **compact form** (`KeyboardScreen(compact = true)`) serves the keyboard spike (§20.2): no header, one line of typed text, and only the height that the grouped keys need to fit on one page.
 - Clear asks first; Cancel asks only when the text changed.
 
 **Greek rules:** as planned. At Level A the Accent key cycles through tonos, dialytika and both for the next vowel; final sigma is written on Space, punctuation and Done.
@@ -1052,7 +1054,7 @@ nothing is read back from the screen; the only stored item is the consent
 - **Build.** An Android library used only by `:app`'s `spike` build type (application ID suffix `.spike`), whose `SpikeApplication` gives the service the app's gaze tracker, calibration profiles, settings, visibility and camera through `SystemPointerHost`. The debug and release builds do not contain it, and their manifest audit (TP-PRIV-01) fails if a spike component appears.
 - **What it asks Android for.** Gestures only: `canPerformGestures="true"`, `canRetrieveWindowContent="false"`, no accessibility event types, `isAccessibilityTool="true"`. The service's settings screen is its explanation screen.
 - **Consent.** The explanation screen says what the pointer does, that the camera then runs while other apps are in front with Android's camera indicator, what is kept and how to stop it, and needs *I agree*. A service turned on without consent opens the explanation and turns itself off; withdrawing consent turns it off.
-- **Running.** An accessibility overlay that takes no touches shows the pointer ring with dwell progress and a bar of large targets (Back, Home, Recent apps, Notifications, Scroll up, Scroll down, Pause, Turn off). The camera runs only while consent is given, eye control is on, a calibration fits the screen (or head control is set up), the screen is on, the pointer is not paused and no EyeAccess screen is visible.
+- **Running.** An accessibility overlay that takes no touches shows the pointer ring with dwell progress and a bar of large targets (Back, Home, Recent apps, Notifications, Scroll up, Scroll down, Pause, Turn off), with a status line below them that never moves them. The camera runs only while consent is given, eye control is on, a calibration fits the screen (or head control is set up), the screen is on and no EyeAccess screen is visible. It runs on while the pointer is paused, because Resume is selected by looking at it; the explanation screen says so.
 - **Tests.** TP-SPIKE-01 (`PointDwellTest`, `PointerAvailabilityTest`, `PointerGesturesTest`) and TP-SPIKE-02 (`SystemPointerServiceTest`, API 36 emulator).
 
 ### 20.2 Spike B: the keyboard spike (`:spike:keyboard`, ADR-047)
@@ -1064,9 +1066,9 @@ another app's field ──(inputType, imeOptions only)──▶ GazeInputMethodS
 no network permission, no storage, no learning; the field's text is never read
 ```
 
-- **Build.** An application of its own whose manifest requests no permission, so it has no network and no camera; the merged manifest adds only the signature permission that AndroidX Core defines for its own receivers, as in the app. It reuses `:feature:keyboard` unchanged. `GazeInputMethodService` hosts Compose in the input method's window: it is its own lifecycle, saved-state and back-press owner, and it restores no saved state.
+- **Build.** An application of its own whose manifest requests no permission, so it has no network and no camera; the merged manifest adds only the signature permission that AndroidX Core defines for its own receivers, as in the app. It reuses the app's keyboard in its compact form (§10.1). `GazeInputMethodService` hosts Compose in the input method's window: it is its own lifecycle, saved-state and back-press owner, and it restores no saved state.
 - **Field rules** (`FieldPolicy`): passwords give the masked keyboard without suggestions in a window marked `FLAG_SECURE`; no-suggestions, address, e-mail, number, phone and date fields get no word suggestions; nothing is ever learned.
-- **The window.** 60 % of the screen's height, never fullscreen, shown even with a hardware keyboard, with a bar for Enter, Delete in field, Next keyboard, Choose keyboard and Hide. Text goes to the field only on Done.
+- **The window.** As high as the bar, the typed text and the keys need, and at most 80 % of the screen's height; never fullscreen; shown even with a hardware keyboard. The bar has Enter in field, Delete in field, Next keyboard or Choose keyboard, and Hide. Text goes to the field only on Done. Back, Hide and Next keyboard ask before they drop typed text; the app opts out of predictive back so that Android 16 does not close the keyboard without asking it.
 - **Tests.** TP-SPIKE-01 (`FieldPolicyTest`) and TP-SPIKE-03 (`GazeInputMethodTest`, API 36 emulator).
 
 ### 20.3 The camera probe (`:spike:cameraprobe`, ADR-045)
