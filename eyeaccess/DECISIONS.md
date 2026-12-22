@@ -149,7 +149,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - A future Compose or AndroidX upgrade can raise the required minor level again. The AAR-metadata check reports it at build time.
 - **Evidence.**
   - FR §5.1.
-  - Android Developers (2026a, 2026b, 2026c, 2026k).
+  - Android Developers (2026a, 2026b, 2026c, 2026k). Google Play Console Help (n.d.l), read on 22 December 2026, states the same target-API rule.
   - Phase 1: CI run 48194877390 (the AAR-metadata failure) and run 48195824680 (the build with 37.1); the AGP DSL reference for `CompileSdkSpec`; the "Configure your build" guide.
 - **Review trigger.**
   - A Play target-level announcement.
@@ -951,6 +951,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 - **Context.**
   - ADR-010 left system-wide control to Phase 7, to be decided only after the primary Google Play policy text was read. Before Phase 7 the build environment could not reach `support.google.com`, so FR §5.3 rested on search summaries.
   - On 21 December 2026 the owner allowed that host for this build environment, and the pages below were read directly. The help pages show no date in their text. Each quote below was checked word for word against the saved page text.
+  - On 22 December 2026 the complete Developer Program Policy was read as well, to look for rules about keyboards, with the health-app and target-API pages that Phase 8 needs. Their quotes were checked in the same way.
 - **Requirements, as quoted.**
   - *Who may declare an accessibility tool* (Google Play Console Help, n.d.a):
     - "Only services that are designed to help people with disabilities access their device or otherwise overcome challenges stemming from their disabilities are eligible to declare that they are accessibility tools. This is done using the isAccessibilityTool attribute in the service's metadata file."
@@ -978,6 +979,15 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
     - "Even developers with apps that do not collect any user data must complete this form and provide a link to their privacy policy."
     - An on-device transfer to another app counts as sharing, except, among others, "Transferring user data to a third party based on a specific user-initiated action, where the user reasonably expects the data to be shared".
   - *Foreground services* (n.d.f): the camera type of foreground service is for apps that "Continue to access the camera from the background. For example, video chat apps that allow for multitasking." It is declared in Play Console with a video (n.d.g).
+  - *The complete policy* (n.d.h), "(effective December 9, 2026, unless otherwise stated)":
+    - It names neither keyboards nor input methods. Spike B therefore falls under its general rules: User Data (above), and "Spyware is a malicious application, code, or behavior that collects, exfiltrates, or shares user or device data that is not related to policy compliant functionality."
+    - "all apps distributed on Google Play are required to respect the FLAG_SECURE declaration of other apps. Meaning, apps must not facilitate or create workarounds to bypass the FLAG_SECURE settings in other apps."
+  - *Permissions of other apps* (n.d.k): "Apps may not break the Android security and permissions sandbox regardless of user consent. For example, we disallow use of the Android Accessibility API to automatically consent to permissions in other apps."
+  - *For the release in Phase 8*, with or without the spikes:
+    - *Health apps declaration* (n.d.j): "All developers that have an app published on Google Play must complete the Health apps declaration, including apps on closed testing, open testing, or production tracks." One feature to declare, "Physical Therapy and Rehabilitation", "Includes tools for those with disabilities to improve accessibility and mobility."
+    - *Health apps* (n.d.i): "Apps that are regulated because they are a medical device must be declared as such", and "Other health and medical apps must include a clear disclaimer in their app description indicating that the app is “not a medical device and does not diagnose, treat, cure, or prevent any medical condition.”" "Your app must post a privacy policy link in the designated field within Play Console, and a privacy policy link or text within the app itself."
+    - *Camera permission of a health app* (n.d.k): the app "must prominently disclose how user data will be used, describe the type of data being accessed, and have the user provide affirmative consent for such use."
+    - *Target API level* (n.d.l), from 31 August 2026: "New apps and app updates must target Android 16 (API level 36) or higher to be submitted to Google Play". EyeAccess targets 36 (ADR-004).
   - *The platform* (Android Developers, 2026w): for a service that does not set `isAccessibilityTool`, "If this flag is false, system will show a notification after a duration to inform the user about the privacy implications of the service."
 - **Decision.**
   - (a) Spike A declares `android:isAccessibilityTool="true"`. EyeAccess's primary purpose is access for people with motor disabilities, and switch-based input for motor impairments is one of the policy's own examples. The Play declaration (core feature, Motor, target users, video) and the listing text are Phase 8 work, and only if Gate G7 says go. Neither spike is uploaded to Google Play.
@@ -986,14 +996,16 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - (d) The camera is used only as far as the platform allows it (ADR-045). Android's camera indicator is never hidden, no privacy control is worked around, and no camera foreground service is used.
   - (e) Narrower APIs first. Text entry uses an input method (Spike B), not the accessibility service. Spike A reads no window content (`canRetrieveWindowContent="false"`) and asks for no accessibility events.
   - (f) Data safety: both spikes collect nothing, because nothing leaves the device. Whether text that Spike B types into another app's field is an on-device transfer that counts as sharing is left to the Phase 8 review (TP-REL-05). The exception for a user-initiated transfer seems to apply, but the text does not settle it.
+  - (g) Neither spike captures the screen, so neither can bypass another app's `FLAG_SECURE`. The system pointer taps only where the user dwells, so a permission dialog is answered only by the user's own dwell, never automatically.
+  - (h) For Phase 8: the text suggests that EyeAccess declares "Physical Therapy and Rehabilitation" and carries the disclaimer in its description, unless the regulatory adviser (D7) finds that it is a medical device. The owner completes the declaration, so the owner decides (TEST_PLAN TP-REL-05 and TP-REL-07).
 - **Alternatives.**
   - Not declaring `isAccessibilityTool`: the disclosure would then be required anyway, Android would show its privacy notification after a while, and the flag would be wrongly left off for an app that qualifies.
   - Relying on the exemption and asking no consent in the app: allowed for tools, but the brief requires explicit consent.
 - **Consequences.**
   - The Gate G7 decisions (PROJECT_PLAN §8.8) rest on these quotes.
-  - A production version would need the Play declaration, a video, a listing that documents the API use, a privacy policy and a Data safety form.
+  - A production version would need the Play declaration, a video, a listing that documents the API use, a privacy policy, a Data safety form and the Health apps declaration.
   - Google can change these pages without notice. They are re-read before Phase 8 and before any upload.
-- **Evidence.** Google Play Console Help (n.d.a; n.d.b; n.d.c; n.d.d; n.d.e; n.d.f; n.d.g), accessed 21 December 2026. Android Developers (2026w). FR §5.3.
+- **Evidence.** Google Play Console Help (n.d.a; n.d.b; n.d.c; n.d.d; n.d.e; n.d.f; n.d.g), accessed 21 December 2026; (n.d.h; n.d.i; n.d.j; n.d.k; n.d.l), accessed 22 December 2026. Android Developers (2026w). FR §5.3.
 - **Review trigger.** Any change to these pages, a rejected declaration, or a decision to publish either spike.
 
 ## ADR-045: Camera use while no EyeAccess screen is visible: tested with a separate probe app on emulators with a front camera
@@ -1059,6 +1071,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - Reading the screen to place taps on controls (`canRetrieveWindowContent`): more accurate taps, but it reads the screen content of other apps, which the brief forbids unless pointing needs it, and the narrower gesture API is enough for a tap at a point (ADR-044 e).
 - **Consequences.**
   - A tap goes where the pointer is, so its accuracy is the gaze accuracy (TP-ACC-01, not yet measured on a device). Small controls of other apps will often be missed. A production version would need a way to aim more finely without reading the screen, for example a second, magnified grid of targets around the first fixation.
+  - **A missed tap can still act.** A tap beside the intended control may press another one: in another app it can call, send, buy or delete, and in Android's own dialogs it can grant a permission. The pointer cannot know what is under it without reading the screen. In EyeAccess itself, selections go to its own large controls, and a page's links are chosen from a list, so this risk is new. A production version needs a second step before any tap outside its bar (the magnified grid could be that step), a pointer that starts paused, and a study of wrong taps before anyone relies on it.
   - The explanation screen is operated by touch or by another assistive service; turning the service on in Android's settings is not operable by gaze. A production version needs both to work with EyeAccess's own gaze control, or a helper's setup (risk R4).
   - Delete all data does not clear the spike's consent; withdrawing consent does.
   - Turn off needs 1.5 times the dwell time. Afterwards only Android's accessibility settings can turn the pointer on again, which a person who cannot touch the screen reaches only with help or another assistive service.

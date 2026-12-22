@@ -244,12 +244,12 @@ No dates are given, because staffing and access to participants are unknown.
 
 - Full device matrix.
 - Accessibility Scanner and TalkBack review.
-- Privacy review and Data safety form.
+- Privacy review, Data safety form and Health apps declaration (ADR-044 h).
 - Play pre-launch report.
 - 16 KB check.
 - Target-37 review (ADR-004).
 - Baseline profile.
-- Store listing **without medical claims**.
+- Store listing **without medical claims**, with the policy's health-app disclaimer unless the app is declared as a medical device (D7).
 - Third-party notices.
 - Owner decisions resolved: licence and application ID (ADR-018).
 - Closed testing track.

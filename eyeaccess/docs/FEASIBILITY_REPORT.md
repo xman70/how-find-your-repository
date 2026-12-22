@@ -358,9 +358,9 @@ Moving to targetSdk 37 is planned for Phase 8, or earlier if Play requires it.
 
 This is a deliberate MVP limitation, documented in onboarding.
 
-### 5.3 Google Play policies (primary since Phase 7, 21 December 2026)
+### 5.3 Google Play policies (primary since Phase 7, 21 and 22 December 2026)
 
-In Phase 0 these pages could be read only through search summaries. In Phase 7 the owner allowed `support.google.com` for the build environment, and the pages were read directly on 21 December 2026. ADR-044 quotes each requirement word for word.
+In Phase 0 these pages could be read only through search summaries. In Phase 7 the owner allowed `support.google.com` for the build environment, and the pages were read directly on 21 and 22 December 2026. ADR-044 quotes each requirement word for word.
 
 - **AccessibilityService API (Phase 7 only; Google Play Console Help, n.d.a; n.d.c):**
   - Only services designed to help people with disabilities may declare `isAccessibilityTool`, and their primary purpose must be to support them. "Switch-based input systems which support people with motor impairments" is one of the examples.
@@ -369,6 +369,8 @@ In Phase 0 these pages could be read only through search summaries. In Phase 7 t
   - Use of the API to "autonomously initiate, plan, and execute actions or decisions" is prohibited, with an exemption for verified tools. EyeAccess actions are always user-directed.
   - The API must not be used to work around Android's security or privacy controls, its use "must be documented in the Google Play listing", and narrower APIs must be used where they are enough (n.d.c).
 - **Data safety (primary since Phase 7):** "Collect" means "transmitting data from your app off a user’s device", and data processed only on the device need not be disclosed (Google Play Console Help, n.d.b). Every app must still complete the form and link a privacy policy, and an on-device transfer to another app can count as sharing (ADR-044 f). EyeAccess processes camera frames only in memory and on the device. A privacy policy will still state this explicitly.
+- **Health apps declaration (primary, Phase 7; needed in Phase 8):** every app on Google Play must complete it, also in closed testing, and one of its features to declare, "Physical Therapy and Rehabilitation", "Includes tools for those with disabilities to improve accessibility and mobility." (Google Play Console Help, n.d.j). A health or medical app that is not a regulated medical device must say so in its description, in the policy's own words (n.d.i). See ADR-044 (h).
+- **Keyboards (Phase 7 only):** the complete Developer Program Policy names neither keyboards nor input methods; its general rules on user data and spyware apply (n.d.h). Every app must respect other apps' `FLAG_SECURE` (n.d.h).
 - **16 KB memory pages (primary):** "Starting February 1, 2027, if your app updates don't support 16 KB memory page sizes, you won't be able to release these updates". This applies to apps targeting API 35+ on 64-bit devices (Android Developers, 2026d). MediaPipe ships native libraries. A forum post says MediaPipe packages support 16 KB from v0.10.26, but an older GitHub issue reports misalignment. **Unverified for 1.3.0: checking the built APK is a Phase 2 gate** (`zipalign -c -P 16`, `check_elf_alignment.sh` or APK Analyzer).
 
 ### 5.4 Regulatory note (flag only)
@@ -612,6 +614,16 @@ Google Play Console Help (n.d.f) *Understanding foreground service and full-scre
 
 Google Play Console Help (n.d.g) *Declare permissions for your app*. Available at: https://support.google.com/googleplay/android-developer/answer/9214102 (Accessed: 21 December 2026; read directly). *(Added in Phase 7.)*
 
+Google Play Console Help (n.d.h) *Developer Program Policy*. Available at: https://support.google.com/googleplay/android-developer/answer/18977446 (Accessed: 22 December 2026; read directly; the page says that it is effective from 9 December 2026, unless otherwise stated). *(Added in Phase 7.)*
+
+Google Play Console Help (n.d.i) *Health Content and Services*. Available at: https://support.google.com/googleplay/android-developer/answer/16679511 (Accessed: 22 December 2026; read directly). *(Added in Phase 7.)*
+
+Google Play Console Help (n.d.j) *Provide information for the Health apps declaration form*. Available at: https://support.google.com/googleplay/android-developer/answer/14738291 (Accessed: 22 December 2026; read directly). *(Added in Phase 7.)*
+
+Google Play Console Help (n.d.k) *Health app categories and additional information*. Available at: https://support.google.com/googleplay/android-developer/answer/13996367 (Accessed: 22 December 2026; read directly). *(Added in Phase 7.)*
+
+Google Play Console Help (n.d.l) *Target API level requirements for Google Play apps*. Available at: https://support.google.com/googleplay/android-developer/answer/11926878 (Accessed: 22 December 2026; read directly). *(Added in Phase 7.)*
+
 Grishchenko, I., Yan, G., Zanfir, A. and Bazavan, E.G. (2022) *Model card: Blendshape V2*. Google. Available at: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Blendshape%20V2.pdf (Accessed: 9 December 2026).
 
 Hart, S.G. (2006) 'NASA-Task Load Index (NASA-TLX); 20 years later'. SAGE Publications. doi: 10.1177/154193120605000909. *(Added in Phase 4. The SciSpace record gives no journal name, volume or pages.)*
@@ -720,7 +732,7 @@ Zhang, X., Kulkarni, H. and Morris, M.R. (2017) 'Smartphone-based gaze gesture c
 | Android Developers pages (2026o–u) | Per-app languages; `TextToSpeech` and `Voice`; accessibility testing, Compose accessibility checks, Android's contrast and touch-target guidance; font scaling to 200% on Android 14 | Pages downloaded and read, 18 December 2026 | **Verified (primary)** |
 | AndroidX `ui-test-junit4-accessibility` source; W3C `w3c/wcag` source | API 34 requirement and ATF version; WCAG 1.4.3 and 1.4.11 wording on inactive components | Source files downloaded and read, December 2026 | **Verified (primary, source files)**; the W3C Recommendation itself not read |
 | Namnakani et al. (2023) author list | First author | Glasgow and Lancaster repository records via search (SciSpace listed a truncated author list) | **Corrected and verified** |
-| Google Play Console Help (n.d.a–n.d.g) | Policy statements: AccessibilityService, sensitive APIs, User Data, Data safety, foreground services, permission declarations | Phase 7: pages downloaded and read directly on 21 December 2026; every quote in ADR-044 checked word for word against the saved page text | **Verified (primary)**. Re-read before Phase 8 and before any upload. |
+| Google Play Console Help (n.d.a–n.d.l) | Policy statements: AccessibilityService, sensitive APIs, User Data, Data safety, foreground services, permission declarations, the complete Developer Program Policy, health apps, target API level | Phase 7: pages downloaded and read directly on 21 December 2026 (n.d.a–n.d.g) and 22 December 2026 (n.d.h–n.d.l); every quote in ADR-044 checked word for word against the saved page text | **Verified (primary)**. Re-read before Phase 8 and before any upload. |
 | Google Accessibility Help (n.d.) | Camera Switches | Search-engine summary; not read directly | **Secondary** |
 | Android Developers pages (2026v–ah) | Accessibility service and input-method APIs; background camera rules; Android 16 and 17 behaviour changes | Pages downloaded and read (21 December 2026); quotes in ADR-045 and ADR-047 checked word for word | **Verified (primary)** |
 | AOSP source (Android 16) | How the system binds accessibility services and input methods, and how capabilities pass through bindings | Source files of the `android16-release` branch of the GitHub mirror downloaded and read (21 December 2026) | **Verified (primary) for Android 16 only**. No Android 17 source was available. |

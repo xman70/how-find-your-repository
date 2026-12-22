@@ -418,9 +418,9 @@ These turn the privacy constraints of the brief into tests. A failure blocks the
 | TP-REL-02 | **16 KB:** `zipalign -v -c -P 16 4 app.apk` passes; `check_elf_alignment.sh` reports ALIGNED for arm64-v8a and x86_64 libraries; the app runs on the 16 KB emulator image (Android Developers, 2026d) |
 | TP-REL-03 | Release build (R8) smoke test on every matrix device |
 | TP-REL-04 | Third-party notices: MediaPipe NOTICE; model card terms (not for life-critical decisions) |
-| TP-REL-05 | Privacy review: TP-PRIV-01 to TP-PRIV-06 pass on the release build; privacy policy published; Data safety form consistent with it (primary policy text re-read) |
+| TP-REL-05 | Privacy review: TP-PRIV-01 to TP-PRIV-06 pass on the release build; privacy policy published, with a link in Play Console and in the app; Data safety form and Health apps declaration consistent with it (primary policy text re-read; ADR-044 h) |
 | TP-REL-06 | Accessibility: TP-A11Y-01 and TP-A11Y-02 pass on the release build |
-| TP-REL-07 | Store listing and in-app text: **no medical or clinical claims**; the "not an emergency or sole communication channel" statement is present |
+| TP-REL-07 | Store listing and in-app text: **no medical or clinical claims**; the "not an emergency or sole communication channel" statement is present; the health-app disclaimer, in the policy's own words, unless the app is declared as a medical device (ADR-044; D7) |
 | TP-REL-08 | Owner decisions D2 and D7 resolved (PROJECT_PLAN §5) |
 | TP-REL-09 | Release on a closed testing track only, until Gate G6 evidence supports wider release |
 
