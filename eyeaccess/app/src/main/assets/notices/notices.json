@@ -1,0 +1,181 @@
+{
+  "comment": "Third-party software and data in EyeAccess. The Notices screen shows this file, and scripts/third_party_notices.py compares it with what the release build contains (TEST_PLAN TP-REL-04). Only the script reads 'modules' (Maven group:artifact patterns), 'pomNames', 'pomExceptions', 'reason' and 'archiveTexts'. File names are paths in the app's assets.",
+  "licences": [
+    {
+      "id": "apache-2.0",
+      "name": "Apache License 2.0",
+      "file": "notices/apache-2.0.txt",
+      "pomNames": ["The Apache Software License, Version 2.0", "The Apache License, Version 2.0", "Apache License, Version 2.0", "Apache-2.0", "Apache 2.0"]
+    },
+    {
+      "id": "bsd-3-clause-protobuf",
+      "name": "BSD 3-Clause License (Protocol Buffers)",
+      "file": "notices/bsd-3-clause-protobuf.txt",
+      "pomNames": ["BSD-3-Clause"]
+    },
+    {
+      "id": "bsd-3-clause-libyuv",
+      "name": "BSD 3-Clause License (libyuv)",
+      "file": "notices/bsd-3-clause-libyuv.txt",
+      "pomNames": ["BSD-3-Clause"]
+    },
+    {
+      "id": "mit-checker-framework",
+      "name": "MIT License (Checker Framework)",
+      "file": "notices/mit-checker-framework.txt",
+      "pomNames": ["The MIT License"]
+    },
+    {
+      "id": "cc-by-sa-4.0",
+      "name": "Creative Commons Attribution-ShareAlike 4.0 International",
+      "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  ],
+  "components": [
+    {
+      "id": "androidx",
+      "name": "AndroidX, with Jetpack Compose",
+      "copyright": "The Android Open Source Project",
+      "licences": ["apache-2.0"],
+      "modules": [
+        "androidx.activity:*", "androidx.annotation:*", "androidx.arch.core:*", "androidx.autofill:*", "androidx.collection:*",
+        "androidx.compose:*", "androidx.compose.*:*", "androidx.concurrent:*", "androidx.core:*", "androidx.customview:*",
+        "androidx.datastore:*", "androidx.emoji2:*", "androidx.exifinterface:*", "androidx.graphics:*", "androidx.interpolator:*",
+        "androidx.lifecycle:*", "androidx.navigation3:*", "androidx.navigationevent:*", "androidx.profileinstaller:*",
+        "androidx.savedstate:*", "androidx.startup:*", "androidx.tracing:*", "androidx.versionedparcelable:*", "androidx.webkit:*",
+        "androidx.window:*"
+      ],
+      "pomExceptions": {
+        "androidx.compose:compose-bom": "A list of the Compose versions that belong together. It holds no code, and its POM names no licence."
+      }
+    },
+    {
+      "id": "camerax",
+      "name": "CameraX (AndroidX), with code from libyuv",
+      "copyright": "The Android Open Source Project; The LibYuv Project Authors",
+      "licences": ["apache-2.0", "bsd-3-clause-libyuv"],
+      "modules": ["androidx.camera:*", "androidx.camera.*:*"]
+    },
+    {
+      "id": "mediapipe",
+      "name": "MediaPipe Tasks",
+      "copyright": "The MediaPipe Authors",
+      "licences": ["apache-2.0"],
+      "notices": ["notices/mediapipe.txt"],
+      "modules": ["com.google.mediapipe:*"]
+    },
+    {
+      "id": "face-models",
+      "name": "MediaPipe Face Landmarker models: BlazeFace (short range), Face Mesh V2, Blendshape V2",
+      "copyright": "Google",
+      "licences": ["apache-2.0"],
+      "reason": "The model file face_landmarker.task, which the build downloads (ADR-006); it is not a Maven module. Licence and terms: Google's model cards (docs/THIRD_PARTY.md)."
+    },
+    {
+      "id": "word-lists",
+      "name": "FrequencyWords 2018: English and Greek word lists",
+      "copyright": "Hermit Dave",
+      "licences": ["cc-by-sa-4.0"],
+      "notices": ["lexicon/NOTICE.txt"],
+      "reason": "Two data files, which the build downloads (ADR-016); they are not a Maven module."
+    },
+    {
+      "id": "kotlin",
+      "name": "Kotlin standard library and kotlinx libraries",
+      "copyright": "JetBrains s.r.o. and Kotlin Programming Language contributors",
+      "licences": ["apache-2.0"],
+      "modules": ["org.jetbrains:annotations", "org.jetbrains.kotlin:*", "org.jetbrains.kotlinx:*"]
+    },
+    {
+      "id": "protobuf",
+      "name": "Protocol Buffers",
+      "copyright": "Google Inc.",
+      "licences": ["bsd-3-clause-protobuf"],
+      "modules": ["com.google.protobuf:*"]
+    },
+    {
+      "id": "guava",
+      "name": "Guava",
+      "copyright": "The Guava Authors",
+      "licences": ["apache-2.0"],
+      "modules": ["com.google.guava:*"]
+    },
+    {
+      "id": "flogger",
+      "name": "Flogger",
+      "copyright": "The Flogger Authors",
+      "licences": ["apache-2.0"],
+      "modules": ["com.google.flogger:*"]
+    },
+    {
+      "id": "dagger",
+      "name": "Dagger",
+      "copyright": "The Dagger Authors",
+      "licences": ["apache-2.0"],
+      "modules": ["com.google.dagger:*"]
+    },
+    {
+      "id": "auto-value",
+      "name": "AutoValue annotations",
+      "copyright": "Google, Inc.",
+      "licences": ["apache-2.0"],
+      "modules": ["com.google.auto.value:*"]
+    },
+    {
+      "id": "error-prone",
+      "name": "Error Prone annotations",
+      "copyright": "The Error Prone Authors",
+      "licences": ["apache-2.0"],
+      "modules": ["com.google.errorprone:*"]
+    },
+    {
+      "id": "jspecify",
+      "name": "JSpecify annotations",
+      "copyright": "The JSpecify Authors",
+      "licences": ["apache-2.0"],
+      "modules": ["org.jspecify:*"]
+    },
+    {
+      "id": "jsr305",
+      "name": "JSR 305 annotations",
+      "copyright": "JSR305 expert group",
+      "licences": ["apache-2.0"],
+      "modules": ["com.google.code.findbugs:*"]
+    },
+    {
+      "id": "checker-framework",
+      "name": "Checker Framework annotations",
+      "copyright": "The Checker Framework developers",
+      "licences": ["mit-checker-framework"],
+      "modules": ["org.checkerframework:*"],
+      "pomExceptions": {
+        "org.checkerframework:checker-compat-qual": "Its POM offers a choice: GPL 2 with the classpath exception, or the MIT License. EyeAccess uses it under the MIT License."
+      }
+    },
+    {
+      "id": "jakarta-inject",
+      "name": "Jakarta Dependency Injection",
+      "copyright": "The JSR-330 Expert Group",
+      "licences": ["apache-2.0"],
+      "notices": ["notices/jakarta-inject.txt"],
+      "modules": ["jakarta.inject:*"]
+    },
+    {
+      "id": "javax-inject",
+      "name": "Dependency Injection for Java (JSR 330)",
+      "copyright": "The JSR-330 Expert Group",
+      "licences": ["apache-2.0"],
+      "modules": ["javax.inject:*"]
+    },
+    {
+      "id": "okio",
+      "name": "Okio",
+      "copyright": "Square, Inc.",
+      "licences": ["apache-2.0"],
+      "modules": ["com.squareup.okio:*"]
+    }
+  ],
+  "archiveTexts": {
+    "0ffddef9e48f8a09": "Jakarta Dependency Injection's copy of the Apache License 2.0. It has the same terms as the text in the app and adds only the appendix on how to apply the licence to one's own work."
+  }
+}

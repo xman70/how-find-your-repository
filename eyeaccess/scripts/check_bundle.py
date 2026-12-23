@@ -11,7 +11,7 @@ bundletool, Google's own tool for App Bundles, what the bundle holds, and checks
     English must get the Greek texts too. Every text of values/ and values-el/ that the build kept
     in English is there in Greek;
   * the native libraries are there for each processor type, the same ones for all;
-  * the face model and the word lists are inside.
+  * the face model, the word lists and the third-party notices are inside.
 
 It also makes the APKs of all devices, to report the download sizes, and throws them away.
 
@@ -40,7 +40,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 MODULES = ["app", "core/ui", "feature/browser", "feature/calibration", "feature/keyboard", "feature/settings"]
 ABIS = {"arm64-v8a", "armeabi-v7a", "x86", "x86_64"}
 ANDROID = "{http://schemas.android.com/apk/res/android}"
-ASSETS = ["*.task", "lexicon/*"]
+ASSETS = ["*.task", "lexicon/*", "notices/notices.json", "notices/mediapipe.txt"]
 STRING = re.compile(r'^\s*(?:locale: "(?P<locale>[^"]+)"|\(default\))\s*-?\s*\[STR\]\s*"(?P<text>.*)"\s*$')
 
 

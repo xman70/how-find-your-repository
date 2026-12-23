@@ -48,11 +48,12 @@ import tarfile
 import tempfile
 import threading
 import time
+import traceback
 import zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from android_device import (  # noqa: E402 (python3 -I needs the line above first)
-    Device, Emulator, InfraError, escape_data, escape_property, find_tool, log, run, single_apk, tail, wait_until,
+    Device, Emulator, InfraError, LogRecorder, escape_data, escape_property, find_tool, log, run, single_apk, tail, wait_until,
 )
 from network_capture import read_names  # noqa: E402
 
@@ -156,29 +157,6 @@ class Instrumentation:
         return ""
 
 
-class LogRecorder:
-    """The device's whole log, from now until stopped, in a file."""
-
-    def __init__(self, device, path):
-        self.path = path
-        self.file = open(path, "wb")
-        device.shell("logcat -b all -c", check=False)
-        self.process = subprocess.Popen(
-            [str(device.adb_path), "-s", device.serial, "logcat", "-b", "all", "-v", "threadtime"],
-            stdout=self.file, stderr=subprocess.DEVNULL,
-        )
-
-    def content(self):
-        self.file.flush()
-        return self.path.read_bytes()
-
-    def stop(self):
-        if self.process.poll() is None:
-            self.process.terminate()
-            self.process.wait(timeout=30)
-        self.file.close()
-
-
 class SocketWatch:
     """Notes every internet socket of one user ID, by reading the kernel's tables a few times a second."""
 
@@ -262,6 +240,17 @@ class ReleaseCheck:
         self.checks = []
         self.reports = []
         self.recorder = None
+        self.silence = None
+        self.pictures_before = set()
+
+    def attempt(self, name, action, *arguments):
+        """Does one step. If it cannot be done, that is a failed check, and the next steps still run."""
+        try:
+            return action(*arguments)
+        except Exception as error:  # Whatever went wrong, what was measured is still reported.
+            log(traceback.format_exc())
+            self.checks.append(Check(name, False, f"this step stopped: {type(error).__name__}: {tail(str(error), 12)}"))
+            return None
 
     # Setting up
 
@@ -305,23 +294,27 @@ class ReleaseCheck:
         ):
             self.device.shell(f"am broadcast -a com.android.systemui.demo -e command {extras}", check=False, quiet=True)
 
-    def install(self):
-        """Makes the APKs for this device from the App Bundle, checks them and installs them."""
-        keystore, password, apks = self.work / "throwaway.p12", self.work / "password", self.work / "app.apks"
+    def signing(self):
+        """bundletool's options for signing with a key that is made here and thrown away."""
+        keystore, password = self.work / "throwaway.p12", self.work / "password"
         password.write_text(secrets.token_hex(16) + "\n", encoding="ascii")
         java_bin = pathlib.Path(os.environ["JAVA_HOME"], "bin") if "JAVA_HOME" in os.environ else None
-        keytool = java_bin / "keytool" if java_bin else "keytool"
         run([
-            keytool, "-genkeypair", "-alias", "throwaway", "-keyalg", "RSA", "-keysize", "2048", "-validity", "30",
-            "-storetype", "PKCS12", "-keystore", keystore, "-storepass:file", password, "-dname", "CN=EyeAccess test, thrown away",
+            java_bin / "keytool" if java_bin else "keytool", "-genkeypair", "-alias", "throwaway", "-keyalg", "RSA", "-keysize", "2048",
+            "-validity", "30", "-storetype", "PKCS12", "-keystore", keystore, "-storepass:file", password,
+            "-dname", "CN=EyeAccess release check",
         ])
+        return [f"--ks={keystore}", f"--ks-pass=file:{password}", "--ks-key-alias=throwaway", f"--key-pass=file:{password}"]
+
+    def install(self):
+        """Makes the APKs for this device from the App Bundle, checks them and installs them."""
+        apks, adb = self.work / "app.apks", self.device.adb_path
         manifest = self.bundletool("dump", "manifest", f"--bundle={self.args.bundle}", "--xpath=/manifest/@package")
-        self.app_id = manifest.strip().splitlines()[-1].strip()
-        adb = self.device.adb_path
+        # Java may add lines of its own, such as "Picked up JAVA_TOOL_OPTIONS".
+        self.app_id = next(line.strip() for line in manifest.splitlines() if re.fullmatch(r"[A-Za-z]\w*(\.\w+)+", line.strip()))
         self.bundletool(
             "build-apks", f"--bundle={self.args.bundle}", f"--output={apks}", "--connected-device",
-            f"--device-id={self.device.serial}", f"--adb={adb}", f"--ks={keystore}", f"--ks-pass=file:{password}",
-            "--ks-key-alias=throwaway", f"--key-pass=file:{password}",
+            f"--device-id={self.device.serial}", f"--adb={adb}", *self.signing(),
         )
         folder = self.work / "apks"
         with zipfile.ZipFile(apks) as archive:
@@ -333,7 +326,7 @@ class ReleaseCheck:
         files = sorted(folder.glob("*.apk"))
         listing = ", ".join(f"{file.name} ({file.stat().st_size:,} bytes)" for file in files)
         self.facts["APKs from the App Bundle"] = listing
-        self.check_alignment(files)
+        self.attempt("TP-REL-02 16 KB alignment of the delivered APKs", self.check_alignment, files)
         self.bundletool("install-apks", f"--apks={apks}", f"--device-id={self.device.serial}", f"--adb={adb}", timeout=900)
         self.device.adb("install", "-r", "-t", single_apk(self.args.test_apk), timeout=600)
 
@@ -413,17 +406,17 @@ class ReleaseCheck:
         self.instrument("SettingsTest")
         self.instrument("KeyboardTest#wordsAreTypedAndSuggestedInEnglishAndGreek")
         _, camera_passed = self.instrument("CameraTest", cameraSeconds=self.args.camera_seconds)
-        self.check_storage(camera_passed)
+        self.attempt("TP-PRIV-03 storage after the camera session", self.check_storage, camera_passed)
         reports, typed = self.instrument("KeyboardTest#aCanaryIsTypedAndItsScreenClosed")
-        self.check_canary([value for key, value, _ in reports if key == "canary"], typed)
+        self.attempt("TP-PRIV-06 typed text", self.check_canary, [value for key, value, _ in reports if key == "canary"], typed)
         minutes = (time.time() - started) / 60
-        self.check_silence(counters, minutes)
+        self.attempt(SILENCE, self.check_silence, counters, minutes)
 
         self.instrument("BrowserTest#aTypedAddressOpensItsSecurePage")
         self.instrument("BrowserTest#anExpiredCertificateIsRefused")
-        self.check_counter_works(counters)
-        audit = self.audit_session() if self.args.network_audit else None
-        self.check_faults()
+        self.attempt(f"{SILENCE}: its control", self.check_counter_works, counters)
+        audit = self.attempt("TP-PRIV-04 (b) the browsing session", self.audit_session) if self.args.network_audit else None
+        self.attempt("No crash or hang of the app", self.check_faults)
         return audit
 
     # The privacy review (TP-REL-05)
@@ -515,7 +508,7 @@ class ReleaseCheck:
 
     def check_counter_works(self, before):
         """The control: a counter that also counts nothing while pages load would prove nothing."""
-        if before is None:
+        if before is None or self.silence is None:
             return
         sent = self.packets() - before
         opened = any(test.name.startswith("BrowserTest.") and test.outcome == "passed" for test in self.tests)
@@ -581,19 +574,18 @@ class ReleaseCheck:
     def measure(self):
         self.prepare_device()
         self.recorder = LogRecorder(self.device, self.out / "device.log")
-        audit = None
-        try:
+
+        def session():
             self.install()
             self.check_installed()
             self.pictures_before = self.shared_pictures() if self.root else set()
-            audit = self.run_tests()
-        except InfraError as error:
-            # What was measured until then is still reported.
-            self.checks.append(Check("The release check ran to its end", False, str(error)))
+            return self.run_tests()
+
+        try:
+            return self.attempt("The release check ran to its end", session)
         finally:
             self.recorder.stop()
             self.device.adb("pull", f"{'/data/media/0' if self.root else '/sdcard'}/{SCREENS}", self.out / "screens", timeout=300, check=False)
-        return audit
 
     def report(self, connections):
         label = self.args.label
@@ -685,7 +677,7 @@ def main():
             # Closing the emulator completes the recording of its packets.
             emulator.stop(device)
             emulator = None
-        connections = check.report_audit(audit) if audit else []
+        connections = check.attempt("TP-PRIV-04 (b) reading the recording", check.report_audit, audit) if audit else []
         passed = check.report(connections)
         if args.print_pictures:
             print_pictures(args.out / "screens" / "small")

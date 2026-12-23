@@ -166,9 +166,10 @@ internal object CalibrationSerializer : Serializer<CalibrationDocument> {
         val text = input.readBytes().decodeToString()
         return try {
             CalibrationCodec.decode(text)
-        } catch (error: IllegalArgumentException) {
-            // Includes kotlinx.serialization's SerializationException. The message carries no file content.
-            throw CorruptionException("The calibration file could not be decoded.", error)
+        } catch (_: IllegalArgumentException) {
+            // Includes kotlinx.serialization's SerializationException. Its message can quote the
+            // file, so it is not passed on, not even as the cause.
+            throw CorruptionException("The calibration file could not be decoded.")
         }
     }
 

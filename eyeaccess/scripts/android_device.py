@@ -104,10 +104,34 @@ def single_apk(path):
     return apks[0]
 
 
-class Emulator:
-    """An emulator with an emulated front camera, created, started and stopped by this script."""
+class LogRecorder:
+    """The device's whole log, from now until stopped, in a file."""
 
-    def __init__(self, sdk, image, name, port, log_dir, capture=None):
+    def __init__(self, device, path):
+        self.path = path
+        self.file = open(path, "wb")
+        device.shell("logcat -b all -c", check=False)
+        self.process = subprocess.Popen(
+            [str(device.adb_path), "-s", device.serial, "logcat", "-b", "all", "-v", "threadtime"],
+            stdout=self.file, stderr=subprocess.DEVNULL,
+        )
+
+    def content(self):
+        self.file.flush()
+        return self.path.read_bytes()
+
+    def stop(self):
+        if self.process.poll() is None:
+            self.process.terminate()
+            self.process.wait(timeout=30)
+        self.file.close()
+
+
+class Emulator:
+    """An emulator with 4 GB of memory, created, started and stopped by this script."""
+
+    def __init__(self, sdk, image, name, port, log_dir, capture=None, front_camera="emulated"):
+        self.front_camera = front_camera
         # The file for a recording of all the emulator's network packets, or None.
         self.capture = capture
         self.sdk = sdk
@@ -146,7 +170,7 @@ class Emulator:
             emulator, "-avd", self.name, "-port", self.port,
             "-no-window", "-no-audio", "-no-snapshot", "-no-boot-anim",
             "-gpu", "swiftshader_indirect", "-memory", "4096",
-            "-camera-front", "emulated", "-camera-back", "none",
+            "-camera-front", self.front_camera, "-camera-back", "none",
         ]
         if "-no-metrics" in options:
             # The emulator's usage reports are off: a test run sends nothing it does not need.

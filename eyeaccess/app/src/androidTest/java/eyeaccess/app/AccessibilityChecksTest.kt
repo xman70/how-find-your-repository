@@ -91,6 +91,7 @@ class AccessibilityChecksTest {
         visitFromHome(R.string.home_typing_test, KeyboardR.string.typing_title, "Typing test")
         visitFromHome(R.string.home_privacy, SettingsR.string.privacy_title, "Privacy")
         visitFromHome(R.string.home_about, R.string.about_title, "About")
+        checkNotices()
 
         driver.click(driver.text(R.string.home_settings))
         driver.assertHeading(SettingsR.string.settings_title)
@@ -140,6 +141,28 @@ class AccessibilityChecksTest {
         driver.click(driver.text(button))
         driver.assertHeading(heading)
         checkScreen(name)
+        driver.click(driver.text(CoreUiR.string.core_ui_back))
+        driver.assertHeading(R.string.app_name)
+    }
+
+    /** The licences and notices that About opens: the list, a table of contents and a text (ADR-050). */
+    private fun checkNotices() {
+        driver.click(driver.text(R.string.home_about))
+        driver.assertHeading(R.string.about_title)
+        driver.click(driver.text(R.string.notices_title))
+        driver.assertHeading(R.string.notices_title)
+        val mediaPipe = driver.text(R.string.notices_open_notice, "MediaPipe Tasks")
+        driver.awaitNode(hasText(mediaPipe) and hasClickAction(), "Control \"$mediaPipe\"")
+        checkScreen("Licences and notices")
+        driver.click(mediaPipe)
+        val beginning = driver.text(R.string.notices_beginning)
+        driver.awaitNode(hasText(beginning) and hasClickAction(), "Control \"$beginning\"")
+        checkScreen("Contents of a notice")
+        driver.click(beginning)
+        driver.awaitNode(hasText("MediaPipe Tasks Privacy Notice", substring = true), "The beginning of MediaPipe's notice")
+        checkScreen("Text of a notice")
+        repeat(3) { driver.click(driver.text(CoreUiR.string.core_ui_back)) }
+        driver.assertHeading(R.string.about_title)
         driver.click(driver.text(CoreUiR.string.core_ui_back))
         driver.assertHeading(R.string.app_name)
     }

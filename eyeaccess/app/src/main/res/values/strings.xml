@@ -25,10 +25,10 @@
     <string name="about_version">Version %1$s</string>
     <string name="about_web_engine">Web pages are shown by Android System WebView: %1$s</string>
     <string name="about_web_engine_missing">Android System WebView is not available on this device, so the browser cannot show web pages.</string>
-    <string name="about_status_title">Development version</string>
-    <string name="about_status_body">This version is Phase 6: camera setup, calibration, an experimental gaze cursor, a gaze keyboard for English and Greek, an experimental gaze web browser and, as experimental control methods, head control, scanning, a facial gesture switch, drift correction, rest reminders, Quick answers and optional speech, for testing. Its eye-tracking accuracy, typing speed, browsing and control methods have not been measured with participants, it has not been tested with people who have motor disabilities, and it is not ready for everyday use.</string>
-    <string name="about_licences_title">Open-source software</string>
-    <string name="about_licences_body">EyeAccess is built with open-source software, including AndroidX with CameraX and Webkit, Jetpack Compose, the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, and Google\'s MediaPipe Tasks with its Face Landmarker model, which are distributed under the Apache License 2.0, and Protocol Buffers, which MediaPipe uses, under the BSD 3-Clause licence. When the app is built, EyeAccess changes one MediaPipe class so that MediaPipe\'s usage statistics are never collected. Web pages are shown by Android System WebView, which is part of your device, not of EyeAccess.</string>
+    <string name="about_status_title">Test version</string>
+    <string name="about_status_body">EyeAccess is still being developed and tested. It has camera setup, calibration, an experimental gaze cursor, a gaze keyboard for English and Greek, an experimental gaze web browser and, as experimental control methods, head control, scanning, a facial gesture switch, drift correction, rest reminders, Quick answers and optional speech. Its eye-tracking accuracy, typing speed, browsing and control methods have not been measured with participants, it has not been tested with people who have motor disabilities, and it is not ready for everyday use.</string>
+    <string name="about_licences_title">Software and data from others</string>
+    <string name="about_licences_body">EyeAccess is built with open-source software, face models and word lists that others made. The next screen names each part, its authors, its licence and its terms. Web pages are shown by Android System WebView, which is part of your device, not of EyeAccess.</string>
     <string name="gaze_pause">Pause eye control</string>
     <string name="gaze_resume">Resume eye control</string>
     <string name="home_calibrate">Calibrate eye control</string>
@@ -38,8 +38,21 @@
     <string name="home_keyboard_practice">Try the keyboard</string>
     <string name="home_typing_test">Typing test (pilot)</string>
     <string name="home_browser">Web browser (experimental)</string>
-    <string name="about_word_lists_title">Word lists</string>
-    <string name="about_word_lists_body">Word suggestions come from the 2018 word-frequency lists of FrequencyWords by Hermit Dave (github.com/hermitdave/FrequencyWords), made from subtitles of OpenSubtitles.org (www.opensubtitles.org) in the OPUS OpenSubtitles2018 collection (Lison and Tiedemann, 2016). The lists are licensed under the Creative Commons Attribution-ShareAlike 4.0 International licence (creativecommons.org/licenses/by-sa/4.0) and are included unchanged, without warranty; the app only chooses which of their words to suggest.</string>
+
+    <!-- Licences and notices of third-party software and data (ADR-050). -->
+    <string name="notices_title">Licences and notices</string>
+    <string name="notices_intro">These are the parts of EyeAccess that others made. Each part keeps its own licence. Names, licences and notices are shown as their authors wrote them, in English.</string>
+    <string name="notices_copyright">Copyright: %1$s</string>
+    <string name="notices_licence">Licence: %1$s</string>
+    <string name="notices_mediapipe_note">MediaPipe finds the face and the eyes in the camera image, on this phone. Its notice says that MediaPipe sends data about its performance and use to Google. In EyeAccess this is switched off: when the app is built, EyeAccess changes one MediaPipe class so that this data is never collected, and leaves out the library that would send it.</string>
+    <string name="notices_models_note">Google\'s model cards set these terms: the models are not intended for human life-critical decisions. They do not identify people, and surveillance and identity recognition are outside their purpose. EyeAccess uses them only to find the face, the eyes and facial movements, on this phone.</string>
+    <string name="notices_open_notice">Read the notice: %1$s</string>
+    <string name="notices_texts_title">Licence texts</string>
+    <string name="notices_page">Page %1$d of %2$d</string>
+    <string name="notices_previous">Previous page</string>
+    <string name="notices_next">Next page</string>
+    <string name="notices_beginning">Beginning of the notice</string>
+    <string name="notices_word_lists_note">Word suggestions come from the 2018 word-frequency lists of FrequencyWords by Hermit Dave (github.com/hermitdave/FrequencyWords), made from subtitles of OpenSubtitles.org (www.opensubtitles.org) in the OPUS OpenSubtitles2018 collection (Lison and Tiedemann, 2016). The lists are licensed under the Creative Commons Attribution-ShareAlike 4.0 International licence (creativecommons.org/licenses/by-sa/4.0) and are included unchanged, without warranty; the app only chooses which of their words to suggest.</string>
 
     <!-- Phase 6 -->
     <string name="gaze_pause_head">Pause head control</string>

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """TEST_PLAN TP-REL-04: the third-party notices in the app cover everything in the release build.
 
-The app shows its third-party notices from one register, app/src/main/assets/notices/notices.json
-(the Notices screen reads the same file). This script compares that register with what the release
-build really contains:
+The app shows its third-party notices from one register, the asset notices/notices.json (the
+Notices screen reads the same file). This script reads the register and its texts from the built App
+Bundle or APK, so it sees what users get, and compares them with the libraries of the release build:
 
   * every library on the release runtime classpath (the output of
     `./gradlew :app:dependencies --configuration releaseRuntimeClasspath`) belongs to exactly one
@@ -11,15 +11,14 @@ build really contains:
   * the licence that each library declares in its Maven POM (or its parent POM) is the licence
     that the register gives for it; an exception needs a written reason in the register;
   * every licence text and notice that the register names is in the app's assets, is not empty and
-    is used, and every module pattern of the register matches something, so no entry is left over.
-
+    is used, and every module pattern of the register matches something, so no entry is left over;
   * the NOTICE file inside a library's archive is in the app word for word, under the component that
     the library belongs to: the Apache License 2.0 asks for that in its section 4 (d);
   * every licence text inside the archives is in the app too, or the register says why it need not be.
 
 The POMs and archives are read from the local Gradle cache, where the build that resolved the
 classpath has put them; nothing is downloaded. The report also prints each different licence and
-notice text of the archives once, for review when a library is upgraded.
+notice text of the archives once (the start of a very long one), for review when a library is upgraded.
 
 The script checks what the published metadata says. It cannot see third-party code that a library
 contains without declaring it; for MediaPipe's native library, the largest such case, see
@@ -27,7 +26,7 @@ scripts/probe_dependency_facts.py and docs/THIRD_PARTY.md.
 
 Usage:
   python3 -I scripts/third_party_notices.py ci-logs/deps-releaseRuntimeClasspath.txt \
-      --notices app/src/main/assets/notices [--report-only]
+      --app app/build/outputs/bundle/release/app-release.aab [--report-only]
 
 Exit status 0 when every check passes (always with --report-only), 1 otherwise.
 """
@@ -44,6 +43,8 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 LINE = re.compile(r"[+\\]--- ([A-Za-z0-9_.\-]+):([A-Za-z0-9_.\-]+)(?::([^\s]+))?(?: -> ([^\s]+))?(.*)$")
+REGISTER = "notices/notices.json"
+PRINTED_LINES = 400
 LICENCE_FILE = re.compile(r"(^|/)[^/]*(licen[sc]e|notice|copying|copyright)[^/]*$", re.IGNORECASE)
 
 
@@ -137,6 +138,19 @@ def digest(text):
     return hashlib.sha256(normal(text).encode("utf-8")).hexdigest()[:16]
 
 
+class AppAssets:
+    """The assets of a built app, from its App Bundle or APK."""
+
+    def __init__(self, path):
+        self.archive = zipfile.ZipFile(path)
+        names = self.archive.namelist()
+        self.prefix = next(prefix for prefix in ("base/assets/", "assets/") if any(name.startswith(prefix) for name in names))
+        self.names = {name[len(self.prefix):] for name in names if name.startswith(self.prefix) and not name.endswith("/")}
+
+    def text(self, name):
+        return self.archive.read(self.prefix + name).decode("utf-8") if name in self.names else ""
+
+
 def print_texts(modules, cache):
     """Every different licence and notice text of the archives, once."""
     seen = {}
@@ -147,8 +161,11 @@ def print_texts(modules, cache):
         print(f"::group::Text {key} ({len(text.splitlines())} lines) in {len(places)} archives, first {places[0]}")
         for place in places[1:]:
             print(f"also in {place}")
-        for line in text.splitlines():
+        lines = text.splitlines()
+        for line in lines[:PRINTED_LINES]:
             print(f"| {line}")
+        if len(lines) > PRINTED_LINES:
+            print(f"(the other {len(lines) - PRINTED_LINES} lines are not printed)")
         print("::endgroup::", flush=True)
 
 
@@ -169,25 +186,32 @@ def print_report(modules, cache):
     print_texts(modules, cache)
 
 
-def check(modules, cache, folder):
-    register = json.loads((folder / "notices.json").read_text(encoding="utf-8"))
+def check(modules, cache, assets):
+    if REGISTER not in assets.names:
+        return [f"The app has no {REGISTER}"], 0, 0
+    register = json.loads(assets.text(REGISTER))
     problems = []
     licences = {licence["id"]: licence for licence in register["licences"]}
     components = register["components"]
 
-    # Texts: present, not empty, used, and none left over.
-    named = {licence["file"] for licence in licences.values()} | {file for component in components for file in component.get("notices", [])}
+    # Texts: present, not empty, used, and none left over. A licence without a text needs its address.
+    problems += [
+        f"Licence without a text or an https address: {licence['id']}" for licence in licences.values()
+        if not licence.get("file") and not licence.get("url", "").startswith("https://")
+    ]
+    named = {licence["file"] for licence in licences.values() if licence.get("file")}
+    named |= {file for component in components for file in component.get("notices", [])}
     shown = {}
     for file in sorted(named):
-        path = folder / file
-        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        text = assets.text(file)
         shown[file] = digest(text)
         if not text.strip():
             problems.append(f"Text missing or empty: {file}")
     explained = register.get("archiveTexts", {})
-    for path in sorted(folder.rglob("*.txt")):
-        if path.relative_to(folder).as_posix() not in named:
-            problems.append(f"Text not used by any licence or component: {path.relative_to(folder).as_posix()}")
+    folder = REGISTER.rsplit("/", 1)[0] + "/"
+    problems += [
+        f"Text not used by any licence or component: {name}" for name in sorted(assets.names - named - {REGISTER}) if name.startswith(folder)
+    ]
     used = {licence_id for component in components for licence_id in component["licences"]}
     problems += [f"Licence used by no component: {licence_id}" for licence_id in sorted(set(licences) - used)]
     problems += [f"Component with an unknown licence: {licence_id}" for licence_id in sorted(used - set(licences))]
@@ -243,7 +267,7 @@ def check(modules, cache, folder):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("report", type=pathlib.Path, help="Gradle dependency report of the release runtime classpath")
-    parser.add_argument("--notices", required=True, type=pathlib.Path, help="folder of notices.json")
+    parser.add_argument("--app", required=True, type=pathlib.Path, help="the built App Bundle or APK")
     parser.add_argument("--gradle-home", type=pathlib.Path, default=pathlib.Path(os.environ.get("GRADLE_USER_HOME") or pathlib.Path.home() / ".gradle"))
     parser.add_argument("--report-only", action="store_true", help="print the report; check nothing")
     args = parser.parse_args()
@@ -256,12 +280,12 @@ def main():
     print_report(modules, cache)
     if args.report_only:
         return 0
-    problems, components, licences = check(modules, cache, args.notices)
+    problems, components, licences = check(modules, cache, AppAssets(args.app))
     if problems:
         annotate("error", "TP-REL-04 third-party notices failed", problems)
         return 1
     annotate("notice", "TP-REL-04 third-party notices passed", [
-        f"{len(modules)} libraries of the release build are covered by {components} components and {licences} licence texts in the app; "
+        f"{len(modules)} libraries of the release build are covered by {components} components and {licences} licences in the app; "
         "every library's POM declares the licence that the app shows for it, apart from the exceptions explained in notices.json.",
     ])
     return 0

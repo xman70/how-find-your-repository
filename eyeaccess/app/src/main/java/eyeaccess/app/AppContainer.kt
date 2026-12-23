@@ -1,6 +1,7 @@
 package eyeaccess.app
 
 import eyeaccess.app.language.AppLanguage
+import eyeaccess.app.notices.NoticeLibrary
 import eyeaccess.app.speech.AndroidSpeechOutput
 import eyeaccess.feature.settings.LanguageChoice
 import eyeaccess.app.textentry.TextEntryCoordinator
@@ -162,6 +163,9 @@ class AppContainer(context: Context) {
 
     /** The keyboard's word lists (ADR-016); read in the background when a keyboard is first shown. */
     val wordLists: WordLists by lazy { WordLists(applicationContext.assets, applicationScope) }
+
+    /** The licences and notices of the third-party parts of the app (ADR-050). */
+    val notices: NoticeLibrary by lazy { NoticeLibrary(applicationContext.assets) }
 
     /** Shows the gaze keyboard for a text request; the navigation follows [TextEntryCoordinator.current]. */
     val textEntry = TextEntryCoordinator()

@@ -1,0 +1,4 @@
+{
+  "comment": "Network functions that a native library of the app may import (scripts/audit_native.py), each with the reason. TEST_PLAN TP-PRIV-02.",
+  "networkImports": {}
+}

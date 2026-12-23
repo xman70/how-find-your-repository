@@ -16,6 +16,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.navigation3.runtime.NavBackStack
@@ -28,8 +29,12 @@ import androidx.navigation3.ui.defaultPredictivePopTransitionSpec
 import androidx.navigation3.ui.defaultTransitionSpec
 import eyeaccess.app.AppContainer
 import eyeaccess.app.BuildConfig
+import eyeaccess.app.notices.NoticeContent
+import eyeaccess.app.notices.NoticeRegister
 import eyeaccess.app.screens.AboutScreen
 import eyeaccess.app.screens.HomeScreen
+import eyeaccess.app.screens.NoticeTextScreen
+import eyeaccess.app.screens.NoticesScreen
 import eyeaccess.app.screens.OnboardingScreen
 import eyeaccess.core.model.AppSettings
 import eyeaccess.core.tracking.CameraFaceTracker
@@ -374,7 +379,35 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                 AboutRoute -> NavEntry(key) {
                     val context = LocalContext.current
                     val webEngine = remember(context) { WebEngineInfo.describe(context) }
-                    AboutScreen(versionName = BuildConfig.VERSION_NAME, webEngine = webEngine, onBack = { backStack.pop() })
+                    AboutScreen(
+                        versionName = BuildConfig.VERSION_NAME,
+                        webEngine = webEngine,
+                        onOpenNotices = { backStack.add(NoticesRoute) },
+                        onBack = { backStack.pop() },
+                    )
+                }
+
+                NoticesRoute -> NavEntry(key) {
+                    val register by produceState<NoticeRegister?>(null) { value = container.notices.register() }
+                    NoticesScreen(
+                        register = register,
+                        onOpenText = { path, title -> backStack.add(NoticeTextRoute(path, title)) },
+                        onBack = { backStack.pop() },
+                    )
+                }
+
+                is NoticeTextRoute -> NavEntry(key) {
+                    val content by produceState<NoticeContent?>(null, key) {
+                        value = key.lineCount?.let { container.notices.section(key.path, key.firstLine, it) } ?: container.notices.file(key.path)
+                    }
+                    NoticeTextScreen(
+                        title = key.title,
+                        content = content,
+                        onOpenSection = { section ->
+                            backStack.add(NoticeTextRoute(key.path, section.name.ifEmpty { key.title }, section.firstLine, section.lineCount))
+                        },
+                        onBack = { backStack.pop() },
+                    )
                 }
 
                 else -> error("No destination for $key")

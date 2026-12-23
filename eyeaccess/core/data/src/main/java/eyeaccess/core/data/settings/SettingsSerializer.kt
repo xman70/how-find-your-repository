@@ -20,9 +20,10 @@ internal object SettingsSerializer : Serializer<SettingsDocument> {
         val text = input.readBytes().decodeToString()
         return try {
             SettingsCodec.decode(text)
-        } catch (error: IllegalArgumentException) {
-            // kotlinx.serialization's SerializationException is an IllegalArgumentException.
-            throw CorruptionException("The settings file could not be decoded.", error)
+        } catch (_: IllegalArgumentException) {
+            // Includes kotlinx.serialization's SerializationException. Its message can quote the
+            // file, so it is not passed on, not even as the cause.
+            throw CorruptionException("The settings file could not be decoded.")
         }
     }
 

@@ -1,5 +1,3 @@
-import com.android.build.api.dsl.ManagedVirtualDevice
-
 // :app: single activity, navigation, manual DI container, onboarding and home.
 plugins {
     alias(libs.plugins.android.application)
@@ -8,6 +6,8 @@ plugins {
     // MediaPipe Tasks uses its own no-op usage logger in this app (ADR-020). Applied here
     // because only the application's build rewrites library classes.
     id("eyeaccess.mediapipe-no-telemetry")
+    // MediaPipe's own notice file, for the Notices screen (ADR-050).
+    id("eyeaccess.library-notice")
 }
 
 android {
@@ -109,21 +109,21 @@ android {
                     systemImageSource = "google"
                     testedAbi = "x86_64"
                 }
-                // The same tests on the 16 KB page-size image (TEST_PLAN TP-REL-02). The
-                // setup fails if no such image exists (ManagedVirtualDevice.PageAlignment).
-                create("api36ps16k") {
-                    device = "Pixel 2"
-                    sdkVersion = 36
-                    systemImageSource = "google"
-                    testedAbi = "x86_64"
-                    pageAlignment = ManagedVirtualDevice.PageAlignment.FORCE_16KB_PAGES
-                }
+                // The 16 KB page-size image needs more memory than a managed device has, so its
+                // tests run on the emulator of scripts/with_emulator.py (TEST_PLAN TP-REL-02).
             }
         }
     }
 }
 
+// The file that app/src/main/assets/notices/notices.json names as MediaPipe's notice.
+libraryNotice {
+    fileName.set("notices/mediapipe.txt")
+}
+
 dependencies {
+    "noticeLibrary"(libs.mediapipe.tasks.vision)
+
     implementation(project(":core:model"))
     implementation(project(":core:engine"))
     implementation(project(":core:data"))
@@ -141,6 +141,8 @@ dependencies {
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.kotlinx.serialization.core)
+    // Reads the register of third-party notices (ADR-050).
+    implementation(libs.kotlinx.serialization.json)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

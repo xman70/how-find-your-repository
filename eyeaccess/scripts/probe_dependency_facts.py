@@ -360,7 +360,8 @@ def inspect_native_third_party(archive_path: str) -> int:
             if name.rsplit("/", 1)[-1].upper().startswith("NOTICE"):
                 body = archive.read(name)
                 log(f"--- {os.path.basename(archive_path)} {name}: {len(body)} bytes, sha256 {sha256(body)} ---")
-                for line in body.decode("utf-8", "replace").splitlines():
+                # The first lines are MediaPipe's own privacy notice (ADR-020); the rest are licences.
+                for line in body.decode("utf-8", "replace").splitlines()[:40]:
                     log(f"| {line}")
         names = [n for n in archive.namelist() if n.startswith("jni/arm64-v8a/") and n.endswith(".so")]
         log(f"{os.path.basename(archive_path)}: {len(names)} native libraries for arm64-v8a")

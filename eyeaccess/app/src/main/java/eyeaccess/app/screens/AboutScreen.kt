@@ -6,17 +6,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import eyeaccess.app.R
+import eyeaccess.core.ui.components.DwellButton
+import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.EyeAccessScreen
 import eyeaccess.core.ui.components.NoticeCard
 
 /**
- * Version, development status and open-source notice.
+ * Version, development status and the way to the third-party licences and notices.
  *
  * @param webEngine the Android System WebView package and version that shows web pages, or null
  *   when the device has none; device test results record it (docs/DEVICE_TESTS.md).
  */
 @Composable
-fun AboutScreen(versionName: String, webEngine: String?, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun AboutScreen(
+    versionName: String,
+    webEngine: String?,
+    onOpenNotices: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     EyeAccessScreen(title = stringResource(R.string.about_title), modifier = modifier, onBack = onBack) {
         Text(
             text = stringResource(R.string.about_version, versionName),
@@ -39,10 +47,10 @@ fun AboutScreen(versionName: String, webEngine: String?, onBack: () -> Unit, mod
         NoticeCard(
             title = stringResource(R.string.about_licences_title),
             body = stringResource(R.string.about_licences_body),
-        )
-        NoticeCard(
-            title = stringResource(R.string.about_word_lists_title),
-            body = stringResource(R.string.about_word_lists_body),
-        )
+        ) {
+            DwellButton(onClick = onOpenNotices, gazeId = "about.notices", style = DwellButtonStyle.Secondary) {
+                Text(stringResource(R.string.notices_title))
+            }
+        }
     }
 }

@@ -1,5 +1,3 @@
-import com.android.build.api.dsl.ManagedVirtualDevice
-
 // :feature:browser (Phase 5): the gaze browser (ARCHITECTURE §11). The only module that may use
 // WebView (rule R-2), which the source audit (TEST_PLAN TP-PRIV-05) checks. It never adds a
 // JavaScript bridge, and it keeps no history: tabs live in memory and end with the process.
@@ -56,15 +54,8 @@ android {
                     systemImageSource = "google"
                     testedAbi = "x86_64"
                 }
-                // As in :app: the WebView tests on the 16 KB page-size image too (TEST_PLAN
-                // TP-REL-02), since the WebView's native code runs in the app's process.
-                create("api36ps16k") {
-                    device = "Pixel 2"
-                    sdkVersion = 36
-                    systemImageSource = "google"
-                    testedAbi = "x86_64"
-                    pageAlignment = ManagedVirtualDevice.PageAlignment.FORCE_16KB_PAGES
-                }
+                // The WebView tests also run on the 16 KB page-size image, since the WebView's
+                // native code runs in the app's process: scripts/with_emulator.py, as in :app.
             }
         }
     }

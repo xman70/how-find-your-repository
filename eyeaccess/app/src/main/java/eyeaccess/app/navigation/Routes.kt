@@ -21,6 +21,14 @@ data object PrivacyRoute : NavKey
 @Serializable
 data object AboutRoute : NavKey
 
+/** The third-party software and data in the app, with their licences and notices (ADR-050). */
+@Serializable
+data object NoticesRoute : NavKey
+
+/** One licence or notice file from the app's assets, or its section of [lineCount] lines from [firstLine]. */
+@Serializable
+data class NoticeTextRoute(val path: String, val title: String, val firstLine: Int = 0, val lineCount: Int? = null) : NavKey
+
 @Serializable
 data object CameraSetupRoute : NavKey
 

@@ -63,9 +63,10 @@ internal object BookmarkSerializer : Serializer<BookmarkDocument> {
         val text = input.readBytes().decodeToString()
         return try {
             BookmarkCodec.decode(text)
-        } catch (error: IllegalArgumentException) {
-            // Includes kotlinx.serialization's SerializationException. The message carries no file content.
-            throw CorruptionException("The bookmark file could not be decoded.", error)
+        } catch (_: IllegalArgumentException) {
+            // Includes kotlinx.serialization's SerializationException. Its message can quote the
+            // file, so it is not passed on, not even as the cause.
+            throw CorruptionException("The bookmark file could not be decoded.")
         }
     }
 

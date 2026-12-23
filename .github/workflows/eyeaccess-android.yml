@@ -197,12 +197,20 @@ jobs:
           --config config/manifest-audit.json
           --blame app/build/outputs/logs/manifest-merger-release-report.txt
 
-      # TP-REL-04: every library of the release build and the licence its POM declares.
-      - name: TP-REL-04 licences of the release libraries
+      # TP-REL-04: the licences and notices in the App Bundle cover every library of the release
+      # build, with the licence that its POM declares and the notice files of its archive.
+      - name: TP-REL-04 third-party licences and notices
         if: ${{ !cancelled() }}
         run: >
           python3 -I scripts/third_party_notices.py ci-logs/deps-releaseRuntimeClasspath.txt
-          --notices app/src/main/assets/notices --report-only
+          --app app/build/outputs/bundle/release/app-release.aab
+
+      # What the audits above cannot see: whether compiled code could use the network by itself.
+      - name: TP-PRIV-02 native libraries of the release build
+        if: ${{ !cancelled() }}
+        run: >
+          python3 -I scripts/audit_native.py --config config/native-audit.json
+          app/build/outputs/bundle/release/app-release.aab
 
       # Saved once the release build has resolved every configuration, and only when the
       # restored cache was not an exact match, so an incomplete cache is never kept under the
@@ -480,27 +488,19 @@ jobs:
           fi
           echo "16 KB images for API 36 offered by sdkmanager:"
           "$sdkmanager" --list 2>/dev/null | grep -E "system-images;android-36;[^ ]*16k" || echo "(none listed)"
-          (yes || true) | "$sdkmanager" --install "system-images;android-36;google_apis_ps16k;x86_64"
+          (yes || true) | "$sdkmanager" --install "emulator" "system-images;android-36;google_apis_ps16k;x86_64"
           ls -l "$ANDROID_HOME/system-images/android-36/google_apis_ps16k/x86_64"
 
-      # A test during which the app's process dies leaves no per-test log, so the crash's own
-      # lines would be lost. This records the whole emulator log in the background while the
-      # tests run; each managed device registers with the runner's adb server, and the loop
-      # follows one device after another. Emulator runs hold test data only, never a user's.
-      - name: Record the 16 KB emulator's log in the background
+      # Not a Gradle managed device: those have 2 GB of memory, too little for this image and a
+      # web page (see the script). The script also records the whole device log, since a test
+      # during which the app's process dies leaves no per-test log. Test data only, never a user's.
+      - name: Instrumented tests on API 36 with 16 KB pages (an emulator with 4 GB of memory)
         run: |
           mkdir -p ci-logs
-          adb="${ANDROID_HOME:?}/platform-tools/adb"
-          "$adb" start-server
-          nohup bash -c 'while true; do "$0" wait-for-device && "$0" logcat -v threadtime -b main,system,crash >> "$1" 2>&1; sleep 2; done' \
-            "$adb" "$PWD/ci-logs/device-16k.log" > /dev/null 2>&1 &
-          echo "Recording the device log with $adb into ci-logs/device-16k.log"
-
-      - name: Instrumented tests on API 36 with 16 KB pages (Gradle managed device)
-        run: |
-          mkdir -p ci-logs
-          ./gradlew --stacktrace --no-parallel --continue api36ps16kDebugAndroidTest \
-            -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect 2>&1 | tee ci-logs/gradle-api36ps16k.log
+          python3 -I scripts/with_emulator.py --sdk "${ANDROID_HOME:?}" --image "system-images;android-36;google_apis_ps16k;x86_64" \
+            --log ci-logs/device-16k.log -- \
+            ./gradlew --stacktrace --no-parallel --continue :app:connectedDebugAndroidTest :feature:browser:connectedDebugAndroidTest \
+            2>&1 | tee ci-logs/gradle-api36ps16k.log
 
       - name: Annotate the 16 KB log
         if: ${{ !cancelled() }}
@@ -536,8 +536,6 @@ jobs:
             grep -E "$crash" ci-logs/device-16k.log | head -300 | sed 's#^#| #' || true
             echo "First and last lines, to show what the log covers:"
             { head -n 2 ci-logs/device-16k.log; tail -n 2 ci-logs/device-16k.log; } | cut -c1-200 | sed 's#^#| #'
-            echo "Emulator memory (AVD settings):"
-            find "$HOME" "${ANDROID_AVD_HOME:-$HOME/.android/avd}" -path "*avd*" -name config.ini 2>/dev/null | sort -u | xargs -r grep -H -E "^(hw\.ramSize|hw\.device\.name|vm\.heapSize)" | sed 's#^#| #' || true
             echo "Low-memory kills, all processes: $(grep -c "lowmemorykiller: Kill" ci-logs/device-16k.log || true)"
             echo "Lines about the app's process ending:"
             grep -E "com\.example\.eyeaccess" ci-logs/device-16k.log | grep -i -E "die|kill|crash|exit|signal|anr" | head -60 | cut -c1-300 | sed 's#^#| #' || true

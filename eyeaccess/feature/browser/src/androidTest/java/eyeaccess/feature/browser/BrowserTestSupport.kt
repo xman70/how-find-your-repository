@@ -19,6 +19,7 @@ import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
+import okhttp3.Headers
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.json.JSONObject
@@ -284,6 +285,9 @@ internal class TestWebServer(
     /** The Cookie header of each request, by path; an empty string when there was none. */
     val cookiesSent = ConcurrentHashMap<String, String>()
 
+    /** Every header of the latest request for each path. */
+    val headersSent = ConcurrentHashMap<String, Headers>()
+
     init {
         if (certificate != null) {
             server.useHttps(HandshakeCertificates.Builder().heldCertificate(certificate).build().sslSocketFactory())
@@ -295,6 +299,7 @@ internal class TestWebServer(
                 val path = request.url.encodedPath
                 requestedPaths += path
                 cookiesSent[path] = request.headers["Cookie"].orEmpty()
+                headersSent[path] = request.headers
                 return routes[path] ?: MockResponse.Builder().code(404).build()
             }
         }

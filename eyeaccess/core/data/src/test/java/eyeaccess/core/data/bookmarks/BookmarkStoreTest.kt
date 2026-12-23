@@ -1,5 +1,6 @@
 package eyeaccess.core.data.bookmarks
 
+import androidx.datastore.core.CorruptionException
 import eyeaccess.core.model.Bookmark
 import eyeaccess.core.model.BookmarkAddResult
 import eyeaccess.core.model.StoredBookmarks
@@ -53,6 +54,17 @@ class BookmarkStoreTest {
         assertEquals(listOf(BookmarkAddResult.ADDED, BookmarkAddResult.ADDED, BookmarkAddResult.UPDATED), results)
         assertEquals(listOf(bookmark(1, "Renamed"), bookmark(2)), stored.items)
         assertFalse(stored.wereReset)
+    }
+
+    /** The parser's own message quotes the file, and Google Play shows a developer crash reports. */
+    @Test
+    fun theErrorForADamagedFileQuotesNothingFromIt() {
+        val damaged = """{"schemaVersion":1,"bookmarks":[{"url":"https://example.com/private-page","title":"Private title"}"""
+        val error = assertThrows(CorruptionException::class.java) {
+            runBlocking { BookmarkSerializer.readFrom(damaged.byteInputStream()) }
+        }
+        val messages = generateSequence<Throwable>(error) { it.cause }.flatMap { listOf(it) + it.suppressed }.map { it.toString() }.toList()
+        assertTrue(messages.toString(), messages.none { it.contains("private", ignoreCase = true) })
     }
 
     @Test

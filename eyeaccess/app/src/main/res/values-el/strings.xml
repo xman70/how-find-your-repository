@@ -24,10 +24,10 @@
     <string name="about_version">Έκδοση %1$s</string>
     <string name="about_web_engine">Οι ιστοσελίδες εμφανίζονται από το Android System WebView: %1$s</string>
     <string name="about_web_engine_missing">Το Android System WebView δεν είναι διαθέσιμο σε αυτή τη συσκευή, οπότε ο περιηγητής δεν μπορεί να εμφανίσει ιστοσελίδες.</string>
-    <string name="about_status_title">Έκδοση ανάπτυξης</string>
-    <string name="about_status_body">Αυτή η έκδοση είναι η Φάση 6: ρύθμιση κάμερας, βαθμονόμηση, ένας πειραματικός δείκτης βλέμματος, ένα πληκτρολόγιο βλέμματος για αγγλικά και ελληνικά, ένας πειραματικός περιηγητής ιστού με το βλέμμα και, ως πειραματικοί τρόποι χειρισμού, έλεγχος με το κεφάλι, σάρωση, διακόπτης με κίνηση του προσώπου, διόρθωση μετατόπισης, υπενθυμίσεις ξεκούρασης, Γρήγορες απαντήσεις και προαιρετική ομιλία, για δοκιμές. Η ακρίβειά της στην παρακολούθηση του βλέμματος, η ταχύτητα πληκτρολόγησης, η περιήγηση και οι τρόποι χειρισμού δεν έχουν μετρηθεί με συμμετέχοντες. Δεν έχει δοκιμαστεί με άτομα με κινητικές αναπηρίες και δεν είναι έτοιμη για καθημερινή χρήση.</string>
-    <string name="about_licences_title">Λογισμικό ανοιχτού κώδικα</string>
-    <string name="about_licences_body">Το EyeAccess είναι φτιαγμένο με λογισμικό ανοιχτού κώδικα, μεταξύ άλλων τα AndroidX με το CameraX και το Webkit, Jetpack Compose, την τυπική βιβλιοθήκη της Kotlin, τα kotlinx.coroutines και kotlinx.serialization και το MediaPipe Tasks της Google με το μοντέλο Face Landmarker, τα οποία διανέμονται με την άδεια Apache License 2.0, καθώς και τα Protocol Buffers, που χρησιμοποιεί το MediaPipe, με την άδεια BSD 3-Clause. Κατά τη δημιουργία της εφαρμογής, το EyeAccess αλλάζει μία κλάση του MediaPipe ώστε να μη συλλέγονται ποτέ στατιστικά χρήσης του MediaPipe. Οι ιστοσελίδες εμφανίζονται από το Android System WebView, που είναι μέρος της συσκευής σας και όχι του EyeAccess.</string>
+    <string name="about_status_title">Δοκιμαστική έκδοση</string>
+    <string name="about_status_body">Το EyeAccess βρίσκεται ακόμη σε ανάπτυξη και δοκιμή. Έχει ρύθμιση κάμερας, βαθμονόμηση, έναν πειραματικό δείκτη βλέμματος, ένα πληκτρολόγιο βλέμματος για αγγλικά και ελληνικά, έναν πειραματικό περιηγητή ιστού με το βλέμμα και, ως πειραματικούς τρόπους χειρισμού, έλεγχο με το κεφάλι, σάρωση, διακόπτη με κίνηση του προσώπου, διόρθωση μετατόπισης, υπενθυμίσεις ξεκούρασης, Γρήγορες απαντήσεις και προαιρετική ομιλία. Η ακρίβειά του στην παρακολούθηση του βλέμματος, η ταχύτητα πληκτρολόγησης, η περιήγηση και οι τρόποι χειρισμού δεν έχουν μετρηθεί με συμμετέχοντες. Δεν έχει δοκιμαστεί με άτομα με κινητικές αναπηρίες και δεν είναι έτοιμο για καθημερινή χρήση.</string>
+    <string name="about_licences_title">Λογισμικό και δεδομένα τρίτων</string>
+    <string name="about_licences_body">Το EyeAccess είναι φτιαγμένο με λογισμικό ανοιχτού κώδικα, μοντέλα προσώπου και λίστες λέξεων που έφτιαξαν άλλοι. Η επόμενη οθόνη αναφέρει κάθε μέρος, τους δημιουργούς του, την άδειά του και τους όρους του. Οι ιστοσελίδες εμφανίζονται από το Android System WebView, που είναι μέρος της συσκευής σας και όχι του EyeAccess.</string>
     <string name="gaze_pause">Παύση ελέγχου με το βλέμμα</string>
     <string name="gaze_resume">Συνέχιση ελέγχου με το βλέμμα</string>
     <string name="home_calibrate">Βαθμονόμηση ελέγχου με το βλέμμα</string>
@@ -37,8 +37,21 @@
     <string name="home_keyboard_practice">Δοκιμή του πληκτρολογίου</string>
     <string name="home_typing_test">Δοκιμή πληκτρολόγησης (πιλοτική)</string>
     <string name="home_browser">Περιηγητής ιστού (πειραματικός)</string>
-    <string name="about_word_lists_title">Λίστες λέξεων</string>
-    <string name="about_word_lists_body">Οι προτάσεις λέξεων προέρχονται από τις λίστες συχνότητας λέξεων του 2018 του FrequencyWords του Hermit Dave (github.com/hermitdave/FrequencyWords), που φτιάχτηκαν από υπότιτλους του OpenSubtitles.org (www.opensubtitles.org) στη συλλογή OPUS OpenSubtitles2018 (Lison και Tiedemann, 2016). Οι λίστες διατίθενται με την άδεια Creative Commons Αναφορά Δημιουργού - Παρόμοια Διανομή 4.0 Διεθνές (creativecommons.org/licenses/by-sa/4.0) και περιλαμβάνονται αμετάβλητες, χωρίς καμία εγγύηση· η εφαρμογή επιλέγει μόνο ποιες από τις λέξεις τους θα προτείνει.</string>
+
+    <!-- Licences and notices of third-party software and data (ADR-050). -->
+    <string name="notices_title">Άδειες και γνωστοποιήσεις</string>
+    <string name="notices_intro">Αυτά είναι τα μέρη του EyeAccess που έφτιαξαν άλλοι. Κάθε μέρος διατηρεί τη δική του άδεια. Τα ονόματα, οι άδειες και οι γνωστοποιήσεις εμφανίζονται όπως τα έγραψαν οι δημιουργοί τους, στα αγγλικά.</string>
+    <string name="notices_copyright">Πνευματικά δικαιώματα: %1$s</string>
+    <string name="notices_licence">Άδεια: %1$s</string>
+    <string name="notices_mediapipe_note">Το MediaPipe βρίσκει το πρόσωπο και τα μάτια στην εικόνα της κάμερας, μέσα σε αυτό το τηλέφωνο. Η γνωστοποίησή του αναφέρει ότι το MediaPipe στέλνει στην Google δεδομένα για την απόδοση και τη χρήση του. Στο EyeAccess αυτό είναι απενεργοποιημένο: κατά τη δημιουργία της εφαρμογής, το EyeAccess αλλάζει μία κλάση του MediaPipe ώστε τα δεδομένα αυτά να μη συλλέγονται ποτέ και αφήνει έξω τη βιβλιοθήκη που θα τα έστελνε.</string>
+    <string name="notices_models_note">Οι κάρτες των μοντέλων της Google θέτουν αυτούς τους όρους: τα μοντέλα δεν προορίζονται για αποφάσεις κρίσιμες για την ανθρώπινη ζωή. Δεν ταυτοποιούν ανθρώπους, και η επιτήρηση και η αναγνώριση ταυτότητας είναι εκτός του σκοπού τους. Το EyeAccess τα χρησιμοποιεί μόνο για να βρίσκει το πρόσωπο, τα μάτια και τις κινήσεις του προσώπου, μέσα σε αυτό το τηλέφωνο.</string>
+    <string name="notices_open_notice">Ανάγνωση γνωστοποίησης: %1$s</string>
+    <string name="notices_texts_title">Κείμενα των αδειών</string>
+    <string name="notices_page">Σελίδα %1$d από %2$d</string>
+    <string name="notices_previous">Προηγούμενη σελίδα</string>
+    <string name="notices_next">Επόμενη σελίδα</string>
+    <string name="notices_beginning">Αρχή της γνωστοποίησης</string>
+    <string name="notices_word_lists_note">Οι προτάσεις λέξεων προέρχονται από τις λίστες συχνότητας λέξεων του 2018 του FrequencyWords του Hermit Dave (github.com/hermitdave/FrequencyWords), που φτιάχτηκαν από υπότιτλους του OpenSubtitles.org (www.opensubtitles.org) στη συλλογή OPUS OpenSubtitles2018 (Lison και Tiedemann, 2016). Οι λίστες διατίθενται με την άδεια Creative Commons Αναφορά Δημιουργού - Παρόμοια Διανομή 4.0 Διεθνές (creativecommons.org/licenses/by-sa/4.0) και περιλαμβάνονται αμετάβλητες, χωρίς καμία εγγύηση· η εφαρμογή επιλέγει μόνο ποιες από τις λέξεις τους θα προτείνει.</string>
 
     <!-- Phase 6 -->
     <string name="gaze_pause_head">Παύση ελέγχου με το κεφάλι</string>

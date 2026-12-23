@@ -67,6 +67,7 @@ class ScreensTest : ReleaseTest() {
         visit("home_typing_test", "typing_title", "06-typing-test")
         visit("home_privacy", "privacy_title", "07-privacy")
         visit("home_about", "about_title", "08-about")
+        visitNotices()
 
         openFromHome("home_settings", "settings_title")
         inspect("09-settings")
@@ -95,6 +96,25 @@ class ScreensTest : ReleaseTest() {
         openFromHome("home_quick_answers", "quick_title")
         inspect("13-quick-answers")
         app.click(app.texts["quick_back"])
+        awaitHome()
+    }
+
+    /** TP-REL-04: the third-party notices, up to the beginning of MediaPipe's own notice file. */
+    private fun visitNotices() {
+        openFromHome("home_about", "about_title")
+        app.click(app.texts["notices_title"])
+        app.awaitHeading(app.texts["notices_title"])
+        val mediaPipe = app.texts["notices_open_notice", "MediaPipe Tasks"]
+        app.find("the control \"$mediaPipe\"") { app.shown(mediaPipe) }
+        app.toTop()
+        inspect("08b-licences-and-notices")
+        app.click(mediaPipe)
+        app.await("the contents of MediaPipe's notice") { app.shown(app.texts["notices_beginning"]) }
+        inspect("08c-contents-of-a-notice")
+        app.click(app.texts["notices_beginning"])
+        app.await("the beginning of MediaPipe's notice") { app.textStarting("MediaPipe Tasks Privacy Notice") }
+        inspect("08d-text-of-a-notice")
+        repeat(4) { back() }
         awaitHome()
     }
 

@@ -174,6 +174,7 @@ internal class AppDriver(var texts: AppTexts) {
     private fun UiObject2.withAncestors(): Sequence<UiObject2> = generateSequence(this) { it.parent }
 
     /** Every text and description on the screen, for the message of a failed test. */
+    @Suppress("DEPRECATION") // isChecked: its replacement, getChecked, needs API 36.
     fun screen(): String {
         val root = InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow ?: return "(no window in front)"
         val lines = mutableListOf("(window of ${root.packageName})")

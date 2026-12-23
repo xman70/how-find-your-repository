@@ -78,7 +78,7 @@ This folder is **self-contained**. The repository root holds an unrelated Python
 ./gradlew api28DebugAndroidTest api36DebugAndroidTest
 ```
 
-The second command runs the instrumented tests on Gradle-managed emulators with a Pixel 2 profile: API 28 (x86) and API 36 (x86_64). A third device, `api36ps16k`, runs them on an API 36 image with 16 KB memory pages (`./gradlew api36ps16kDebugAndroidTest`). AGP downloads the system images the first time they are used, provided their SDK licences have been accepted (in Android Studio's SDK Manager, or with `sdkmanager --licenses`). The emulators need hardware virtualisation.
+The second command runs the instrumented tests on Gradle-managed emulators with a Pixel 2 profile: API 28 (x86) and API 36 (x86_64). On an API 36 image with 16 KB memory pages they run on an emulator with 4 GB of memory, which `scripts/with_emulator.py` creates and removes (its first lines show the command), because a managed device has only 2 GB. AGP downloads the system images the first time they are used, provided their SDK licences have been accepted (in Android Studio's SDK Manager, or with `sdkmanager --licenses`). The emulators need hardware virtualisation.
 
 **The word lists.** The build downloads the FrequencyWords 2018 English and Greek word lists (`en_50k.txt` and `el_50k.txt`) from a pinned commit and stops unless their SHA-256 values match those pinned in `feature/keyboard/build.gradle.kts`. They are shipped unmodified and credited on the About screen (CC BY-SA 4.0; [docs/LEXICON_LICENCES.md](docs/LEXICON_LICENCES.md)). They are not stored in this repository.
 
