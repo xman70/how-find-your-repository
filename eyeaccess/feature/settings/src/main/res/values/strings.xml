@@ -6,7 +6,7 @@
     <string name="settings_dwell_value">%1$s seconds</string>
     <string name="settings_dwell_shorter">Shorter</string>
     <string name="settings_dwell_longer">Longer</string>
-    <string name="settings_dwell_help">How long you look at a control to select it, from %1$s to %2$s seconds. It takes effect once eye tracking is available.</string>
+    <string name="settings_dwell_help">How long you look at a control to select it, from %1$s to %2$s seconds. It applies when you select with your eyes or with head control.</string>
 
     <string name="settings_scale_title">Target size</string>
     <string name="settings_scale_standard">Standard</string>

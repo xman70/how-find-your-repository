@@ -10,7 +10,11 @@ Maven and prints:
   (check_16kb_alignment.py --elf), its consumer R8 rules and its manifest;
 * classes that reference networking packages (a privacy fact, not a verdict);
 * `javap -public` signatures of the API classes EyeAccess uses, and excerpts of the
-  published sources for behaviour that the signatures do not show.
+  published sources for behaviour that the signatures do not show;
+* traces of third-party code inside MediaPipe's native library (Phase 8, TP-REL-04): MediaPipe
+  publishes no list of it, so the names found there are what docs/THIRD_PARTY.md is based on;
+* the versions of the tools that check the release build: the bundletool that the pinned Android
+  Gradle plugin uses, UI Automator and the Accessibility Test Framework.
 
 Nothing here changes the build. Versions come from gradle/libs.versions.toml, so the
 facts always describe the version that is built.
@@ -287,6 +291,122 @@ def inspect_telemetry(jars: list[str], javap: str) -> None:
                 budget -= min(len(keep), 400) + len(strings[:80])
 
 
+# Third-party projects that MediaPipe's build can link into its native library (WORKSPACE and
+# MODULE.bazel at v1.3.0, and what those projects bundle themselves), each with text that its
+# compiled code usually leaves behind: source paths of assertions, symbol names, version strings.
+NATIVE_MARKERS = {
+    "Abseil": rb"absl|abseil",
+    "Protocol Buffers": rb"google/protobuf|google::protobuf|protobuf",
+    "TensorFlow Lite / LiteRT": rb"tflite|tensorflow/lite|litert",
+    "TensorFlow core": rb"tensorflow/(core|compiler|tsl)|tsl/",
+    "XNNPACK": rb"[Xx][Nn][Nn]_?[Pp][Aa][Cc][Kk]|xnn_",
+    "KleidiAI": rb"[Kk]leidi|kai_",
+    "cpuinfo": rb"cpuinfo",
+    "clog": rb"\bclog",
+    "pthreadpool": rb"pthreadpool",
+    "ruy": rb"\bruy|_ruy|N3ruy",
+    "gemmlowp": rb"gemmlowp",
+    "FlatBuffers": rb"flatbuffers",
+    "farmhash": rb"farmhash|[Ff]arm[Hh]ash",
+    "fft2d (Ooura)": rb"fft2d|rdft2d|\brdft\b",
+    "Eigen": rb"Eigen",
+    "OpenCV": rb"[Oo]pen[Cc][Vv]|N2cv|cv::",
+    "OpenCV 3rdparty: carotene": rb"carotene",
+    "OpenCV 3rdparty: zlib": rb"zlib|inflate [0-9]|deflate [0-9]",
+    "OpenCV 3rdparty: libpng": rb"libpng",
+    "OpenCV 3rdparty: libjpeg-turbo": rb"libjpeg|JPEG library|turbo version",
+    "OpenCV 3rdparty: libtiff": rb"libtiff|LIBTIFF",
+    "OpenCV 3rdparty: libwebp": rb"webp|WebP",
+    "OpenCV 3rdparty: OpenEXR/Imath": rb"[Oo]pen[Ee][Xx][Rr]|Imath",
+    "OpenCV 3rdparty: OpenJPEG": rb"openjpeg|opj_",
+    "OpenCV 3rdparty: ITT": rb"ittnotify|__itt",
+    "OpenCV 3rdparty: TBB": rb"\btbb\b|N3tbb",
+    "OpenCV 3rdparty: Tegra HAL": rb"tegra",
+    "glog": rb"glog|GLOG_|google::LogMessage",
+    "gflags": rb"gflags",
+    "RE2": rb"\bre2\b|N3re2|re2/",
+    "ICU": rb"\bicu[_/]|icudt",
+    "SentencePiece": rb"sentencepiece",
+    "darts-clone": rb"Darts",
+    "easyexif": rb"easyexif",
+    "stb": rb"stb_image|stbi_",
+    "libyuv": rb"libyuv",
+    "kissfft": rb"kiss_?fft",
+    "pffft": rb"pffft",
+    "minizip": rb"minizip|unzOpen",
+    "zlib": rb"deflate 1\.|inflate 1\.",
+    "BoringSSL": rb"BoringSSL|boringssl",
+    "curl": rb"libcurl|curl/",
+    "ML Drift": rb"ml_drift|ml-drift",
+    "OpenCL headers": rb"clCreate|OpenCL",
+    "nlohmann/json": rb"nlohmann",
+    "miniaudio": rb"miniaudio",
+    "Highway": rb"\bhwy\b|N3hwy",
+    "FP16": rb"\bfp16\b",
+    "Ceres": rb"ceres",
+    "Halide": rb"[Hh]alide",
+    "Skia": rb"\bSk[A-Z][a-z]+|skia",
+    "Rust crates": rb"/rustc/|\.cargo/registry",
+    "UTF (Plan 9)": rb"utf/rune|chartorune|runetochar",
+    "LLVM libc++": rb"libc\+\+|St6__ndk1",
+}
+SOURCE_PATH = re.compile(rb"[A-Za-z0-9_][A-Za-z0-9_+.\-/]*/[A-Za-z0-9_+.\-]+\.(?:cc|cpp|c|h|hpp|inc|S|rs)\b")
+
+
+def inspect_native_third_party(archive_path: str) -> None:
+    """Shows traces of third-party code in the native libraries of an AAR (arm64-v8a)."""
+    with zipfile.ZipFile(archive_path) as archive:
+        names = [n for n in archive.namelist() if n.startswith("jni/arm64-v8a/") and n.endswith(".so")]
+        for name in names:
+            body = archive.read(name)
+            log(f"--- {name}: {len(body)} bytes ---")
+            for title, pattern in NATIVE_MARKERS.items():
+                hits = re.findall(rb"[\x20-\x7e]*(?:" + pattern + rb")[\x20-\x7e]*", body)
+                examples = sorted({h.decode("ascii", "replace")[:110] for h in hits}, key=len)
+                shown = examples[:2] + examples[len(examples) // 2:len(examples) // 2 + 2]
+                log(f"  {title}: {len(hits)} strings" + (": " + " | ".join(dict.fromkeys(shown)) if shown else ""))
+            roots: dict[str, set[str]] = {}
+            for path in {p.decode("ascii", "replace") for p in SOURCE_PATH.findall(body)}:
+                roots.setdefault("/".join(path.split("/")[:3]), set()).add(path)
+            log(f"  source paths, by their first folders ({sum(len(v) for v in roots.values())} paths):")
+            for root in sorted(roots):
+                log(f"    {root}: {len(roots[root])}, e.g. {sorted(roots[root])[0][:140]}")
+            notices = re.findall(rb"[\x20-\x7e]*(?:[Cc]opyright|[Ll]icen[sc]ed? )[\x20-\x7e]*", body)
+            for text in sorted({n.decode("ascii", "replace")[:300] for n in notices}):
+                log(f"  copyright text: {text}")
+
+
+def print_release_tools(agp: str) -> None:
+    """Versions of the tools that check the release build (TEST_PLAN TP-REL-03, TP-REL-06)."""
+    for artifact in ("builder", "gradle", "sdk-common"):
+        for group_id in ("com.android.tools.build", "com.android.tools"):
+            pom, _ = fetch(maven_path(group_id, artifact, agp, ".pom"))
+            if pom is None:
+                continue
+            for dep in pom_dependencies(pom):
+                if "bundletool" in dep[1] or "aapt2-proto" in dep[1]:
+                    log(f"{group_id}:{artifact}:{agp} depends on {dep[0]}:{dep[1]}:{dep[2]} ({dep[3]})")
+    for coordinate in (
+        "com.android.tools.build:bundletool",
+        "androidx.test.uiautomator:uiautomator",
+        "com.google.android.apps.common.testing.accessibility.framework:accessibility-test-framework",
+        "androidx.compose.ui:ui-test-junit4-accessibility",
+    ):
+        group_id, artifact = coordinate.split(":")
+        print_metadata(group_id, artifact)
+    for coordinate in (
+        "androidx.test.uiautomator:uiautomator:2.4.1",
+        "com.google.android.apps.common.testing.accessibility.framework:accessibility-test-framework:4.1.1",
+        "androidx.compose.ui:ui-test-junit4-accessibility-android:1.13.1",
+        "androidx.compose.ui:ui-test-junit4-accessibility:1.13.1",
+    ):
+        group_id, artifact, version = coordinate.split(":")
+        pom, url = fetch(maven_path(group_id, artifact, version, ".pom"))
+        log(f"{coordinate}: " + (url or "POM NOT FOUND"))
+        for dep in pom_dependencies(pom) if pom else []:
+            log(f"  depends on {dep[0]}:{dep[1]}:{dep[2]} ({dep[3]})")
+
+
 def print_history(coordinate: str) -> None:
     group_id, artifact = coordinate.split(":")
     data, _url = fetch(f"{group_id.replace('.', '/')}/{artifact}/maven-metadata.xml")
@@ -393,6 +513,15 @@ def main() -> int:
         if group_id == "com.google.mediapipe":
             print_sources(coordinate, group_id, artifact, version)
         end_group()
+
+    group("Third-party code inside MediaPipe's native library (TP-REL-04)")
+    vision = "com.google.mediapipe_tasks-vision_" + versions["mediapipe"]
+    inspect_native_third_party(os.path.join(args.out, vision + ".archive"))
+    end_group()
+
+    group("Tools for the checks of the release build")
+    print_release_tools(versions["agp"])
+    end_group()
 
     group("MediaPipe and the Google data transport library (telemetry inspection)")
     inspect_telemetry(jars, args.javap)

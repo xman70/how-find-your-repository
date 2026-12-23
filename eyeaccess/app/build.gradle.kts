@@ -25,8 +25,8 @@ android {
         applicationId = "com.example.eyeaccess"
         minSdk = 28
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.7.0-phase7"
+        versionCode = 7
+        versionName = "0.8.0-phase8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -72,6 +72,16 @@ android {
         // are left out, so that no screen mixes a third language with English.
         generateLocaleConfig = true
         localeFilters += listOf("en", "el")
+    }
+
+    // The release is an Android App Bundle (Phase 8, ADR-049): Google Play builds the APKs for each
+    // device from it. Play would leave out every language that is not in the device's settings,
+    // Greek among them, and EyeAccess offers its languages inside the app (ADR-042). So the
+    // language resources are not split off: every device gets English and Greek.
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 
     lint {

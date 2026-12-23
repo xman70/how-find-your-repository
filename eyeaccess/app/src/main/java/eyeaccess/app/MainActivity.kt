@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.contentcapture.ContentCaptureManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -22,8 +23,23 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             setRecentsScreenshotEnabled(false)
         }
+        turnOffContentCapture()
         setContent {
             EyeAccessApp(container)
+        }
+    }
+
+    /**
+     * Turns off Android's Content Capture for this activity (ADR-048). On some devices it is on by
+     * default and gives a system service the text of the screens of an app, for features on the
+     * device: in EyeAccess that would include typed text and web pages. Android does not keep the
+     * choice after a restart, so it is made every time the activity is created. The manager is
+     * absent where the device has no such service. Android honours the call only for apps that
+     * target API 36 or lower, one of the reasons to stay there (ADR-004).
+     */
+    private fun turnOffContentCapture() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            getSystemService(ContentCaptureManager::class.java)?.setContentCaptureEnabled(false)
         }
     }
 

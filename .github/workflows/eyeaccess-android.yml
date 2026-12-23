@@ -177,13 +177,32 @@ jobs:
         run: python3 -I scripts/audit_sources.py .
 
       # Required from Phase 2: MediaPipe needs keep rules, and R8 must accept the classes
-      # that the excluded libraries would have provided (ADR-020).
-      - name: Release build with R8
+      # that the excluded libraries would have provided (ADR-020). Phase 8 adds the App Bundle,
+      # which is what Google Play takes (ADR-049). Neither is signed here: the repository and CI
+      # hold no signing key (docs/RELEASE_GUIDE.md).
+      - name: Release build with R8 - APK and App Bundle
         id: release-build
         if: ${{ !cancelled() }}
         run: |
           mkdir -p ci-logs
-          ./gradlew --stacktrace --continue assembleRelease 2>&1 | tee ci-logs/gradle-release.log
+          ./gradlew --stacktrace --continue assembleRelease :app:bundleRelease 2>&1 | tee ci-logs/gradle-release.log
+          ls -l app/build/outputs/apk/release app/build/outputs/bundle/release
+
+      # The release manifest itself (TP-REL-05), with the same rules as the debug one above; it
+      # must also not be debuggable.
+      - name: TP-PRIV-01 merged manifest audit of the release build
+        if: ${{ !cancelled() }}
+        run: >
+          python3 -I scripts/audit_manifest.py --build-dir app/build --variant release
+          --config config/manifest-audit.json
+          --blame app/build/outputs/logs/manifest-merger-release-report.txt
+
+      # TP-REL-04: every library of the release build and the licence its POM declares.
+      - name: TP-REL-04 licences of the release libraries
+        if: ${{ !cancelled() }}
+        run: >
+          python3 -I scripts/third_party_notices.py ci-logs/deps-releaseRuntimeClasspath.txt
+          --notices app/src/main/assets/notices --report-only
 
       # Saved once the release build has resolved every configuration, and only when the
       # restored cache was not an exact match, so an incomplete cache is never kept under the

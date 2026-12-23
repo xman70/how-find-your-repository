@@ -6,7 +6,7 @@
     <string name="settings_dwell_value">%1$s δευτερόλεπτα</string>
     <string name="settings_dwell_shorter">Συντομότερος</string>
     <string name="settings_dwell_longer">Μεγαλύτερος</string>
-    <string name="settings_dwell_help">Πόσο χρόνο κοιτάτε ένα στοιχείο ελέγχου για να το επιλέξετε, από %1$s έως %2$s δευτερόλεπτα. Θα ισχύσει όταν γίνει διαθέσιμη η παρακολούθηση ματιών.</string>
+    <string name="settings_dwell_help">Πόσο χρόνο κοιτάτε ένα στοιχείο ελέγχου για να το επιλέξετε, από %1$s έως %2$s δευτερόλεπτα. Ισχύει όταν επιλέγετε με τα μάτια ή με τον έλεγχο με το κεφάλι.</string>
 
     <string name="settings_scale_title">Μέγεθος στόχων</string>
     <string name="settings_scale_standard">Κανονικό</string>

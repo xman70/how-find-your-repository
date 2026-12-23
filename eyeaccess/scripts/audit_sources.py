@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TEST_PLAN TP-PRIV-05 (code-search rules), Phase 7.
+"""TEST_PLAN TP-PRIV-05 (code-search rules), Phase 8.
 
 Scans the production Kotlin sources (src/main of every app module) for calls that could log,
 print, store or send user content, or expose the app to web content.
@@ -70,6 +70,10 @@ Phase 7 rules (ADR-045, the camera probe, a test fixture never published):
   * it has no file access and no storage, starts no activity and no foreground service, and its
     accessibility service and input method read nothing: no window content, accessibility events
     beyond the empty override, key events, gestures, input connection or field attributes.
+
+Phase 8 rules (ADR-048, Content Capture):
+  * the app's only activity turns Android's Content Capture off and keeps its picture out of the
+    recent-apps view: the calls must be there (REQUIRED_CALLS), and nothing turns either back on.
 
 Later phases relax a rule only for the module that owns the capability and record the change
 in TEST_PLAN.md.
@@ -156,6 +160,11 @@ RULES = [
         "screen capture (never allowed, ADR-044)",
         (),
     ),
+    (
+        re.compile(r"\bsetContentCaptureEnabled\(\s*true\b|\bsetRecentsScreenshotEnabled\(\s*true\b"),
+        "Content Capture or the recent-apps picture turned back on (ADR-033, ADR-048)",
+        (),
+    ),
     (re.compile(r"\bandroid\.speech\.tts\b|\bTextToSpeech\b"), "text-to-speech outside the app's speech output (ADR-041)", (SPEECH,)),
     (re.compile(r"\bsynthesizeToFile\b"), "speech written to a file (spoken text is never stored, ADR-041)", ()),
     (re.compile(r"\bSpeechRecognizer\b|\bRecognizerIntent\b"), "speech recognition (EyeAccess has no microphone access)", ()),
@@ -175,6 +184,15 @@ RULES = [
     # The browser must import Bitmap for one thing only: the favicon parameter of
     # WebViewClient.onPageStarted, which it ignores. BROWSER_RULES allow nothing else.
     (re.compile(r"\bandroid\.graphics\.Bitmap\b"), "camera, MediaPipe or image data outside :core:tracking (rule R-1)", (TRACKING, BROWSER)),
+]
+
+# Calls that must be in a file: (file, pattern, what it does). A rule above cannot notice that a
+# protection was removed; this list does.
+MAIN_ACTIVITY = "app/src/main/java/eyeaccess/app/MainActivity.kt"
+REQUIRED_CALLS = [
+    (MAIN_ACTIVITY, re.compile(r"\?\.setContentCaptureEnabled\(false\)"), "Content Capture turned off for the app's activity (ADR-048)"),
+    (MAIN_ACTIVITY, re.compile(r"^\s*turnOffContentCapture\(\)\s*$", re.MULTILINE), "Content Capture turned off when the activity is created (ADR-048)"),
+    (MAIN_ACTIVITY, re.compile(r"\bsetRecentsScreenshotEnabled\(false\)"), "no picture of the app in the recent-apps view (ADR-033)"),
 ]
 
 # Rules for :feature:browser only: a Bitmap may appear in the import and as the ignored favicon
@@ -410,6 +428,11 @@ def main():
                 findings.append((relative, number, "saved instance state in the keyboard spike (only the explanation screen's onCreate signature may name Bundle)", stripped))
             if relative.startswith(BROWSER) and BROWSER_BITMAP.search(code) and not BROWSER_BITMAP_ALLOWED.search(code):
                 findings.append((relative, number, "image data in :feature:browser (only the ignored onPageStarted favicon is allowed)", stripped))
+    for relative, pattern, what in REQUIRED_CALLS:
+        path = root / relative
+        source = path.read_text(encoding="utf-8") if path.is_file() else ""
+        if not pattern.search(source):
+            findings.append((relative, 1, "a required protection is missing", what))
     for relative, number, reason, text in findings:
         print(f"::error file={escape_property('eyeaccess/' + relative)},line={number},title=TP-PRIV-05 {escape_property(reason)}::{escape_data(text)}")
     if findings:
@@ -451,7 +474,8 @@ def main():
             "access where typed text is held; the system pointer reads no window content, events or keys, keeps its "
             "gestures-only configuration and stores only the consent; the keyboard spike reads only each field's inputType "
             "and imeOptions, never its text, selection, cursor or app, and learns and keeps nothing; the camera probe "
-            "reads no image and nothing of the screen or of any field, keeps nothing and starts no screen."
+            "reads no image and nothing of the screen or of any field, keeps nothing and starts no screen; "
+            "the activity turns Content Capture and its recent-apps picture off, and nothing turns them on."
         )
     )
     return 0

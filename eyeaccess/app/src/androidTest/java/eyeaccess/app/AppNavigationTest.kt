@@ -1,6 +1,9 @@
 package eyeaccess.app
 
 import android.content.Context
+import android.os.Build
+import android.util.Log
+import android.view.contentcapture.ContentCaptureManager
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -20,6 +23,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import eyeaccess.core.model.AppSettings
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.first
@@ -27,6 +31,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -39,7 +44,8 @@ import eyeaccess.feature.settings.R as SettingsR
 /**
  * TEST_PLAN TP-INST-01 (navigation and both back routes, state after recreation),
  * TP-INST-02 (every actionable element has a label), the DataStore part of TP-INST-07
- * (delete all data) and the settings-reset notice (ARCHITECTURE §14). Launching MainActivity
+ * (delete all data), the settings-reset notice (ARCHITECTURE §14) and Content Capture being off
+ * (ADR-048). Launching MainActivity
  * in these tests is also the launch check of Gate G1 on the API 28 and API 36 emulators.
  *
  * Two facts shape the helpers below.
@@ -236,6 +242,21 @@ class AppNavigationTest {
         assertHomeShown()
     }
 
+    /**
+     * ADR-048: Android's Content Capture is off for the activity. The manager exists only where
+     * the device has a Content Capture service that accepts the app; the log says which case this
+     * emulator is.
+     */
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.Q)
+    @Test
+    fun contentCaptureIsOff() {
+        scenario.onActivity { activity ->
+            val manager = activity.getSystemService(ContentCaptureManager::class.java)
+            Log.i(TAG, "Content Capture manager on API ${Build.VERSION.SDK_INT}: ${if (manager == null) "absent" else "present"}")
+            assertFalse("Content Capture is on for the activity", manager?.isContentCaptureEnabled == true)
+        }
+    }
+
     @Test
     fun everyActionableElementHasALabel() {
         assertActionsLabelled("Onboarding")
@@ -267,6 +288,7 @@ class AppNavigationTest {
     }
 
     private companion object {
+        const val TAG = "EyeAccessTest"
         const val TIMEOUT_MILLIS = 10_000L
     }
 }
