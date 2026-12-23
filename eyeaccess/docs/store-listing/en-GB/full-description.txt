@@ -1,0 +1,29 @@
+EyeAccess is an experimental web browser and keyboard that you control with your eyes or your head, through the front camera of your phone. It is made for people who find a touch screen hard or impossible to use. This is a test version: how well it works has not been measured with the people it is made for.
+
+What you can do
+• Browse the web: open pages and links, scroll, use tabs and save bookmarks.
+• Type in English and Greek on a large on-screen keyboard with word suggestions.
+• Select a button by looking at it for a moment. You choose for how long, and how large the buttons are.
+• Choose another way to control the app: turning your head, scanning with a switch, a keyboard key or a facial gesture.
+• Have text and quick answers spoken by your phone, if you turn speech on.
+• Use every screen by touch as well, so that someone can help you set it up.
+
+What is experimental
+The eye pointer, the web browser, head control, scanning, the facial gesture switch, drift correction and quick answers are experimental. Their accuracy, speed and comfort have not been measured with participants. This version has been tested on Android emulators only, not yet on phones and not with people with disabilities. Results can depend on the light, glasses, your distance from the phone and how far your head moves.
+
+What you need
+• A phone or tablet with Android 9 or later and a front camera. We do not know yet which models work well.
+• A stand or mount that holds the phone still in front of your face.
+• Someone who can help with the first set-up.
+
+What it does not do
+EyeAccess controls only its own browser and keyboard. It cannot operate other apps, phone calls or the phone's own screens.
+
+Not for emergencies
+Do not rely on EyeAccess in an emergency or as your only way to communicate. Always keep another way to call for help.
+
+Not a medical device
+EyeAccess is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. For medical advice, diagnosis or treatment, ask a healthcare professional.
+
+Your privacy
+EyeAccess uses the camera to find your face and eyes. The pictures are examined on your phone and are never saved or sent. There are no user accounts, no advertising and no analytics. The websites you open receive what any browser sends. The privacy policy, in the app and on the web, describes all of this.

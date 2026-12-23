@@ -1,0 +1,1 @@
+First version for the closed test: a web browser and a keyboard for English and Greek, controlled with the eyes, the head, scanning or touch. All eye and head control is experimental, and nothing has been measured with participants yet. EyeAccess is not for emergencies and must not be anyone's only way to communicate.

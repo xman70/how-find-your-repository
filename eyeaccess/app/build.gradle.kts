@@ -1,3 +1,5 @@
+import groovy.json.JsonSlurper
+
 // :app: single activity, navigation, manual DI container, onboarding and home.
 plugins {
     alias(libs.plugins.android.application)
@@ -10,6 +12,11 @@ plugins {
     id("eyeaccess.library-notice")
 }
 
+// The owner's decisions about publishing (docs/RELEASE_GUIDE.md). An empty text is a decision not
+// made yet; the Privacy policy screen then says that this is an unpublished test version.
+val publisher = JsonSlurper().parse(rootProject.file("config/publisher.json"), "UTF-8") as Map<*, *>
+fun publisherText(name: String): String = publisher[name] as String
+
 android {
     namespace = "eyeaccess.app"
     // API 37.1: Compose 1.13 declares minCompileSdk 37.1 in its AAR metadata (ADR-004).
@@ -20,14 +27,17 @@ android {
     }
 
     defaultConfig {
-        // Placeholder until the owner chooses the application ID (ADR-018).
-        // It is not meant for publication.
-        applicationId = "com.example.eyeaccess"
+        // A placeholder, not meant for publication, until the owner chooses the ID (ADR-018).
+        applicationId = publisherText("applicationId")
         minSdk = 28
         targetSdk = 36
         versionCode = 7
         versionName = "0.8.0-phase8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        for ((field, name) in listOf("DEVELOPER_NAME" to "developerName", "PRIVACY_CONTACT" to "privacyContact", "PRIVACY_POLICY_ADDRESS" to "privacyPolicyAddress")) {
+            val text = publisherText(name).replace("\\", "\\\\").replace("\"", "\\\"")
+            buildConfigField("String", field, "\"$text\"")
+        }
     }
 
     buildTypes {

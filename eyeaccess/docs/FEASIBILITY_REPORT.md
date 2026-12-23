@@ -338,7 +338,7 @@ Calibration-free pursuits and gaze gestures are valuable fallbacks, but stay exp
 - Native libraries loaded with `System.load()` must be read-only.
 - Background audio is hardened.
 
-Moving to targetSdk 37 is planned for Phase 8, or earlier if Play requires it.
+Moving to targetSdk 37 was planned for Phase 8, or earlier if Play required it. **The Phase 8 review (23 December 2026) keeps 36** (ADR-004): at target 37 an app can no longer turn off Android's Content Capture without blocking screenshots (Android Developers, 2026b; 2026ao), which outweighs the advantages for now. Local addresses in WebView then need the app's `ACCESS_LOCAL_NETWORK` permission (Android Developers, 2026ap).
 
 ### 5.2 Permissions
 
@@ -370,8 +370,9 @@ In Phase 0 these pages could be read only through search summaries. In Phase 7 t
   - The API must not be used to work around Android's security or privacy controls, its use "must be documented in the Google Play listing", and narrower APIs must be used where they are enough (n.d.c).
 - **Data safety (primary since Phase 7):** "Collect" means "transmitting data from your app off a user’s device", and data processed only on the device need not be disclosed (Google Play Console Help, n.d.b). Every app must still complete the form and link a privacy policy, and an on-device transfer to another app can count as sharing (ADR-044 f). EyeAccess processes camera frames only in memory and on the device. A privacy policy will still state this explicitly.
 - **Health apps declaration (primary, Phase 7; needed in Phase 8):** every app on Google Play must complete it, also in closed testing, and one of its features to declare, "Physical Therapy and Rehabilitation", "Includes tools for those with disabilities to improve accessibility and mobility." (Google Play Console Help, n.d.j). A health or medical app that is not a regulated medical device must say so in its description, in the policy's own words (n.d.i). See ADR-044 (h).
+- **The release (primary, Phase 8, 23 December 2026):** all pages quoted here were read again, unchanged. The rules for the privacy policy, the listing, release notes, test tracks, signing and application IDs (n.d.o to n.d.ac) are in ADR-044, [PLAY_DECLARATIONS.md](PLAY_DECLARATIONS.md) and [RELEASE_GUIDE.md](RELEASE_GUIDE.md). Android System WebView tells every website the application ID (Android Developers, 2026ba; ADR-051).
 - **Keyboards (Phase 7 only):** the complete Developer Program Policy names neither keyboards nor input methods; its general rules on user data and spyware apply (n.d.h). Every app must respect other apps' `FLAG_SECURE` (n.d.h).
-- **16 KB memory pages (primary):** "Starting February 1, 2027, if your app updates don't support 16 KB memory page sizes, you won't be able to release these updates". This applies to apps targeting API 35+ on 64-bit devices (Android Developers, 2026d). MediaPipe ships native libraries. A forum post says MediaPipe packages support 16 KB from v0.10.26, but an older GitHub issue reports misalignment. **Unverified for 1.3.0: checking the built APK is a Phase 2 gate** (`zipalign -c -P 16`, `check_elf_alignment.sh` or APK Analyzer).
+- **16 KB memory pages (primary):** "Starting February 1, 2027, if your app updates don't support 16 KB memory page sizes, you won't be able to release these updates". This applies to apps targeting API 35+ on 64-bit devices (Android Developers, 2026d). MediaPipe ships native libraries. A forum post says MediaPipe packages support 16 KB from v0.10.26, but an older GitHub issue reports misalignment. **Unverified for 1.3.0 in Phase 0; confirmed since:** the libraries of the built APKs (Phase 2) and of the App Bundle (Phase 8) are aligned to 16 KB (TEST_PLAN TP-REL-02).
 
 ### 5.4 Regulatory note (flag only)
 
@@ -488,7 +489,8 @@ PROJECT_PLAN §6 holds the full register, with owners and triggers.
 
 **Software and data sources cited in the text (primary unless marked):**
 
-- MediaPipe (`google-ai-edge/mediapipe`): `FaceLandmarker.java`, the tasks-vision manifest and `version.bzl`. Licence Apache 2.0.
+- MediaPipe (`google-ai-edge/mediapipe`): `FaceLandmarker.java`, the tasks-vision manifest and `version.bzl`. Licence Apache 2.0. In Phase 8, at tag v1.3.0 (read 23 December 2026): `tasks/cc/core/task_runner.cc`, `tasks/cc/core/logging/factory/logging_factory.h`, `tasks/java/com/google/mediapipe/tasks/core/TaskRunner.java`, `tasks/java/com/google/mediapipe/tasks/retrieval/jni/BUILD`, `java/com/google/mediapipe/framework/jni/graph.cc` and `tasks/java/version_script.lds` (ADR-020).
+- Chromium (`chromium/chromium`, main branch, read 23 December 2026): `services/network/public/cpp/cors/cors.cc` and `services/network/cors/cors_url_loader.cc`, on extra request headers across sites (ADR-051).
 - MediaPipe samples (`google-ai-edge/mediapipe-samples`): the Face Landmarker Android `libs.versions.toml`.
 - Project Gameface (`google/project-gameface`): Android `build.gradle`, `AndroidManifest.xml` and README. Licence Apache 2.0. In Phase 7 the manifest was read again (21 December 2026): it declares `.CursorAccessibilityService` protected by `android.permission.BIND_ACCESSIBILITY_SERVICE`, and the CAMERA permission is its only permission.
 - Android Open Source Project (`aosp-mirror/platform_frameworks_base`, GitHub mirror, branch `android16-release`, read 21 December 2026): `services/accessibility/java/com/android/server/accessibility/AccessibilityServiceConnection.java`, `services/core/java/com/android/server/inputmethod/InputMethodBindingController.java`, `services/core/java/com/android/server/am/OomAdjuster.java` and `core/java/android/view/inputmethod/BaseInputConnection.java`; read on 22 December 2026, for the Back handling of ADR-047: `core/java/android/inputmethodservice/InputMethodService.java`, `core/java/android/view/ImeBackAnimationController.java` and `core/java/com/android/internal/pm/pkg/parsing/ParsingPackageUtils.java`; and, from the mirror's `main` branch (Android 16 development), `core/java/android/app/ActivityManager.java`. Licence Apache 2.0. The mirror has no Android 17 source (ADR-045) and no camera service source; for the camera service, LineageOS's copy of Android 16 was read instead (`LineageOS/android_frameworks_av`, branch `lineage-23.0`, 22 December 2026: `services/camera/libcameraservice/CameraService.cpp`, `common/Camera2ClientBase.cpp` and `device3/Camera3Device.cpp`), a derived version, not the official source.
@@ -502,7 +504,7 @@ Ablavatski, A., Vakunov, A., Grishchenko, I., Raveendran, K. and Zhdanovich, M. 
 
 Android Developers (2026a) *Behavior changes: apps targeting Android 16 or higher*. Available at: https://developer.android.com/about/versions/16/behavior-changes-16 (Accessed: 8 December 2026; read again on 21 December 2026).
 
-Android Developers (2026b) *Behavior changes: apps targeting Android 17 or higher*. Available at: https://developer.android.com/about/versions/17/behavior-changes-17 (Accessed: 8 December 2026; read again on 21 December 2026).
+Android Developers (2026b) *Behavior changes: apps targeting Android 17 or higher*. Available at: https://developer.android.com/about/versions/17/behavior-changes-17 (Accessed: 8 December 2026; read again on 21 and 23 December 2026).
 
 Android Developers (2026c) *Meet Google Play's target API level requirement*. Available at: https://developer.android.com/google/play/requirements/target-sdk (Accessed: 8 December 2026).
 
@@ -576,6 +578,40 @@ Android Developers (2026ak) *CameraAccessException* (API reference). Last update
 
 Android Developers (2026al) *Frequently asked questions* (Android developer verification). Last updated 3 December 2026. Available at: https://developer.android.com/developer-verification/guides/faq (Accessed: 22 December 2026). *(Added in Phase 7.)*
 
+Android Developers (2026am) *Android 17 features and changes list*. Last updated 9 November 2026. Available at: https://developer.android.com/about/versions/17/summary (Accessed: 23 December 2026). *(Added in Phase 8.)*
+
+Android Developers (2026an) *Release notes* (Android 17). Last updated 22 December 2026. Available at: https://developer.android.com/about/versions/17/release-notes (Accessed: 23 December 2026). *(Added in Phase 8.)*
+
+Android Developers (2026ao) *ContentCaptureManager* (API reference). Last updated 17 December 2026. Available at: https://developer.android.com/reference/android/view/contentcapture/ContentCaptureManager (Accessed: 23 December 2026). *(Added in Phase 8.)*
+
+Android Developers (2026ap) *Local network permission*. Last updated 4 December 2026. Available at: https://developer.android.com/privacy-and-security/local-network-permission (Accessed: 23 December 2026). *(Added in Phase 8.)*
+
+Android Developers (2026aq) *Adopting Encrypted Client Hello (ECH)*. Last updated 9 December 2026. Available at: https://developer.android.com/privacy-and-security/encrypted-client-hello (Accessed: 23 December 2026). *(Added in Phase 8.)*
+
+Android Developers (2026ar) *Network security configuration*. Last updated 9 December 2026. Available at: https://developer.android.com/privacy-and-security/security-config (Accessed: 23 December 2026). *(Added in Phase 8.)*
+
+Android Developers (2026as) *Android Certificate Transparency Policy*. Last updated 3 December 2026. Available at: https://developer.android.com/privacy-and-security/certificate-transparency-policy (Accessed: 23 December 2026). *(Added in Phase 8.)*
+
+Android Developers (2026at) *Configure the base module* (Android App Bundle). Last updated 1 December 2026. Available at: https://developer.android.com/guide/app-bundle/configure-base (Accessed: 23 December 2026). *(Added in Phase 8.)*
+
+Android Developers (2026au) *Sign your app*. Last updated 15 December 2026. Available at: https://developer.android.com/studio/publish/app-signing (Accessed: 23 December 2026). *(Added in Phase 8.)*
+
+Android Developers (2026av) *bundletool*. Last updated 28 August 2026. Available at: https://developer.android.com/tools/bundletool (Accessed: 23 December 2026). *(Added in Phase 8.)*
+
+Android Developers (2026aw) *Enable app optimization with R8*. Last updated 21 December 2026. Available at: https://developer.android.com/topic/performance/app-optimization/enable-app-optimization (Accessed: 23 December 2026). *(Added in Phase 8.)*
+
+Android Developers (2026ax) *Write automated tests with UI Automator*. Last updated 23 December 2026. Available at: https://developer.android.com/training/testing/other-components/ui-automator (Accessed: 23 December 2026). *(Added in Phase 8.)*
+
+Android Developers (2026ay) *Test Uiautomator* (release notes). Last updated 4 November 2026. Available at: https://developer.android.com/jetpack/androidx/releases/test-uiautomator (Accessed: 23 December 2026). *(Added in Phase 8.)*
+
+Android Developers (2026az) *Macrobenchmark instrumentation arguments*. Last updated 19 May 2026. Available at: https://developer.android.com/topic/performance/benchmarking/macrobenchmark-instrumentation-args (Accessed: 23 December 2026). *(Added in Phase 8.)*
+
+Android Developers (2026ba) *Webkit* (release notes). Last updated 16 December 2026. Available at: https://developer.android.com/jetpack/androidx/releases/webkit (Accessed: 23 December 2026). *(Added in Phase 8.)*
+
+Android Developers (2026bb) *Profile* (`androidx.webkit` API reference). Last updated 16 December 2026. Available at: https://developer.android.com/reference/androidx/webkit/Profile (Accessed: 23 December 2026). *(Added in Phase 8.)*
+
+Android Developers (2026bc) *Start the emulator from the command line*. Last updated 17 December 2026. Available at: https://developer.android.com/studio/run/emulator-commandline (Accessed: 23 December 2026). *(Added in Phase 8.)*
+
 Arif, A.S. and Stuerzlinger, W. (2009) 'Analysis of text entry performance metrics', in *2009 IEEE Toronto International Conference: Science and Technology for Humanity (TIC-STH)*. IEEE. doi: 10.1109/TIC-STH.2009.5444533. *(Added in Phase 4.)*
 
 Betke, M., Gips, J. and Fleming, P. (2002) 'The Camera Mouse: visual tracking of body features to provide computer access for people with severe disabilities', *IEEE Transactions on Neural Systems and Rehabilitation Engineering*. doi: 10.1109/TNSRE.2002.1021581. *(Added in Phase 6. The SciSpace record names an IEEE EMBS conference as the venue; its publisher field and the DOI are those of the journal named here.)*
@@ -633,6 +669,36 @@ Google Play Console Help (n.d.l) *Target API level requirements for Google Play 
 Google Play Console Help (n.d.m) *App testing requirements for new personal developer accounts*. Available at: https://support.google.com/googleplay/android-developer/answer/14151465 (Accessed: 22 December 2026; read directly). *(Added in Phase 7.)*
 
 Google Play Console Help (n.d.n) *Registering Play package names*. Available at: https://support.google.com/googleplay/android-developer/answer/16984799 (Accessed: 22 December 2026; read directly). *(Added in Phase 7.)*
+
+Google Play Console Help (n.d.o) *Create and set up your app*. Available at: https://support.google.com/googleplay/android-developer/answer/9859152 (Accessed: 23 December 2026; read directly). *(Added in Phase 8.)*
+
+Google Play Console Help (n.d.p) *Prepare and roll out a release*. Available at: https://support.google.com/googleplay/android-developer/answer/9859348 (Accessed: 23 December 2026; read directly). *(Added in Phase 8.)*
+
+Google Play Console Help (n.d.q) *Metadata*. Available at: https://support.google.com/googleplay/android-developer/answer/9898842 (Accessed: 23 December 2026; read directly). *(Added in Phase 8.)*
+
+Google Play Console Help (n.d.r) *Add preview assets to showcase your app*. Available at: https://support.google.com/googleplay/android-developer/answer/9866151 (Accessed: 23 December 2026; read directly). *(Added in Phase 8.)*
+
+Google Play Console Help (n.d.s) *Prepare your app for review*. Available at: https://support.google.com/googleplay/android-developer/answer/9859455 (Accessed: 23 December 2026; read directly). *(Added in Phase 8.)*
+
+Google Play Console Help (n.d.t) *Set up an open, closed, or internal test*. Available at: https://support.google.com/googleplay/android-developer/answer/9845334 (Accessed: 23 December 2026; read directly). *(Added in Phase 8.)*
+
+Google Play Console Help (n.d.u) *Use Play App Signing*. Available at: https://support.google.com/googleplay/android-developer/answer/9842756 (Accessed: 23 December 2026; read directly). *(Added in Phase 8.)*
+
+Google Play Console Help (n.d.v) *Use a pre-launch report to identify issues*. Available at: https://support.google.com/googleplay/android-developer/answer/9842757 (Accessed: 23 December 2026; read directly). *(Added in Phase 8.)*
+
+Google Play Console Help (n.d.w) *Monitor your app's technical quality with Android vitals*. Available at: https://support.google.com/googleplay/android-developer/answer/9844486 (Accessed: 23 December 2026; read directly). *(Added in Phase 8.)*
+
+Google Play Console Help (n.d.x) *Advertising ID*. Available at: https://support.google.com/googleplay/android-developer/answer/6048248 (Accessed: 23 December 2026; read directly). *(Added in Phase 8.)*
+
+Google Play Console Help (n.d.y) *Manage target audience and app content settings*. Available at: https://support.google.com/googleplay/android-developer/answer/9867159 (Accessed: 23 December 2026; read directly). *(Added in Phase 8.)*
+
+Google Play Console Help (n.d.z) *Content rating requirements for apps, games, and the ads served on both*. Available at: https://support.google.com/googleplay/android-developer/answer/9859655 (Accessed: 23 December 2026; read directly). *(Added in Phase 8.)*
+
+Google Play Console Help (n.d.aa) *Choose a category and tags for your app or game*. Available at: https://support.google.com/googleplay/android-developer/answer/9859673 (Accessed: 23 December 2026; read directly). *(Added in Phase 8.)*
+
+Google Play Console Help (n.d.ab) *Prevent unauthorized redistribution with automatic protection and prompt users to get your app on Google Play*. Available at: https://support.google.com/googleplay/android-developer/answer/10183279 (Accessed: 23 December 2026; read directly). *(Added in Phase 8.)*
+
+Google Play Console Help (n.d.ac) *Understanding Google Play's app account deletion requirements*. Available at: https://support.google.com/googleplay/android-developer/answer/13327111 (Accessed: 23 December 2026; read directly). *(Added in Phase 8.)*
 
 Grishchenko, I., Yan, G., Zanfir, A. and Bazavan, E.G. (2022) *Model card: Blendshape V2*. Google. Available at: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Blendshape%20V2.pdf (Accessed: 9 December 2026).
 
@@ -745,6 +811,10 @@ Zhang, X., Kulkarni, H. and Morris, M.R. (2017) 'Smartphone-based gaze gesture c
 | Google Play Console Help (n.d.a–n.d.n) | Policy statements: AccessibilityService, sensitive APIs, User Data, Data safety, foreground services, permission declarations, the complete Developer Program Policy, health apps, target API level, testing rules for new personal accounts, package-name registration | Phase 7: pages downloaded and read directly on 21 December 2026 (n.d.a–n.d.g) and 22 December 2026 (n.d.h–n.d.n); every quote in ADR-044 checked word for word against the saved page text | **Verified (primary)**. Re-read before Phase 8 and before any upload. |
 | Google Accessibility Help (n.d.) | Camera Switches | Search-engine summary; not read directly | **Secondary** |
 | Android Developers pages (2026v–ah) | Accessibility service and input-method APIs; background camera rules; Android 16 and 17 behaviour changes | Pages downloaded and read (21 December 2026); quotes in ADR-045 and ADR-047 checked word for word | **Verified (primary)** |
+| Android Developers pages (2026am–bb) | Android 17 changes, Content Capture, local network permission, App Bundle, signing, UI Automator, WebKit release notes | Phase 8: pages downloaded and read (23 December 2026); quotes in ADR-004 and ADR-048 to ADR-051 checked word for word | **Verified (primary)** |
+| Google Play Console Help (n.d.o–n.d.ac) | Rules for the privacy policy, listing, release notes, testing tracks, signing, audience, category, vitals | Phase 8: pages downloaded and read directly (23 December 2026), with n.d.a–n.d.n read again and unchanged; quotes checked word for word | **Verified (primary)**. The pages on financial features and government apps could not be opened. |
+| MediaPipe v1.3.0 source, Phase 8 | Which code creates the native usage logger (`task_runner.cc`, `logging_factory.h`, `TaskRunner.java`, the JNI build files and `version_script.lds`) | Source files downloaded and read (23 December 2026) | **Verified (primary, public source)**. Google's published binary may be built from other sources. |
+| Chromium source, Phase 8 | How WebView treats extra request headers across sites (`cors_url_loader.cc`) | Source file downloaded and read (23 December 2026) | **Verified (primary, source file)**; the behaviour was not measured |
 | AOSP source (Android 16) | How the system binds accessibility services and input methods, and how capabilities pass through bindings | Source files of the `android16-release` branch of the GitHub mirror downloaded and read (21 December 2026) | **Verified (primary) for Android 16 only**. No Android 17 source was available. |
 | MacRumors (2024) | iOS 18 Eye Tracking description | Search results | **Secondary** |
 | Dataset and lexicon licences | §4.3 | Gaze datasets: search summaries. Lexicons (Phase 4): the candidates' own README and LICENSE files, read at pinned commits ([LEXICON_LICENCES.md](LEXICON_LICENCES.md)); the CC BY-SA 4.0 legal code and the OPUS terms were not read (hosts blocked) | Gaze datasets: **Secondary**. Lexicons: **Verified (primary, project files)**; legal confirmation (D3) still needed. |

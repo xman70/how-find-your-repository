@@ -12,7 +12,8 @@ import eyeaccess.core.ui.components.EyeAccessScreen
 import eyeaccess.core.ui.components.NoticeCard
 
 /**
- * Version, development status and the way to the third-party licences and notices.
+ * Version, development status, the safety statement (also shown at the first start) and the way to
+ * the third-party licences and notices.
  *
  * @param webEngine the Android System WebView package and version that shows web pages, or null
  *   when the device has none; device test results record it (docs/DEVICE_TESTS.md).
@@ -43,6 +44,10 @@ fun AboutScreen(
         NoticeCard(
             title = stringResource(R.string.about_status_title),
             body = stringResource(R.string.about_status_body),
+        )
+        NoticeCard(
+            title = stringResource(R.string.onboarding_safety_title),
+            body = stringResource(R.string.onboarding_safety_body),
         )
         NoticeCard(
             title = stringResource(R.string.about_licences_title),

@@ -46,6 +46,7 @@ import eyeaccess.feature.calibration.CameraSetupScreen
 import androidx.compose.runtime.DisposableEffect
 import kotlinx.coroutines.flow.update
 import eyeaccess.feature.settings.PrivacyScreen
+import eyeaccess.feature.settings.Publisher
 import eyeaccess.feature.settings.SettingsScreen
 import eyeaccess.feature.settings.ControlSettingsScreen
 import eyeaccess.feature.calibration.GestureSwitchScreen
@@ -306,7 +307,10 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                 }
 
                 PrivacyRoute -> NavEntry(key) {
-                    PrivacyScreen(onBack = { backStack.pop() })
+                    PrivacyScreen(
+                        publisher = Publisher(BuildConfig.DEVELOPER_NAME, BuildConfig.PRIVACY_CONTACT, BuildConfig.PRIVACY_POLICY_ADDRESS),
+                        onBack = { backStack.pop() },
+                    )
                 }
 
                 ControlSettingsRoute -> NavEntry(key) {
@@ -410,7 +414,7 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                     )
                 }
 
-                else -> error("No destination for $key")
+                else -> error("There is no screen for this route")
             }
         },
     )

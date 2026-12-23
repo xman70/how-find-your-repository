@@ -1,6 +1,6 @@
 # EyeAccess: Architecture Decision Records
 
-**Status:** Phase 0 baseline, 8 December 2026. Updated at the end of Phase 1, 9 December 2026: ADR-004, -005, -017 and -019. Updated in Phase 2, 9 December 2026: ADR-006, -014 and -015, and the new ADR-020. Updated in Phase 3, 9 December 2026: the new ADR-021 to ADR-025. Updated in Phase 4, 9 and 10 December 2026: ADR-016 (licence review outcome) and ADR-022 (eye-control switch), and the new ADR-026 to ADR-028. Updated in Phase 5, 10, 11 and 16 December 2026: ADR-009 (Safe Browsing becomes opt-in) and the new ADR-029 to ADR-035; on 16 December, ADR-032 gained the Media Integrity setting and a corrected source for the Safe Browsing test address. Updated in Phase 6, 18 December 2026: the new ADR-036 to ADR-042, recorded before the code that depends on them; on 20 December, ADR-036, -037 and -039 to -042 were corrected or completed to match the code as built, and ADR-043 was added. Phase 7, 20 December 2026: Gates G2 to G6 were re-assessed first and all stay not assessed, because no device, pilot or study results exist (PROJECT_PLAN §8.8); no decision record changed because of them. On 21 December 2026 the primary Google Play policy text was read (ADR-044), and ADR-045 to ADR-047 were added for the two Phase 7 spikes. On 22 December 2026 ADR-044 was extended with the complete Developer Program Policy, the health-app and the target-API rules, ADR-046 and ADR-047 were corrected to match the code, and the camera probe's result (ADR-045) and the Gate G7 decision (ADR-010, -046, -047) were recorded.
+**Status:** Phase 0 baseline, 8 December 2026. Updated at the end of Phase 1, 9 December 2026: ADR-004, -005, -017 and -019. Updated in Phase 2, 9 December 2026: ADR-006, -014 and -015, and the new ADR-020. Updated in Phase 3, 9 December 2026: the new ADR-021 to ADR-025. Updated in Phase 4, 9 and 10 December 2026: ADR-016 (licence review outcome) and ADR-022 (eye-control switch), and the new ADR-026 to ADR-028. Updated in Phase 5, 10, 11 and 16 December 2026: ADR-009 (Safe Browsing becomes opt-in) and the new ADR-029 to ADR-035; on 16 December, ADR-032 gained the Media Integrity setting and a corrected source for the Safe Browsing test address. Updated in Phase 6, 18 December 2026: the new ADR-036 to ADR-042, recorded before the code that depends on them; on 20 December, ADR-036, -037 and -039 to -042 were corrected or completed to match the code as built, and ADR-043 was added. Phase 7, 20 December 2026: Gates G2 to G6 were re-assessed first and all stay not assessed, because no device, pilot or study results exist (PROJECT_PLAN §8.8); no decision record changed because of them. On 21 December 2026 the primary Google Play policy text was read (ADR-044), and ADR-045 to ADR-047 were added for the two Phase 7 spikes. On 22 December 2026 ADR-044 was extended with the complete Developer Program Policy, the health-app and the target-API rules, ADR-046 and ADR-047 were corrected to match the code, and the camera probe's result (ADR-045) and the Gate G7 decision (ADR-010, -046, -047) were recorded. Phase 8, 23 December 2026: Gates G2 to G6 were re-assessed first and all stay not assessed (PROJECT_PLAN §8.9). The Google Play pages were read again (ADR-044), the target-37 review was done (ADR-004), ADR-015, -018 and -020 were completed with what the release build showed, and ADR-048 to ADR-051 were added.
 
 Each record states:
 
@@ -15,7 +15,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 | 001 | Kotlin and Jetpack Compose, single activity | Accepted |
 | 002 | Keep EyeAccess in an isolated `eyeaccess/` folder of this repository | Accepted |
 | 003 | Gaze estimation: MediaPipe Face Landmarker plus per-user regression, behind `GazeEstimator` | Accepted |
-| 004 | API levels: minSdk 28, targetSdk 36, compileSdk 37.1 | Accepted (compileSdk raised from 37 to 37.1 in Phase 1) |
+| 004 | API levels: minSdk 28, targetSdk 36, compileSdk 37.1 | Accepted (compileSdk raised from 37 to 37.1 in Phase 1; targetSdk 36 confirmed by the Phase 8 review) |
 | 005 | Build toolchain: AGP 9.5.3, Gradle 9.6.0, JDK 17, built-in Kotlin with KGP 2.4.21 | Accepted (built and tested together in CI in Phase 1) |
 | 006 | Camera pipeline: CameraX RGBA analysis to MediaPipe LIVE_STREAM; frames never persisted | Accepted (built in Phase 2; the device benchmark is pending) |
 | 007 | Dwell is the default selection method; blinking never is | Accepted |
@@ -29,7 +29,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 | 015 | Privacy by architecture: no analytics, WebView-only network, no images stored | Accepted |
 | 016 | Languages: English and Greek; lexicons only with compatible licences | Accepted (licence review done in Phase 4; legal confirmation D3 open) |
 | 017 | Build verification in GitHub Actions | Accepted for Phase 1 (option A, by assumption; the owner may revoke it) |
-| 018 | Code licence and application identity | Proposed (owner's decision) |
+| 018 | Code licence and application identity | Proposed (owner's decision, needed before the first upload) |
 | 019 | Navigation: Navigation 3 with an app-owned back stack | Accepted (artifacts and APIs confirmed in Phase 1) |
 | 020 | MediaPipe without usage logging: its own no-op logger, set at build time; data transport and LiteRT-LM excluded | Accepted (Phase 2) |
 | 021 | Gaze model: ridge regression chosen by leave-one-target-out cross-validation and the one-standard-error rule | Accepted (Phase 3; awaits pilot data) |
@@ -59,6 +59,10 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 | 045 | Camera use while no EyeAccess screen is visible: tested with a separate probe app on emulators with a front camera | Accepted (Phase 7); result: allowed for both spikes on API 36 and API 37 |
 | 046 | Spike A, a system pointer: an accessibility service in its own module, only in a separate `spike` build | Accepted (Phase 7; experimental, not for users) |
 | 047 | Spike B, an input method that reuses the gaze keyboard: its own app, with no network permission, no reading of the field and no learning | Accepted (Phase 7; experimental, not for users) |
+| 048 | Android's screen reading for AI features (Content Capture) is turned off | Accepted (Phase 8; effect not yet seen on a device) |
+| 049 | The release build, and how it is tested: App Bundle, tests from outside the app, no baseline profile | Accepted (Phase 8) |
+| 050 | Third-party notices from one register that CI compares with the release build | Accepted (Phase 8; legal confirmation open) |
+| 051 | The privacy policy comes from the app's own texts, and says what others learn | Accepted (Phase 8; the publisher's data is open, D8) |
 
 ---
 
@@ -132,7 +136,23 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - minSdk **28**.
   - targetSdk **36**.
   - compileSdk **37.1**: `release(37) { minorApiLevel = 1 }` in every Android module. This is the lowest level that the pinned Compose libraries accept.
-  - Move to targetSdk 37 in Phase 8, or earlier if Play requires it. compileSdk does not change runtime behaviour; targetSdk does.
+  - compileSdk does not change runtime behaviour; targetSdk does.
+  - **Phase 8 review, 23 December 2026: targetSdk stays 36.** Google Play asks for 36 or higher and says nothing yet about 37 (n.d.l). Every change that Android lists for apps that target 37 was compared with the code (Android Developers, 2026b, read again on that day):
+
+    | Change at target 37 | What it means for EyeAccess |
+    |---|---|
+    | **Content Capture can no longer be turned off** except by blocking screenshots | A step back for privacy: ADR-048 |
+    | **Local network permission.** "Traffic originating from Android Webviews that require local network access will inherit permission state from the host app" (Android Developers, 2026ap) | A web page could reach devices in the user's home network only if EyeAccess asked for `ACCESS_LOCAL_NETWORK`. At target 36 the `INTERNET` permission is enough. This is an advantage of 37 |
+    | **Encrypted Client Hello**, which hides a site's name from the network. "WebView: Support is coming in WebView M161." (Android Developers, 2026aq) | An advantage of 37, not yet available in WebView |
+    | **Certificate transparency** by default | Concerns the platform's own connections. EyeAccess makes none; WebView checks certificates itself |
+    | Lock-free `MessageQueue`, unmodifiable static final fields, read-only native libraries, activity security | No code of EyeAccess uses reflection on these, `System.load` or starts from the background (searched). Libraries would need the full test run |
+    | Large screens: orientation and size limits ignored without an opt-out | EyeAccess has no such limits |
+    | App widgets, SMS, contacts, Bluetooth, background audio, physical-keyboard passwords, keyboards for complex scripts | Not used |
+
+    **On Android 17 the installed app holds `ACCESS_LOCAL_NETWORK` all the same**, although its manifest does not ask for it: the release check on the API 37 emulator found it (CI run 51413585631). Android adds it by itself: "Apps with INTERNET permission receive an implicit permission grant for ACCESS_LOCAL_NETWORK", if they target an API below 37 (Android Developers, 2026ap). It gives the app nothing that `INTERNET` does not already give on Android 16. The check accepts it only on API 37 or higher and only while the app targets a lower API.
+
+    The two advantages are real, but staying at 36 keeps typed text and web pages away from Android's screen-reading features and needs no new permission. **It is a trade-off, to be made again when Google Play sets a date for 37 or when WebView gets Encrypted Client Hello.**
+  - Android 17 also changes some things for every app, whatever it targets: memory limits, the keyboard after a rotation, background audio (Android Developers, 2026ac). So CI also tests the release build on an API 37 emulator (ADR-049).
 - **Alternatives.**
   - minSdk 26: incompatible with MediaPipe.
   - targetSdk 37 now: brings Android 17 behaviour changes (certificate transparency by default, `ACCESS_LOCAL_NETWORK`, read-only native libraries, removal of the large-screen opt-out) before the core is stable.
@@ -149,11 +169,11 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - A future Compose or AndroidX upgrade can raise the required minor level again. The AAR-metadata check reports it at build time.
 - **Evidence.**
   - FR §5.1.
-  - Android Developers (2026a, 2026b, 2026c, 2026k). Google Play Console Help (n.d.l), read on 22 December 2026, states the same target-API rule.
+  - Android Developers (2026a, 2026b, 2026c, 2026k; for the Phase 8 review also 2026ac, 2026am, 2026an, 2026ap, 2026aq, 2026ar and 2026as). Google Play Console Help (n.d.l), read on 22 and 23 December 2026, states the same target-API rule.
   - Phase 1: CI run 48194877390 (the AAR-metadata failure) and run 48195824680 (the build with 37.1); the AGP DSL reference for `CompileSdkSpec`; the "Configure your build" guide.
 - **Review trigger.**
-  - A Play target-level announcement.
-  - The Phase 8 target-37 review.
+  - A Play target-level announcement for API 37.
+  - Encrypted Client Hello in WebView (announced for M161), or a new way to turn Content Capture off.
   - A dependency that requires a higher minor level.
 
 ## ADR-005: Build toolchain: AGP 9.5.3, Gradle 9.6.0, JDK 17, built-in Kotlin with KGP 2.4.21
@@ -404,6 +424,14 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 
 **Phase 2.** MediaPipe Tasks creates a usage-statistics logger for every task and sends its reports through Google's data-transport library. EyeAccess turns this off at build time and removes the transport libraries (ADR-020). The Phase 2 app still requests no network permission; the only permission it requests is `CAMERA` (TEST_PLAN TP-PRIV-01).
 
+**Phase 8.** The rules were checked on the release build itself (TP-REL-05, TEST_PLAN §3.8). The review found three things that the earlier phases had missed:
+
+- Android can read an app's screens for its own AI features. EyeAccess now turns that off (ADR-048).
+- Android's browser component tells every website the app's identifier. That cannot be avoided without breaking pages, so the privacy policy says it (ADR-051).
+- MediaPipe's native library holds a second usage logger. EyeAccess does not start it, and nothing it could send was seen (ADR-020).
+
+The privacy screen has become the complete privacy policy (ADR-051).
+
 **Review trigger.** A proposal to add any network-using component.
 
 ## ADR-016: Languages: English and Greek; lexicons only with compatible licences
@@ -475,9 +503,14 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - Code licence: **Apache-2.0**. This is compatible with MediaPipe, and the NOTICE obligations are clear.
   - Application ID: placeholder `com.example.eyeaccess`, not for publication, until the owner chooses one.
   - The app name "EyeAccess" needs a trademark and store-name check before release.
+- **New facts from Phase 8 (23 December 2026).**
+  - The application ID is permanent from the first upload, internal test included: "Package names for app files are unique and permanent, so name them carefully. Package names can't be deleted or re-used." (Google Play Console Help, n.d.o).
+  - **Every website that the user opens can read it** (ADR-051). An ID with "eye", "access" or a health word tells each website that its visitor probably has a disability. **Advice: choose a neutral ID**, from a domain name that the owner controls. The name shown on Google Play and on the phone can still say what the app does.
+  - Since 30 September 2026 Google registers each application ID to a verified developer (n.d.n).
+  - The ID now stands in one place, `config/publisher.json`, with the developer's name, contact and policy address (decision D8).
 - **Alternatives.** GPL-3.0 (copyleft); proprietary.
 - **Consequences.** Third-party notices must be shipped: the MediaPipe NOTICE and the model card terms.
-- **Review trigger.** The owner decides; this is required before Phase 8.
+- **Review trigger.** The owner decides. It was meant to be decided before Phase 8, which started without it; it is needed before the first upload ([RELEASE_GUIDE.md](docs/RELEASE_GUIDE.md) §2).
 
 ## ADR-019: Navigation: Navigation 3 with an app-owned back stack
 
@@ -535,8 +568,9 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
        - `TasksStatsLoggerFactory.create` returns a `TasksStatsDummyLogger`;
        - three data-transport classes are absent;
        - `liblitertlm_jni.so` cannot be loaded.
-     - The manifest audit (TP-PRIV-01) still allows only `CAMERA`, so the transport's `INTERNET` permission could not come back unnoticed.
+     - The manifest audit (TP-PRIV-01) allowed only `CAMERA` until Phase 5. Since then the browser needs `INTERNET`, so this audit alone would no longer notice the transport library.
      - The dependency audit (TP-PRIV-02) rejects both groups.
+     - Since Phase 8, the native-library audit and the packet counter on the release build (below).
   4. **Licence.** MediaPipe is distributed under the Apache License 2.0, whose section 4(b) asks that modified files carry prominent notices that they were changed.
      - The About screen says that EyeAccess changes one MediaPipe class when the app is built so that its usage statistics are never collected.
      - This record and the README describe the change, and the third-party notices for release (TEST_PLAN TP-REL-04) must state it too.
@@ -550,13 +584,19 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - The APK no longer carries the LiteRT-LM libraries.
   - Every MediaPipe upgrade must be checked again against: the factory method, the dependency list (the CI dependency-facts job prints it), and `FaceModelTest`.
   - The build depends on the Android Gradle plugin's public instrumentation API.
+- **Phase 8: the native library has a logger of its own.** The audit of the release build read what MediaPipe's native library contains:
+  - The address `https://play.googleapis.com/log`, an HTTP client and a store for log events in files: Google's usage logger for MediaPipe's C++ tasks.
+  - EyeAccess does not start it, as far as MediaPipe's public source shows (v1.3.0). Only the C++ `TaskRunner` creates that logger (`task_runner.cc`). The Java face landmarker runs a `Graph` and uses the Java logger that EyeAccess replaces (`TaskRunner.java`), and none of the native functions that Java can call reaches the C++ `TaskRunner`. Google builds the published library itself, so this is a conclusion from the source, not a proof about the binary.
+  - The library imports no function that opens a connection, sends, receives or looks up a host name (CI run 51413585631: "20 native libraries read; none imports a function that opens a connection, sends, receives or looks up a host name").
+  - **What counts is what happens:** the release check counts the packets that the app sends while its camera, its face model and its keyboard are in use, and the browser is not. _Pending: the next CI run._
+- **Phase 8: consent.** MediaPipe's notice says: "You are responsible for obtaining informed consent from your app users about Google's processing of MediaPipe metrics data as required by applicable law." EyeAccess asks for none because it sends none. If an upgrade ever made that impossible, MediaPipe could not be used without the user's opt-in.
 - **Evidence.**
   - CI dependency-facts job, run 48243383591: `javap` of the MediaPipe classes, the POM dependencies of each MediaPipe release from 0.10.26 to 1.3.0, and the library manifests.
   - `FaceModelTest` results (TEST_PLAN §3.2, TP-INST-08): all five tests passed on API 28, API 36 and the 16 KB emulator in run 48288739609. `TasksStatsLoggerFactory.create` returned a `TasksStatsDummyLogger`, the data-transport classes were absent, and `liblitertlm_jni.so` could not be loaded.
 - **Review trigger.**
   - Any MediaPipe upgrade.
   - A MediaPipe option to turn usage logging off: use it and remove the rewrite.
-  - A failure of `FaceModelTest`, TP-PRIV-01 or TP-PRIV-02.
+  - A failure of `FaceModelTest`, TP-PRIV-01, TP-PRIV-02 or TP-PRIV-04.
 
 ## ADR-021: Gaze model: ridge regression chosen by leave-one-target-out cross-validation and the one-standard-error rule
 
@@ -990,13 +1030,27 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
     - *Camera permission of a health app* (n.d.k): the app "must prominently disclose how user data will be used, describe the type of data being accessed, and have the user provide affirmative consent for such use."
     - *Target API level* (n.d.l), from 31 August 2026: "New apps and app updates must target Android 16 (API level 36) or higher to be submitted to Google Play". EyeAccess targets 36 (ADR-004).
   - *The platform* (Android Developers, 2026w): for a service that does not set `isAccessibilityTool`, "If this flag is false, system will show a notification after a duration to inform the user about the privacy implications of the service."
+- **Read again for the release, 23 December 2026.** All 14 pages quoted above were downloaded again and compared with the saved copies: nothing had changed, and all 45 quotations are still there word for word. More pages were read for the release. What they ask, and where EyeAccess meets it:
+
+  | Rule | Where |
+  |---|---|
+  | "You must link to a privacy policy on your store listing and within your app, even if your app doesn't access personal or sensitive user data or target children." (n.d.s) | ADR-051 |
+  | The policy must be "a standard, non-editable webpage (not a PDF or downloadable file)" at a public address (n.d.s) | `docs/privacy-policy/`; the owner publishes it (D8) |
+  | "You do not need to declare data collection from a webview in which users are navigating the open web." (n.d.b) | [PLAY_DECLARATIONS.md](docs/PLAY_DECLARATIONS.md) §3 |
+  | "Apps must also remind users to consult a healthcare professional for medical advice, diagnosis, or treatment." (n.d.i) | Listing, welcome screen, *About* |
+  | "Apps that use device sensors (e.g., camera) for health functions must clearly state device compatibility information in the app description." (n.d.i) | Listing; to be updated after the device checks |
+  | Name, descriptions and pictures: lengths and sizes, no capitals, emojis, rankings or prices (n.d.o; n.d.q; n.d.r) | `scripts/release_readiness.py` |
+  | "Do not use release notes for promotional purposes or to solicit user actions." (n.d.p) | Release notes; advice to testers is in a separate invitation |
+  | A closed test with at least 12 testers for 14 days, for new personal accounts (n.d.m; n.d.t) | [RELEASE_GUIDE.md](docs/RELEASE_GUIDE.md) §11 |
+
+  Two help pages could not be opened, because they lead to a host that this environment does not allow: financial features and government apps. EyeAccess has neither.
 - **Decision.**
   - (a) Spike A declares `android:isAccessibilityTool="true"`. EyeAccess's primary purpose is access for people with motor disabilities, and switch-based input for motor impairments is one of the policy's own examples. The Play declaration (core feature, Motor, target users, video) and the listing text are Phase 8 work, and only if Gate G7 says go. Neither spike is uploaded to Google Play.
   - (b) Although tools are exempt from the policy's disclosure, each spike shows an explanation inside the app before it is used and needs an affirmative choice. Leaving the explanation (Back, Home or tapping away) is never taken as consent. Without consent Spike A turns itself off. The brief asks for explicit consent, and the policy text does not say whether the exemption also covers the User Data rule for camera access in the background, so the spikes meet both.
   - (c) No autonomy: one dwell (or one switch press) by the user produces at most one tap, one swipe or one global action. Nothing is planned, chained or repeated without a new dwell.
   - (d) The camera is used only as far as the platform allows it (ADR-045). Android's camera indicator is never hidden, no privacy control is worked around, and no camera foreground service is used.
   - (e) Narrower APIs first. Text entry uses an input method (Spike B), not the accessibility service. Spike A reads no window content (`canRetrieveWindowContent="false"`) and asks for no accessibility events.
-  - (f) Data safety: both spikes collect nothing, because nothing leaves the device. Whether text that Spike B types into another app's field is an on-device transfer that counts as sharing is left to the Phase 8 review (TP-REL-05). The exception for a user-initiated transfer seems to apply, but the text does not settle it.
+  - (f) Data safety: both spikes collect nothing, because nothing leaves the device. Whether text that Spike B types into another app's field is an on-device transfer that counts as sharing is left to the Phase 8 review (TP-REL-05). The exception for a user-initiated transfer seems to apply, but the text does not settle it. *Phase 8:* the release has no input method, so the question does not arise for it; it stays open for a later keyboard.
   - (g) Neither spike captures the screen, so neither can bypass another app's `FLAG_SECURE`. The system pointer taps only where the user dwells, so a permission dialog is answered only by the user's own dwell, never automatically.
   - (h) For Phase 8: the text suggests that EyeAccess declares "Physical Therapy and Rehabilitation" and carries the disclaimer in its description, unless the regulatory adviser (D7) finds that it is a medical device. The owner completes the declaration, so the owner decides (TEST_PLAN TP-REL-05 and TP-REL-07).
 - **Alternatives.**
@@ -1005,8 +1059,8 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 - **Consequences.**
   - The Gate G7 decisions (PROJECT_PLAN §8.8) rest on these quotes.
   - A production version would need the Play declaration, a video, a listing that documents the API use, a privacy policy, a Data safety form and the Health apps declaration.
-  - Google can change these pages without notice. They are re-read before Phase 8 and before any upload.
-- **Evidence.** Google Play Console Help (n.d.a; n.d.b; n.d.c; n.d.d; n.d.e; n.d.f; n.d.g), accessed 21 December 2026; (n.d.h; n.d.i; n.d.j; n.d.k; n.d.l), accessed 22 December 2026. Android Developers (2026w). FR §5.3.
+  - Google can change these pages without notice. They were read again for Phase 8, and must be read again before any upload.
+- **Evidence.** Google Play Console Help (n.d.a; n.d.b; n.d.c; n.d.d; n.d.e; n.d.f; n.d.g), accessed 21 December 2026; (n.d.h; n.d.i; n.d.j; n.d.k; n.d.l), accessed 22 December 2026; all of these again, with (n.d.m; n.d.n; n.d.o; n.d.p; n.d.q; n.d.r; n.d.s; n.d.t), on 23 December 2026. Android Developers (2026w). FR §5.3.
 - **Review trigger.** Any change to these pages, a rejected declaration, or a decision to publish either spike.
 
 ## ADR-045: Camera use while no EyeAccess screen is visible: tested with a separate probe app on emulators with a front camera
@@ -1121,3 +1175,91 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
   - Whether the typed text going into another app's field counts as sharing in Play's Data safety form is left to Phase 8 (ADR-044 f).
 - **Evidence.** Android Developers (2026a; 2026ae; 2026af; 2026ag; 2026ah; 2026ai). FR software sources: AOSP `BaseInputConnection.java`, `InputMethodService.java`, `ParsingPackageUtils.java` and `ImeBackAnimationController.java` (`android16-release`). ADR-015, ADR-016, ADR-044 and ADR-045.
 - **Review trigger.** Spike A's Gate G7 conditions (PROJECT_PLAN §8.8), D-14's results, or a change in the input-method reference.
+
+---
+
+## ADR-048: Android's screen reading for AI features (Content Capture) is turned off
+
+- **Context.**
+  - "Content Capture is enabled by default on certain devices to allow on-device AI features to analyze screen contents for intelligent experiences." (Android Developers, 2026b, read again on 23 December 2026.) What it could read in EyeAccess includes typed text, the addresses of web pages and their contents.
+  - The user's rule is "Never collect unrelated screen content or typed information". Android's feature is not EyeAccess's, but the app can refuse it.
+  - The API is `ContentCaptureManager.setContentCaptureEnabled(false)`, from API 29. In Android 17 it is deprecated, and "For apps that target Android 17 (API level 37) or higher, calling setContentCaptureEnabled(false) no longer disables Content Capture." (*ibid.*)
+  - `FLAG_SECURE` also stops it, but blocks screenshots and screen sharing as well. ADR-033 rejected that for the whole app: people who need help often share their screen with a helper.
+- **Decision.**
+  - `MainActivity` turns Content Capture off when it starts, on API 29 and later. The source audit (TP-PRIV-05) fails if the call disappears or if any code turns it on.
+  - This works only while the app targets API 36, which is one reason to stay there (ADR-004).
+- **Alternatives.**
+  - `FLAG_SECURE` on every screen: see above.
+  - `FLAG_SECURE` only on the keyboard and the browser: these are the screens a helper most needs to see. It remains the option to reconsider when target 37 becomes necessary.
+  - Doing nothing: typed text and visited pages could be read by features that the user never chose in EyeAccess.
+- **Consequences.** Android's own features that rely on Content Capture do not work in EyeAccess.
+- **Evidence.** Android Developers (2026b; 2026ao). On the CI emulator with 16 KB pages, Android offered no Content Capture service, so a test can only show that the call is made. **Its effect has not been seen on a device.**
+- **Review trigger.** The move to target 37; a new way to turn Content Capture off.
+
+---
+
+## ADR-049: The release build, and how it is tested
+
+- **Context.**
+  - Google Play takes an Android App Bundle and makes the APKs for each device from it.
+  - R8 shrinks, renames and optimises the release build. Since AGP 9 it also shrinks resources and moves classes to other packages. Tests that run inside the debug app say nothing about that.
+  - The app has its own language setting (ADR-042), and Google Play normally sends a phone only the languages that the phone uses. "For apps that offer a language picker inside the application … Either set the `android.bundle.language.enableSplit` property to false" (Android Developers, 2026at).
+- **Decision.**
+  1. **An App Bundle** with R8 and resource shrinking, and with both languages in every download (`bundle { language { enableSplit = false } }`). `scripts/check_bundle.py` asks bundletool what the bundle holds: IDs, API levels, 16 KB page alignment, both languages complete, the native libraries, the model, the word lists and the notices.
+  2. **No signing configuration.** The build output is unsigned. Only the owner signs, with a key that never enters the repository or CI ([RELEASE_GUIDE.md](docs/RELEASE_GUIDE.md) §5). CI signs its test installation with a key that it makes and throws away.
+  3. **Tests of the release build from outside.** The module `:releasecheck` holds only instrumented tests. They operate the installed app with UI Automator, which "lets you test an app from outside of the app's process. This lets you test release versions with minification applied." (Android Developers, 2026ax.) `scripts/release_check.py` lets bundletool install the APKs that Google Play would make, runs these tests, and measures files, logs and network traffic meanwhile.
+  4. **Four emulators:** API 28, API 36, API 36 with 16 KB pages, and API 37, because Android 17 changes some things for every app.
+  5. **No baseline profile.** A profile may only be added if its effect can be measured, and Android's guide says of emulators that one "isn't representative of real user devices … You should use a physical device to benchmark instead" (Android Developers, 2026az). There is no device here.
+  6. **Both system-wide spikes stay out.** They are separate builds; the manifest audit of the release build allows no accessibility service and no input method (Gate G7).
+- **Alternatives.**
+  - Running the existing instrumented tests against a minified build: R8 removes what the tests call, and the tests must be signed with the app's key.
+  - Split languages with on-demand download through the Play Core library: another Google library, and a language change would need the internet.
+- **What the first run found: the release build could not track anyone's eyes.** On API 36 and API 37 the app said "Face detection could not start" (CI run 51413585631). Every test of the debug build had passed, and the release build had been built in every phase, but never run. R8 had broken MediaPipe in two places:
+  1. *Its logging library, Flogger, finds the class that a logger belongs to by looking for `FluentLogger` on the call stack.* R8 had moved that method into its callers, so MediaPipe's `Graph` class could not be loaded ("no caller found on the stack for").
+  2. *Protocol buffers read the fields of their messages by name.* MediaPipe's own messages were kept, but MediaPipe also uses messages of the library itself, such as `Any` for the options of each task ("Field typeUrl_ for … not found").
+
+  Neither library ships rules for R8. Both faults were reproduced outside Android with the same library versions and R8 9.5.39: with either rule alone, the other fault stays; with both, both are gone. The rules are in `core/tracking/consumer-rules.pro`. **A release build therefore counts as working only when it has run**, not when it has been built.
+- **A face for the emulators.** The emulator can use a picture as its front camera (Android Developers, 2026bc). `scripts/face_picture.py` fetches a portrait in the public domain, and the release build must find its face. This tests the whole way from the camera to the face model. It says nothing about eye control, because a picture looks nowhere.
+- **Consequences.**
+  - Testing takes longer: four more CI jobs.
+  - Tests from outside can only see what accessibility services see, so a control without a name fails them. That is useful here.
+  - The emulators' own limits stay: no living face, no real speed. D-15 covers those.
+- **Evidence.** _Pending: the next CI run_ (TEST_PLAN §3.8). Android Developers (2026at; 2026av; 2026aw; 2026ax; 2026ay; 2026az; 2026bc).
+- **Review trigger.** An upgrade of AGP, R8 or bundletool; a test device, which would allow a baseline profile.
+
+---
+
+## ADR-050: Third-party notices from one register that CI compares with the release build
+
+- **Context.**
+  - The Apache License asks for a copy of the licence, for any NOTICE file and for a note on changed files; the BSD and MIT licences ask for their copyright notice and text; CC BY-SA 4.0 asks for attribution.
+  - The release build contains 149 library modules. MediaPipe's NOTICE alone has 3.2 MB and 287 entries.
+- **Decision.**
+  - One register, `app/src/main/assets/notices/notices.json`, holds every component with its copyright, its licence and the modules it covers. The screen *Licences and notices* shows it, with all licence texts and MediaPipe's whole notice page by page, without the internet.
+  - MediaPipe's notice is taken from its archive when the app is built (a small Gradle plugin in `build-logic/`), so it always belongs to the version in the app. If an archive has no notice any more, the build stops.
+  - `scripts/third_party_notices.py` compares the register with the App Bundle: every library has an entry, its published licence matches, every notice in its archive is shown, and nothing is left over (TP-REL-04).
+  - What each part asks for, the model cards' terms and the entries that need a lawyer's look are in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
+- **Alternatives.** Google's `oss-licenses` plugin: it needs a Google Play services library, which is on the deny-list. A hand-written list: nobody would notice when it becomes wrong.
+- **Consequences.** The App Bundle grew by 0.26 MB with them, from 42,263,654 to 42,523,465 bytes (CI runs of commits `47fc426` and `033470a`). An upgrade of a library can fail the build until its licence has been read.
+- **Evidence.** The licence texts were compared with each project's own copy. **One exception:** the licence of libyuv, part of CameraX, was not reachable on its own site; its text comes from two mirrors that are identical. CI run 51413585631: "149 libraries of the release build are covered by 18 components and 5 licences".
+- **Review trigger.** Any new or upgraded library, model or word list; legal advice (D2, D3, D7).
+
+---
+
+## ADR-051: The privacy policy comes from the app's own texts, and says what others learn
+
+- **Context.**
+  - Google Play asks for a privacy policy on the web and in the app, for every app (Google Play Console Help, n.d.s), and says what it must cover (n.d.e).
+  - Two separate texts would soon differ.
+  - Some data leaves the phone although EyeAccess sends none of its own: web pages are loaded from their servers.
+  - **Every website can see the app's identifier.** Android System WebView puts it into the header `X-Requested-With` of each request. The WebKit release notes say that "the removal of the X-Requested-With header in WebView has been canceled, and the header will again be sent on all requests" (Android Developers, 2026ba). TP-PRIV-08 confirms it, together with the phone's model and Android version in the browser identification.
+- **Decision.**
+  1. **One source.** The policy is written in the app's string resources, in English and Greek. `scripts/privacy_policy.py` makes the two web pages from them, and CI fails when the pages differ from the app.
+  2. **The publisher's data in one file.** `config/publisher.json` holds the application ID, the developer's name, the privacy contact and the policy's address. While they are missing, the app says that it is an unpublished test version, and the pages are marked as drafts.
+  3. **The policy names what others learn:** what every website receives, what Google gets when the user turns Safe Browsing on, what the phone's speech engine gets, and that Android may send Google crash reports if the user has agreed to that in Android.
+  4. **The header stays.** Replacing it on every request (`Profile.addCustomHeader`, Android Developers, 2026bb) would make requests to other sites need the site's permission first, according to Chromium's source (`cors_url_loader.cc`), and would break pages. That was read, not measured. Instead the policy discloses the header, and the owner is advised to choose an application ID that says nothing about eyes or disability (ADR-018).
+  5. **Data safety:** the draft answer is that no data is collected or shared; the reasons are in [docs/PLAY_DECLARATIONS.md](docs/PLAY_DECLARATIONS.md) §3. The owner confirms it.
+- **Alternatives.** A policy generator or a template: it would describe an app in general, not this one. A separate web page: see "One source".
+- **Consequences.** Any change to the way the app handles data must change the policy text in both languages, the web pages and the declarations. The release guide says so.
+- **Evidence.** TP-PRIV-08, TP-REL-05, TP-REL-07. Google Play Console Help (n.d.b; n.d.e; n.d.s; n.d.w). FR software sources.
+- **Review trigger.** Any new data flow; legal advice (D7); a change of the header in WebView.

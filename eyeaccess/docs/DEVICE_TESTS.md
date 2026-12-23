@@ -1,6 +1,6 @@
 # EyeAccess: Device test procedures
 
-**Status:** D-1 to D-7 written in Phase 2 (9 December 2026); D-8 to D-10 added in Phase 5 (11 December 2026); D-11 to D-13 added in Phase 6 (18 December 2026; D-13 step 2.6 added on 20 December); D-14 added in Phase 7 (21 December 2026). **None has been run yet**, so no device results exist.
+**Status:** D-1 to D-7 written in Phase 2 (9 December 2026); D-8 to D-10 added in Phase 5 (11 December 2026); D-11 to D-13 added in Phase 6 (18 December 2026; D-13 step 2.6 added on 20 December); D-14 added in Phase 7 (21 December 2026); D-15 added in Phase 8 (23 December 2026), when D-11 and D-12 also gained the new screens. **None has been run yet**, so no device results exist.
 **Related:** [Test plan](../TEST_PLAN.md) §3.2, §4.3 and §7 · [Project plan](../PROJECT_PLAN.md) Gates G2 and G5 · [Architecture](../ARCHITECTURE.md) §3.4, §11, §13.2 and §18 · [Decisions](../DECISIONS.md) ADR-032, ADR-033, ADR-036 to ADR-042 and ADR-045 to ADR-047 · [Study protocol](STUDY_PROTOCOL.md), which needs D-1 to D-3 and D-11 to D-13 first
 
 > These procedures are for the development team's own checks of the camera pipeline on real devices. They are not a study with participants. EyeAccess has **not** been tested with people with disabilities and must not be described as ready for them.
@@ -268,8 +268,8 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
    - the scanning **Select** bar and the paused bar (*Control methods*, *Scanning*).
    For each finding, record the screen, the control, the type (content label, touch target, contrast, other) and the suggestion. Findings on the web page's own content belong to the site; record them separately.
 2. **TalkBack.** Turn on TalkBack (*Settings*, *Accessibility*, *TalkBack*). Turn eye control off first (*Settings*, *Use eye control*) so that only TalkBack acts. Then:
-   - swipe through every screen of step 1 (except those that need the camera) and *Home*, *Settings*, *Control methods*, *Privacy* and *About*: every control is reached by swiping, in a sensible order, and its spoken label says what it does, briefly;
-   - complete these workflows: onboarding to *Home* (after *Delete all data*); change the dwell time; open *Privacy*, then *Delete all data*, then cancel; type `hello` on *Try the keyboard* and select *Done*; in the browser, type `example.com`, open *Links*, follow the link, go *Back*;
+   - swipe through every screen of step 1 (except those that need the camera) and *Home*, *Settings*, *Control methods*, *Privacy policy*, *About*, *Licences and notices* and one licence text: every control is reached by swiping, in a sensible order, and its spoken label says what it does, briefly;
+   - complete these workflows: onboarding to *Home* (after *Delete all data*); change the dwell time; open *Settings*, *Privacy policy*, read it to the end and go back, then choose *Delete all data* and cancel; type `hello` on *Try the keyboard* and select *Done*; in the browser, type `example.com`, open *Links*, follow the link, go *Back*;
    - check that notices are read aloud: the confirmation of *Delete all data*, and the rest reminder (set *Rest reminders* to 10 minutes and keep eye control on for 10 minutes, with TalkBack on, in a separate run).
 3. **Largest text.** On Android 14 or later: *Settings*, *Accessibility*, *Display size and text*, *Font size*, to the largest. Open every screen of steps 1 and 2. Text is not cut off or overlapped, every control can still be reached (by scrolling if needed), and the keyboard's keys still show their letters.
 4. **Contrast in use.** With eye control on, look at the gaze pointer, the dwell progress ring and the scanning highlight on light and dark parts of the screens (including a web page). Note any place where they are hard to see.
@@ -293,14 +293,15 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 | F5 Typing | *Try the keyboard*: type `hi` in English, then switch to Greek and type `γεια`; delete one letter; *Done* | Text shown on the practice screen |
 | F6 Browser | *Web browser (experimental)*: type `example.com`; *Links*; follow the link; *Back*; *Menu*, *Clear browsing data*, *Clear* | The cleared browser |
 | F7 Control methods | *Settings*, *Control methods*: set *Rest reminders* to 10 minutes and back to *Off*; open *Head control* and close it with *Done* | *Control methods* |
-| F8 Privacy | *Privacy*; *Delete all data*; cancel | *Privacy* |
+| F8 Privacy | *Settings*, *Privacy policy*, back; *Delete all data*; cancel | *Settings* |
+| F9 Licences | *About*, *Licences and notices*; open one licence text; back twice | *About* |
 
-1. **Switch Access, item by item.** Run F1 to F8. At each screen, count the highlights: only actionable items, each once. Note any action that needs a touch gesture not offered as a control.
+1. **Switch Access, item by item.** Run F1 to F9. At each screen, count the highlights: only actionable items, each once. Note any action that needs a touch gesture not offered as a control.
 2. **Switch Access, group selection** (if the device offers it in Switch Access's settings): repeat F2 and F5. Note whether the groups are sensible, and whether the keyboard's keys can be reached in a reasonable number of steps.
 3. **Coexistence.** Turn eye control on (with a calibration or head control) and repeat F2 with Switch Access. Both work, and one selection never selects twice.
 4. **Voice Access.** Turn on Voice Access as Google's help describes. Run F1, F2, F5 and F6 by voice, using the names or numbers that Voice Access shows. Repeat F2 with EyeAccess in Greek; record whether Voice Access understood the Greek labels, and which language Voice Access was set to.
 
-**Pass:** F1 to F8 are completed with Switch Access with no touch; only actionable items are highlighted, each once; every control can be selected by voice by its name or number in English. The Greek results of step 4 are recorded, not judged: Voice Access's support for Greek was not confirmed when this procedure was written.
+**Pass:** F1 to F9 are completed with Switch Access with no touch; only actionable items are highlighted, each once; every control can be selected by voice by its name or number in English. The Greek results of step 4 are recorded, not judged: Voice Access's support for Greek was not confirmed when this procedure was written.
 
 ### D-13 Phase 6 control methods (ADR-036 to ADR-042)
 
@@ -379,6 +380,26 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 4. **Afterwards.** Uninstall both spikes (`adb uninstall com.example.eyeaccess.spike` and `adb uninstall com.example.eyeaccess.spike.keyboard`).
 
 **Pass:** every step behaves as written. Record the probe's table (step 1), whether the camera indicator showed (2.4), what the pointer did on the lock screen (2.8) and the times and wrong taps of step 3.7, with every step that did not behave as written. Passing D-14 is one of the conditions Gate G7 sets for developing the system pointer further (PROJECT_PLAN §8.8).
+
+### D-15 The release build on a phone (TP-REL-02, TP-REL-03, TP-REL-06)
+
+**What it shows.** CI tests the release build itself on emulators (ADR-049): every screen, typing, the browser, the camera path with a synthetic picture, storage, logs and network. It cannot show the app on a real phone, with a real face, with TalkBack or Switch Access in a person's hands, or as Google Play delivers it. **This is the last check before testers get the app.** Run it once on a phone of each class you have, and again on the version installed from the internal test.
+
+**Set-up.** Use one of these builds. Remove a debug build of EyeAccess first: it has the same application ID but another signature, so Android refuses to replace it. Removing it deletes its data.
+
+- **Best:** the version from Google Play's internal test ([RELEASE_GUIDE.md](RELEASE_GUIDE.md) §10).
+- **Before you have an account:** in Android Studio, *Build*, *Generate Signed Bundle/APK*, *APK*, your upload key, *release*; then `adb install app-release.apk`.
+
+1. **First start without internet.** Turn on airplane mode and open the app. Read the welcome screen, open *Home*, *Privacy policy*, then *About*, *Licences and notices* and the MediaPipe notice. All of it opens without the internet. The privacy policy names the developer and a contact (not "This is a test version that has not been published").
+2. **Language.** On Android 13 or later: *Settings*, *Language*, *Ελληνικά*. Every screen is in Greek even when the phone is set to English. This shows that Google Play delivered both languages.
+3. **Camera and eye control.** Run D-1 (permission), D-2 (camera only while visible) and D-5 (speed). Then calibrate, look at five buttons on *Home* one after another and write down how many were selected as you meant. This is a check that it works, not a measurement (that is TP-ACC-01).
+4. **Accessibility.** Run D-11 (Accessibility Scanner, TalkBack, largest text) and D-12 (Switch Access, Voice Access) on this build.
+5. **Network.** Run D-8 (a) if you can. Without a computer: *Settings*, *Apps*, *EyeAccess*, *Mobile data & Wi-Fi* (the name differs between phones) shows how much data the app used. Use everything except the browser for 10 minutes. The figure stays at 0 B.
+6. **16 KB pages (TP-REL-02).** On a phone with the developer option *Boot with 16KB page size* (Pixel 8, 8 Pro, 8a, 9, 9 Pro, 9 Pro XL and 9a, with the updates named in Android's page-size guide): turn it on, let the phone restart, and check that `adb shell getconf PAGE_SIZE` prints `16384`. Then run steps 1 and 3 and open a page in the browser. Turn the option off again afterwards. The guide does not say whether the option erases the phone, so **read what the phone says before you agree, and use a phone without personal data.**
+7. **Update.** Install a newer version over this one, as Google Play would. Settings, bookmarks and the calibration are still there.
+8. **Removal.** Remove the app and install it again. It starts with the welcome screen and has no settings, bookmarks or calibration.
+
+**Pass:** steps 1, 2, 5, 7 and 8 behave as written; D-1, D-2, D-11 and D-12 pass; in step 6 the app runs without a crash or a compatibility message. Record D-5 and the count of step 3. A step you could not run is "not run", never "pass".
 
 ---
 
@@ -461,7 +482,7 @@ D-11 SCANNER, TALKBACK, LARGE TEXT  (language: English / Greek)
   Pointer, dwell ring or scanning highlight hard to see (where):
 
 D-12 SWITCH ACCESS AND VOICE ACCESS
-  Switch Access, flows completed without touch (F1 to F8, each yes / no + note):
+  Switch Access, flows completed without touch (F1 to F9, each yes / no + note):
   Non-actionable items highlighted, or items highlighted twice (screen; item):
   Gestures not offered as controls (screen; what):
   Group selection: groups sensible (yes / no + note); steps to reach a keyboard key:
@@ -479,6 +500,16 @@ D-13 PHASE 6 CONTROL METHODS  (step: as written yes / no + note)
   7 Language:
   8 Drift correction:
   9 Storage check result:
+
+D-15 RELEASE BUILD ON A PHONE  (from Google Play / own signed APK; version code)
+  1 Without internet: all texts opened (yes / no); developer and contact named (yes / no):
+  2 Greek on a phone set to English (yes / no):
+  3 D-1:  D-2:  D-5 above;  buttons selected as meant (of 5):
+  4 D-11 and D-12: see above
+  5 Data used in 10 minutes without the browser:
+  6 16 KB: PAGE_SIZE printed:  app ran (yes / no / not run):  message or crash:
+  7 Update kept settings / bookmarks / calibration (each yes / no):
+  8 After removal: starts empty (yes / no):
 
 ANYTHING UNEXPECTED
 ```
