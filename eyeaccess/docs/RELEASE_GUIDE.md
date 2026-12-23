@@ -14,7 +14,7 @@
 | Step | What | Needed before |
 |---|---|---|
 | 1 | Make the open decisions (§2) | Everything else |
-| 2 | Run the phone checks on the release build (§3) | The closed test |
+| 2 | Run the phone checks on the release build (§3). They need a signed build: do step 4 first, or use the internal test's version (step 9) | The closed test |
 | 3 | Open a developer account (§4) | The first upload |
 | 4 | Make your upload key (§5) | The first upload |
 | 5 | Put the decisions into the project (§6) | The build you upload |
@@ -147,9 +147,9 @@ jarsigner -verify app/build/outputs/bundle/release/app-release.aab
 
 1. Go through the checklist in TEST_PLAN §10. Every item must be met, or you must accept the exception in writing. Then sign Gate G8 yourself.
 2. *Test and release* → *Testing* → *Closed testing* → *Manage track*. Choose the countries where your testers live.
-3. *Testers* tab: add an e-mail list or a Google Group. Give a feedback address: testers cannot write public reviews.
+3. *Testers* tab: add an e-mail list or a Google Group. Give a feedback address: "Testers cannot leave public reviews on Google Play for test versions" (n.d.t).
 4. *Create new release*, choose the bundle *from library*, and paste the release notes between the language tags that Play Console shows.
-5. Review and roll out. Google reviews the app first; that can take days.
+5. Review and roll out. Google reviews the app first. For some developer accounts this takes "up to seven days or longer in exceptional cases" (n.d.ad).
 6. Send testers the link and the invitation (§12).
 7. If the 14-day rule applies to you, ask for more than 12 testers, because each must stay opted in for 14 days in a row.
 8. Someone who joined the internal test must leave it first: "the user must first opt out of the internal test and then opt in to the open or closed test" (n.d.t).
@@ -198,4 +198,4 @@ Send this text with the link, after replacing the words in square brackets.
 
 ## 13. Sources
 
-Google Play Console Help (n.d.m, n.d.n, n.d.o, n.d.p, n.d.s, n.d.t, n.d.v, n.d.ab) and Android Developers (2026au): full references in the [feasibility report](FEASIBILITY_REPORT.md), read on 23 December 2026. The names of menus are Google's on that day and may change.
+Google Play Console Help (n.d.m, n.d.n, n.d.o, n.d.p, n.d.s, n.d.t, n.d.v, n.d.ab, n.d.ad) and Android Developers (2026au): full references in the [feasibility report](FEASIBILITY_REPORT.md), read on 23 December 2026. The names of menus are Google's on that day and may change.

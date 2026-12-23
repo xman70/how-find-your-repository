@@ -1,7 +1,7 @@
 # EyeAccess: Architecture
 
-**Status:** Phases 1 to 7 implemented. Gate G1 passed on 9 December 2026 (the foundation modules; §3.3 and PROJECT_PLAN §8.2). Phase 2 (camera and face landmarks, §3.4) passes every CI check (run 48288739609), but Gate G2 still needs results from physical devices (PROJECT_PLAN §8.1). Phase 3 (calibration, gaze cursor and gaze scrolling; §7 to §9 and §12) passes every CI check (run 48404084466), but Gate G3 needs the pilot (PROJECT_PLAN §8.4). Phase 4 (the gaze keyboard, the text-entry port and the eye-control switch; §9.3, §10 and §10.1) passes every CI check (run 48539056532), but Gate G4 needs the typing pilot (PROJECT_PLAN §8.5). Phase 5 (the hardened browser; §11) passes every CI check on the API 28 and API 36 emulators (run 49802061438), but Gate G5 needs the browsing pilot and the network audit (PROJECT_PLAN §8.6). Phase 6 (scanning, head control, drift correction, rest reminders, the facial-gesture switch, Quick answers, speech and the language choice; §12) passes every required CI check (run 50596638915), but Gate G6 needs the intended-user study, which needs ethics approval and clinical partners first (PROJECT_PLAN §8.7). Phase 7 (two decision spikes outside the app; §20) passes every CI check (run 51128375353); Gate G7 keeps both out of the Phase 8 release (PROJECT_PLAN §8.8). Phase 8 remains the plan.
-**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026; Phase 5 update 16 December 2026; Phase 6 update 20 December 2026; Phase 7 update 22 December 2026
+**Status:** Phases 1 to 7 implemented; Phase 8 built, except what only the owner can do. Gate G1 passed on 9 December 2026 (the foundation modules; §3.3 and PROJECT_PLAN §8.2). Phase 2 (camera and face landmarks, §3.4) passes every CI check (run 48288739609), but Gate G2 still needs results from physical devices (PROJECT_PLAN §8.1). Phase 3 (calibration, gaze cursor and gaze scrolling; §7 to §9 and §12) passes every CI check (run 48404084466), but Gate G3 needs the pilot (PROJECT_PLAN §8.4). Phase 4 (the gaze keyboard, the text-entry port and the eye-control switch; §9.3, §10 and §10.1) passes every CI check (run 48539056532), but Gate G4 needs the typing pilot (PROJECT_PLAN §8.5). Phase 5 (the hardened browser; §11) passes every CI check on the API 28 and API 36 emulators (run 49802061438), but Gate G5 needs the browsing pilot and the network audit (PROJECT_PLAN §8.6). Phase 6 (scanning, head control, drift correction, rest reminders, the facial-gesture switch, Quick answers, speech and the language choice; §12) passes every required CI check (run 50596638915), but Gate G6 needs the intended-user study, which needs ethics approval and clinical partners first (PROJECT_PLAN §8.7). Phase 7 (two decision spikes outside the app; §20) passes every CI check (run 51128375353); Gate G7 keeps both out of the Phase 8 release (PROJECT_PLAN §8.8). Phase 8 (testing and release; §13 and §16) built the release version, its tests, the notices, the privacy policy and the store texts; Gate G8 needs the owner and test devices (PROJECT_PLAN §8.9).
+**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026; Phase 5 update 16 December 2026; Phase 6 update 20 December 2026; Phase 7 update 22 December 2026; Phase 8 update 23 December 2026
 **Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Decisions](DECISIONS.md) · [Project plan](PROJECT_PLAN.md) · [Test plan](TEST_PLAN.md)
 **Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).
 
@@ -119,6 +119,8 @@ A module is added **in the phase that first needs it** (ADR-014), so the project
 | `:spike:pointer` | Android library | 7 (decision spike, not for users) | Spike A, the system pointer: an accessibility service with an overlay pointer and bar that taps where the user looks, and its explanation and consent screen (§20.1, ADR-046). Used only by `:app`'s `spike` build | `:core:model`, `:core:engine`, `:core:ui`, Compose, Lifecycle and coroutines |
 | `:spike:keyboard` | Android application | 7 (decision spike, not for users) | Spike B, the gaze keyboard as an input method for other apps, in an app of its own with no permission (§20.2, ADR-047) | `:feature:keyboard`, `:core:ui`, `:core:model` |
 | `:spike:cameraprobe` | Android application | 7 (test fixture, never published) | The camera probe for TP-SPIKE-04: no activity, an accessibility service and an input method that only count camera frames (§20.3, ADR-045) | Android platform only |
+| `:releasecheck` | Android library with instrumented tests only | 8 (tests, never part of the app) | Tests of the release build from outside: operates the installed app through UI Automator, in English and Greek (ADR-049) | No module of the app. It gets a copy of the string files, to compare what the app shows with what was written |
+| `build-logic/` | Included Gradle build | 2; 8 | Build plugins of the project: replaces MediaPipe's usage logger (ADR-020), downloads the face model and the word lists and checks their SHA-256, and copies MediaPipe's notice into the app (ADR-050) | Android Gradle plugin API |
 
 ### 3.2 Dependency rules
 
@@ -773,6 +775,8 @@ Settings has a **Control methods** screen (`ControlSettingsScreen` in `:feature:
 | Typed text | Memory: the keyboard while it is open, then the requesting screen's field (Phase 4: the practice screen, which clears its texts when it closes); from Phase 5 the page or address bar | Until the requesting screen closes | Phase 4: **never**. From Phase 5, only to the website the user is typing into | Cancel; Clear; password masking and `FLAG_SECURE` |
 | Typing-test measures (counts and times per phrase) | Memory, typing test screen | Until the results screen closes | **Never** | Leave the screen |
 | Web cookies, cache, web storage | WebView's app-private data directory | Until cleared | To the websites themselves | "Clear browsing data"; delete all data |
+| What a browser sends to websites: requests, the internet address, the phone's model and Android version, and the app's identifier in the header `X-Requested-With` (ADR-051) | Sent by Android System WebView | EyeAccess keeps no list of visited pages | To the websites that the user opens, and to the servers that their pages load things from | The user chooses the pages. The header cannot be turned off without breaking pages (ADR-051) |
+| Web addresses for Google Safe Browsing | Sent by Android System WebView, only when Safe Browsing is on | Not by EyeAccess | To Google | Off (the default) |
 | Performance counters (fps, latency, data loss, thermal status, battery level) | Memory | Session | **Never** | Tester panel on the Camera setup screen (numbers only) |
 | Selection-test results (counts and times) | Memory, selection test screen | Until the results screen closes | **Never** | Leave the screen |
 | Head-control neutral pose (two angles) | DataStore, with the settings (Phase 6) | Until it is captured again or data is deleted | No | Head control screen; delete all data |
@@ -781,6 +785,8 @@ Settings has a **Control methods** screen (`ControlSettingsScreen` in `:feature:
 | Scanning position, gesture-switch state, rest-reminder counters | Memory (Phase 6) | Session | **Never** | n/a |
 | Text that is spoken | Passed to the system's text-to-speech engine (Phase 6) | While it is spoken; EyeAccess keeps no copy | To the speech engine, another app on the device. EyeAccess uses only voices that need no network, but cannot check what the engine does with the text (ADR-041) | Speech off (the default) |
 | In-app interface language | Kept by Android (`LocaleManager`), not by EyeAccess (Phase 6) | Until changed; delete all data resets it | No | Settings, Language; Android's App languages page |
+| Crash and performance reports of Android (Phase 8, only if the app is installed from Google Play) | Android and Google Play, not EyeAccess | Google decides | To Google, and from there to the developer, if the user has agreed in Android to share usage and diagnostics data. EyeAccess writes no picture, typed text or web address into its error messages | Android's own setting |
+| Text that Android's Content Capture could read from the screen (Phase 8) | Android | n/a | EyeAccess turns the feature off for its activity on Android 10 and later (ADR-048) | n/a |
 | System pointer consent (one yes or no; Phase 7 `spike` build only) | App-private preferences of the spike build | Until withdrawn on the explanation screen; Delete all data does not clear it (ADR-046) | No | Withdraw consent |
 | Text typed with the keyboard spike (Phase 7, an app of its own) | Memory, the keyboard spike's process | Until Done sends it to the other app's field, or Cancel drops it | Into the other app's field only; the spike has no network permission | Cancel; Hide keyboard |
 | Text that Android passes with a field to the keyboard spike (`EditorInfo`'s initial surrounding text, API 30 and later) | Memory, in Android's `EditorInfo` object in the keyboard spike's process | While the field is being typed in | No: the spike never reads it, which TP-PRIV-05 checks (ADR-047) | n/a |
@@ -798,11 +804,15 @@ Settings has a **Control methods** screen (`ControlSettingsScreen` in `:feature:
   - **Data-extraction rules** (`res/xml/data_extraction_rules.xml`) exclude every domain from both `cloud-backup` and `device-transfer`. This is needed because, for apps that target Android 12 or higher, `allowBackup="false"` turns off cloud backup but **not** device-to-device transfer, and a missing section leaves that mode fully enabled (verified in the Auto Backup guide). `fullBackupContent` excludes everything for Android 11 and lower.
   - **Cross-platform transfer (Android 16 QPR2 and later; open item).** A `<cross-platform-transfer platform="ios">` section must name the counterpart iOS app (`bundleId`, `teamId`). EyeAccess has no iOS app, so it declares none. The guide says that a backup mode with no rules is fully enabled. Whether that applies to cross-platform transfer when no counterpart app is declared is **not stated**. It is to be tested on an Android 16 QPR2 device before bookmarks are stored (Phase 5; TEST_PLAN TP-PRIV-07).
   - Exported components: the launcher activity, plus `androidx.profileinstaller.ProfileInstallReceiver`, which a library adds. That receiver is protected by `android.permission.DUMP`, which third-party apps cannot hold (TP-PRIV-01 justification).
-  - **Permissions.** `android.permission.CAMERA` (since Phase 2) is the only runtime permission. It is requested on the Camera setup screen, after an explanation, and the camera hardware features are declared as not required. The other is `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, declared by AndroidX Core at signature level. There are no network or special permissions before Phase 5, and no storage, location, microphone or contacts permissions in any phase.
-  - Cleartext traffic disabled.
+  - **Permissions.** `android.permission.CAMERA` (since Phase 2) is the only runtime permission. It is requested on the Camera setup screen, after an explanation, and the camera hardware features are declared as not required. The other is `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, declared by AndroidX Core at signature level. `android.permission.INTERNET` came with the browser in Phase 5 (§11). There are no storage, location, microphone or contacts permissions and no special access in any phase. On Android 17 the installed app also holds `ACCESS_LOCAL_NETWORK`, which Android grants by itself while the app targets an API below 37 (ADR-004).
+  - Cleartext traffic disabled; only the system's certificate authorities are trusted (ADR-032).
   - **Package visibility (Phase 6).** One `<queries>` entry, for the `android.intent.action.TTS_SERVICE` action, lets Android 11 and later show EyeAccess the text-to-speech engines for the optional speech (ADR-041). TP-PRIV-01 allows no other query.
 - **`FLAG_SECURE`** during password entry (§10).
 - **Delete all data:** clears DataStore files, WebView cookies, cache and web storage, then restarts onboarding. From Phase 6 it also sets the in-app language back to the phone's language, last, because that change recreates the activity (ADR-042).
+- **Content Capture off (Phase 8, ADR-048).** Android's service that reads the text on screens for AI features is turned off when the activity starts. This works only while the app targets API 36.
+- **No picture of the app in the recent-apps view** on Android 13 and later (ADR-033).
+- **The release build is audited, not only the debug build (Phase 8):** its merged manifest (TP-PRIV-01), its libraries and the native code in them (TP-PRIV-02), its files, log and network traffic while it runs (TP-PRIV-03 and TP-PRIV-04), and what a website receives from it (TP-PRIV-08).
+- **Privacy policy (Phase 8, ADR-051).** The texts in the app are the only source. The web pages in `docs/privacy-policy/` are made from them, and CI fails if they differ. Every row of §13.1 that concerns the user must agree with the policy and with [PLAY_DECLARATIONS.md](docs/PLAY_DECLARATIONS.md).
 - **Optional cloud features:** none are planned. Any future one must be off by default and need informed consent (ADR-015).
 
 ### 13.3 Threat model (summary)
@@ -811,10 +821,10 @@ Settings has a **Control methods** screen (`ControlSettingsScreen` in `:feature:
 |---|---|---|
 | Malicious web page | Tries to reach app code, local files or other apps | No JS bridge; file and content access off; scheme allowlist; Safe Browsing; untrusted parsing of script results |
 | "Gaze-jacking" | Page content moves under the cursor to capture a dwell | Dwell progress resets when the resolved element changes; zoom-to-select confirms dense targets |
-| Network attacker | TLS interception, downgrade | Certificate errors are always cancelled; no cleartext; mixed content never allowed; certificate transparency when targeting 37 (Android 17 default) |
+| Network attacker | TLS interception, downgrade | Certificate errors are always cancelled; no cleartext; mixed content never allowed. Certificate transparency, which Android 17 turns on for apps that target API 37, concerns the platform's own connections; EyeAccess makes none, and WebView checks certificates itself (ADR-004) |
 | Other apps on the device | Screen recording; launching exported components | `FLAG_SECURE` for passwords; one exported activity; Phase 7 services protected by system bind permissions |
 | Lost or stolen device | Reading app data | Minimal data; no images or typed text stored; backup disabled |
-| Supply chain | Malicious or vulnerable dependency | Small dependency set; pinned versions in the version catalog; Gradle dependency verification considered for Phase 8 |
+| Supply chain | Malicious or vulnerable dependency | Small dependency set; pinned versions in the version catalog; every library of the release build must be known, with its licence (TP-PRIV-02, TP-REL-04); the Gradle distribution, the wrapper, the face model, the word lists and bundletool are checked against pinned SHA-256 values. **Not done:** Gradle's dependency verification, which would pin the libraries' checksums too. Its list must be made by a build that can reach every repository, and reviewed by someone. Recommended before an open release |
 | Over-reliance | Using EyeAccess as the only communication or emergency channel | Explicit warnings in onboarding and the README; never presented as AAC or an emergency channel (risk R11) |
 
 ---
@@ -885,10 +895,11 @@ Settings has a **Control methods** screen (`ControlSettingsScreen` in `:feature:
 
 **Packaging:**
 
-- ABIs: `arm64-v8a` for devices and `x86_64` for emulators. Whether to include `armeabi-v7a` depends on which ABIs the MediaPipe AAR ships (**to verify** in Phase 2).
-  - The API 28 test emulator runs a 32-bit `x86` image. If MediaPipe ships no `x86` library, that emulator must switch to a 64-bit image (`require64Bit = true`) in Phase 2. That image's availability, and whether its licence needs accepting in CI, are **to verify** then.
-- R8 shrinking in release builds. MediaPipe consumer keep rules are **to verify**.
-- **16 KB alignment check** on every release build (Phase 2 gate; ADR-006). The Phase 1 APK already contains two native libraries from AndroidX, `libandroidx.graphics.path.so` (Compose graphics) and `libdatastore_shared_counter.so` (DataStore). The check covers them as well as MediaPipe's. The CI log notes that AGP packages them unstripped, because no NDK is installed; this affects size only.
+- **An Android App Bundle for release** (Phase 8, ADR-049). Google Play makes the APKs for each phone from it. Both languages are in every download, because the app has its own language setting. The build output is unsigned: only the owner signs it ([RELEASE_GUIDE.md](docs/RELEASE_GUIDE.md) §5).
+- **Processor types:** `arm64-v8a`, `armeabi-v7a`, `x86` and `x86_64`, all that MediaPipe ships. A phone downloads only its own: between 12.9 MB (`armeabi-v7a`) and 15.9 MB (`x86`), 14.1 MB for `arm64-v8a` (bundletool's estimate, CI run 51413585631).
+- **R8 and resource shrinking in release builds.** MediaPipe, Flogger and protobuf-javalite ship no R8 rules, and without them the face model could not start in the release build. `core/tracking/consumer-rules.pro` has the rules and explains each one (ADR-049). Because building a release does not show such a fault, every CI run also runs it (TP-REL-03).
+- **The publisher's data** (application ID, developer's name, privacy contact, address of the policy) is in `config/publisher.json`. The build, the Privacy policy screen and the web pages read it from there (ADR-051). `scripts/release_readiness.py --strict` fails while a decision is missing.
+- **16 KB alignment check** on every release build (Phase 2 gate; ADR-006), and since Phase 8 on the App Bundle (`PAGE_ALIGNMENT_16K`) and on the APKs made from it. The Phase 1 APK already contains two native libraries from AndroidX, `libandroidx.graphics.path.so` (Compose graphics) and `libdatastore_shared_counter.so` (DataStore). The check covers them as well as MediaPipe's. The CI log notes that AGP packages them unstripped, because no NDK is installed; this affects size only.
 
 **Folder structure:**
 
@@ -899,16 +910,23 @@ eyeaccess/
 ├── ARCHITECTURE.md
 ├── DECISIONS.md
 ├── TEST_PLAN.md
-├── docs/
-│   └── FEASIBILITY_REPORT.md
+├── docs/                          (feasibility report, device and pilot procedures; Phase 8:
+│                                   RELEASE_GUIDE.md, PLAY_DECLARATIONS.md, THIRD_PARTY.md,
+│                                   privacy-policy/, store-listing/)
 ├── settings.gradle.kts            (Phase 1)
 ├── build.gradle.kts               (Phase 1)
 ├── gradle.properties              (Phase 1)
 ├── gradlew, gradlew.bat           (Phase 1)
-├── config/                        (Phase 1: manifest-audit.json, dependency-denylist.txt)
+├── build-logic/                   (Phase 2: build plugins of the project, §3.1)
+├── config/                        (Phase 1: manifest-audit.json, dependency-denylist.txt;
+│                                   Phase 8: native-audit.json, publisher.json)
 ├── scripts/                       (Phase 1: audit_manifest.py, audit_dependencies.py,
 │                                   audit_sources.py, annotate_results.py; Phase 7:
-│                                   camera_probe.py)
+│                                   camera_probe.py; Phase 8: release_check.py,
+│                                   android_device.py, face_picture.py, check_bundle.py,
+│                                   audit_native.py, network_capture.py,
+│                                   third_party_notices.py, privacy_policy.py,
+│                                   release_readiness.py, store_graphics.js)
 ├── gradle/
 │   ├── libs.versions.toml         (Phase 1)
 │   └── wrapper/                   (Phase 1)
@@ -924,13 +942,24 @@ eyeaccess/
 │   ├── calibration/               (Phase 3)
 │   ├── keyboard/                  (Phase 4)
 │   └── browser/                   (Phase 5)
+├── releasecheck/                  (Phase 8: tests of the release build, never part of the app)
 └── spike/                         (Phase 7 decision spikes; never in the debug or release app)
     ├── pointer/                   (Spike A, used only by :app's `spike` build)
     ├── keyboard/                  (Spike B, an app of its own)
     └── cameraprobe/               (the TP-SPIKE-04 test fixture, never published)
 ```
 
-**Continuous integration (ADR-017).** `.github/workflows/eyeaccess-android.yml`, at the repository root, builds `eyeaccess/` on every push that touches it. The build job runs the Gate G1 command with `--continue`, turns compiler diagnostics, test results and lint findings into GitHub annotations, runs the privacy audits and an informational R8 release build, and uploads the reports. The instrumented job runs the Compose and navigation tests on Gradle-managed API 28 and API 36 emulators, with `--continue`, so that one module's failures do not hide another's results. Before that, it installs the API 28 system image and accepts that package's SDK licence, which the runner image had not accepted (ADR-017). It writes the full text of every failing test to the job log, because the session cannot download artifacts.
+**Continuous integration (ADR-017).** `.github/workflows/eyeaccess-android.yml`, at the repository root, builds `eyeaccess/` on every push that touches it. The build job runs the Gate G1 command with `--continue`, turns compiler diagnostics, test results and lint findings into GitHub annotations, runs the privacy audits and builds the release version, and uploads the reports. Since Phase 8 the release build is required and has checks of its own (below). The instrumented job runs the Compose and navigation tests on Gradle-managed API 28 and API 36 emulators, with `--continue`, so that one module's failures do not hide another's results. Before that, it installs the API 28 system image and accepts that package's SDK licence, which the runner image had not accepted (ADR-017). It writes the full text of every failing test to the job log, because the session cannot download artifacts.
+
+**CI for the release build (Phase 8, ADR-049).** The build job makes the App Bundle with R8 and checks its manifest, libraries, native code, notices, 16 KB alignment and contents. Then the job "Release build on …" runs on four emulators: API 28, API 36, API 36 with 16 KB pages, and API 37. On each, `scripts/release_check.py`:
+
+1. lets bundletool make the APKs that Google Play would make and installs them, signed with a key that exists only for this run;
+2. checks the installed app: not debuggable, its version, its permissions, 16 KB alignment;
+3. runs the `:releasecheck` tests, which operate the app in English and Greek and inspect every screen with the Accessibility Test Framework;
+4. runs a camera session, on three of the four with a still portrait in front of the emulator's camera, and compares the app's files before and after (TP-PRIV-03);
+5. counts the packets that the app sends, and on API 36 records and analyses all traffic of a browsing session (TP-PRIV-04).
+
+With `--serial` the script is meant to work on a connected phone too, where the checks that need root (4 and 5) are reported as not measured. So far it has run only on emulators.
 
 **Code identity:**
 
@@ -968,13 +997,17 @@ Lint's `NewerVersionAvailable` warnings are recorded in the notes column. A newe
 | `com.google.mediapipe:tasks-vision` (and `tasks-core`, transitive) | 1.3.0 | `:core:tracking`; `:app` instrumented tests | 2 | verified (official sample; minSdk 28 in its manifest); resolved. Native libraries for arm64-v8a, armeabi-v7a, x86 and x86_64; every 64-bit library in the APK is 16 KB-aligned (TP-REL-02, checked in each CI run). Ships no R8 rules (§18). `com.google.android.datatransport` and `com.google.ai.edge.litertlm` are excluded, and the usage logger is replaced at build time (ADR-020). |
 | Face Landmarker model asset (`face_landmarker.task`, float16, version 1) | 3,758,596 bytes; SHA-256 `64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff` | `:core:tracking` | 2 | verified. Downloaded from Google's public MediaPipe model storage (`storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/`). The storage listing shows this file, stored on 3 May 2023, with the same MD5 checksum as the `latest` alias, so version 1 is the current version. The Face Landmarker guide on ai.google.dev, which gives the model downloads, cannot be reached from the build session, so its link was not re-read in Phase 2. The hash was computed from that file and is pinned in `core/tracking/build.gradle.kts`, and the build fails on any mismatch. The bundle holds four stored entries: the face detector (229,746 bytes), the landmark model (2,553,590), the geometry metadata (19,376) and the blendshape model (955,312). Each model's card gives the Apache License 2.0: BlazeFace short range (Kartynnik and Ablavatski, 2021), Face Mesh V2 (Yan and Grishchenko, 2022) and Blendshape V2 (Grishchenko et al., 2022). The model is packed uncompressed in the APK (`noCompress`). |
 | `androidx.webkit:webkit` | 1.18.0 | `:feature:browser` | 5 | verified |
-| `androidx.profileinstaller:profileinstaller` | 1.4.0 (transitive now); 1.4.1 verified | `:app` | 1 (transitive); 8 (declared) | resolved. Its exported receiver is protected by `android.permission.DUMP` (TP-PRIV-01). |
-| `androidx.benchmark:benchmark-macro-junit4` | 1.5.0 | benchmark module | 8 | verified (group version). Not used in Phase 2: the Phase 2 measurements come from the tracker's own counters (TEST_PLAN TP-PERF-01). |
-| `androidx.test.uiautomator:uiautomator` | 2.4.1 | instrumented tests | later | verified. Not used in Phase 2: the camera test grants the permission with the platform's `UiAutomation.grantRuntimePermission`, reached through AndroidX Test's `InstrumentationRegistry`. |
+| `androidx.profileinstaller:profileinstaller` | 1.4.0 (transitive) | `:app` | 1 (transitive) | resolved. Its exported receiver is protected by `android.permission.DUMP` (TP-PRIV-01). Not declared in Phase 8 either, because EyeAccess has no baseline profile of its own (ADR-049). |
+| `androidx.benchmark:benchmark-macro-junit4` | none | not used | | A baseline profile may only be added if its effect can be measured, and that needs a physical device (ADR-049). The Phase 2 measurements come from the tracker's own counters (TEST_PLAN TP-PERF-01). |
+| `androidx.test.uiautomator:uiautomator` | 2.4.1 | `:releasecheck` | 8 | verified (release notes and the UI Automator guide); resolved. It operates the installed release build from outside (ADR-049) |
 | `junit:junit` | 4.13.2 | unit tests | 1 | verified (the AndroidX Test release notes move to JUnit 4.13.2); resolved |
 | `androidx.test:core`, `androidx.test:runner`, `androidx.test.ext:junit`, `androidx.test.espresso:espresso-core` | 1.7.0, 1.7.0, 1.3.0, 3.7.0 | instrumented tests | 1 | verified (AndroidX Test release notes, "declaring dependencies" section); resolved by the instrumented job |
 | `androidx.compose.ui:ui-test-junit4`, `ui-test-manifest` | From the BOM | instrumented UI tests (`:core:ui`, `:app`) | 1 | verified through the BOM; resolved by the instrumented job. The tests use the v2 rules (`createComposeRule`, `createEmptyComposeRule` in `androidx.compose.ui.test.junit4.v2`), following the Compose "v2 testing APIs" migration guide; `waitUntil`, `isDisplayed`, `printToString` and `isRoot` checked in the API reference. Under these rules a composition's effects run on a `StandardTestDispatcher`, whose queued work runs only when the test advances the clock (same guide), so the camera session runs on `Dispatchers.Main` (§3.4) |
 | `androidx.compose.ui:ui-test-junit4-accessibility` | 1.13.1 | `:app` instrumented tests (TP-A11Y-01) | 6 | Named, with `enableAccessibilityChecks` and `tryPerformAccessibilityChecks`, by the Compose "Accessibility testing" guide (developer.android.com, updated 9 December 2026); the androidx-main build file of the artifact declares the Accessibility Test Framework 4.1.1. The artifact is not in the BOM mapping, so it is pinned to the version that BOM 2026.12.00 gives `ui-test-junit4`. Resolved and run in CI from run 50335351434. |
+| `com.google.android.apps.common.testing.accessibility.framework:accessibility-test-framework` | 4.1.1 | `:releasecheck` | 8 | The version that `ui-test-junit4-accessibility` 1.13.1 uses (its build file); resolved. The checks of Accessibility Scanner, run on the release build (TP-REL-06) |
+| `com.google.guava:guava` | 33.7.2-android | `:releasecheck` | 8 | Test only: its types are in the framework's API. The app itself contains 33.2.1-jre, through MediaPipe |
+| `org.jsoup:jsoup` | 1.23.1 | `:releasecheck` | 8 | Test only: the framework needs it at run time |
+| bundletool | 1.18.3; SHA-256 `a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29` | CI | 8 | Google's own release on GitHub. The hash was computed from that file and is pinned in the workflow. It makes the APKs that Google Play would make, and reads the App Bundle |
 
 **Not used, by decision:**
 
@@ -998,23 +1031,23 @@ Lint's `NewerVersionAvailable` warnings are recorded in the notes column. A newe
 | Facial transformation matrix layout and units | Head pose, distance | 3 | **Done in Phase 3 from source (MediaPipe v1.3.0):** a flat **column-major** 4 × 4 array (`FaceLandmarkerResult` Javadoc; Eigen storage copied in order) mapping the canonical face model to camera space **in centimetres**; uniform scale, a rotation without reflection and a translation; the virtual camera sits at the origin looking along −z with a 63° vertical field of view. EyeAccess reads element (row r, column c) at index 4c + r. Distance is estimated from the canonical mid-eye point; it assumes that field of view and an average face size (TP-ACC-04 checks it). |
 | Face Landmarker model asset location, licence notice, checksum | Packaging | 2 | **Done in Phase 2** (§17) |
 | MediaPipe native-library ABIs and 16 KB alignment for 1.3.0 | Release gate | 2 | **Done in Phase 2**: the AAR's libraries were checked in CI run 48243383591 (dependency-facts job), and the APK's in every run since 48276495565 with `zipalign -c -P 16 -v 4` and `scripts/check_16kb_alignment.py` (TP-REL-02) |
-| MediaPipe consumer R8 rules | Release build | 2 | **Build part done in Phase 2**: MediaPipe 1.3.0 ships no consumer rules. `core/tracking/consumer-rules.pro` keeps MediaPipe's classes and the Flogger backend, and silences two proto classes that no MediaPipe artifact contains (CI run 48276495565). Running the release APK on a device is **pending**. |
+| MediaPipe consumer R8 rules | Release build | 2 | **Build part done in Phase 2, run part in Phase 8.** MediaPipe 1.3.0 ships no consumer rules, so `core/tracking/consumer-rules.pro` keeps its classes. The rules of Phase 2 let the release build be built, but the face model could not start in it: Flogger and protobuf-javalite needed rules too (found in CI run 51413585631; ADR-049). |
 | Whether MediaPipe ships an `x86` library; if not, a 64-bit API 28 test image (`require64Bit = true`) and its licence | API 28 emulator tests | 2 | **Done in Phase 2**: it ships one (23,724,156 bytes in the debug APK), so the API 28 device keeps its 32-bit x86 image |
 | `ManagedVirtualDevice.pageAlignment` values for a 16 KB emulator image | TP-REL-02 runtime check | 2 | **Done in Phase 2** (AGP DSL reference, `ManagedVirtualDevice.PageAlignment`, added in AGP 8.9 and incubating): `DEFAULT_FOR_SDK_VERSION`, `FORCE_16KB_PAGES` and `FORCE_4KB_PAGES`. The reference says the default image is 4 KB-aligned up to API 35, and that device setup fails if no 16 KB image exists. The `api36ps16k` device uses `FORCE_16KB_PAGES`. |
-| `WebChromeClient.onPermissionRequest` / `PermissionRequest.deny()` | Deny web permissions | 5 | WebView API reference |
-| Geolocation deny path | Privacy | 5 | WebView API reference |
-| `shouldOverrideUrlLoading` coverage (redirects, sub-frames, POST) | Navigation policy | 5 | API reference and instrumented tests |
-| Whether WebView honours the network-security-config cleartext setting | Cleartext policy | 5 | Documentation and test |
-| Whether `ACCESS_LOCAL_NETWORK` (Android 17) affects WebView | Target 37 | 8 | Android 17 documentation and test |
+| `WebChromeClient.onPermissionRequest` / `PermissionRequest.deny()` | Deny web permissions | 5 | **Done in Phase 5** (§11; TP-SEC-06) |
+| Geolocation deny path | Privacy | 5 | **Done in Phase 5:** `setGeolocationEnabled(false)`, and the prompt is answered "deny, do not remember" (§11; TP-SEC-06) |
+| `shouldOverrideUrlLoading` coverage (redirects, sub-frames, POST) | Navigation policy | 5 | **Done in Phase 5:** redirects and frames are reported, forms sent with POST are not (WebViewClient reference; §11, ADR-030) |
+| Whether WebView honours the network-security-config cleartext setting | Cleartext policy | 5 | **Done in Phase 5:** yes, for apps that target Android 8.0 or later (Chromium's source; ADR-030); TP-SEC-02 sends such a form and nothing arrives |
+| Whether `ACCESS_LOCAL_NETWORK` (Android 17) affects WebView | Target 37 | 8 | **Done in Phase 8 from documentation:** yes, for apps that target 37: "Traffic originating from Android Webviews that require local network access will inherit permission state from the host app" (Android Developers, 2026ap). EyeAccess targets 36, and Android 17 then grants the permission by itself (ADR-004). |
 | Data-extraction rules for device-to-device transfer (targetSdk 31+) | Backup policy | 1 | **Done in Phase 1** (Auto Backup guide): `allowBackup="false"` does not stop device-to-device transfer for targetSdk 31+, and a missing section enables that mode, so both sections exclude every domain (§13.2) |
 | Cross-platform transfer (Android 16 QPR2+) when no `<cross-platform-transfer>` section is declared | Backup policy | 5 | Not stated in the guide. Test on an Android 16 QPR2 or later device before bookmarks are stored (TEST_PLAN TP-PRIV-07) |
 | Permissions that libraries add to the merged manifest (e.g. a signature-level permission from AndroidX Core) | TP-PRIV-01 | 1 | **Done in Phase 1** (merged manifest and merger blame in CI): AndroidX Core 1.19.0 adds `${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (signature level), and ProfileInstaller 1.4.0 adds an exported receiver protected by `android.permission.DUMP`. Both are listed and justified in `config/manifest-audit.json`. |
 | Thermal status listener (API 29+) | Thermal adaptation | 2 | **Done in Phase 2**: `PowerManager.addThermalStatusListener` and `getCurrentThermalStatus` (API 29; API reference), guarded so that API 28 runs without a thermal limit |
-| `FLAG_SECURE` behaviour on supported API levels | Password entry | 4–5 | API reference |
+| `FLAG_SECURE` behaviour on supported API levels | Password entry | 4–5 | **Flag checked in Phase 4** (`KeyboardTest`: set only while a password keyboard is open). Its effect on screenshots is checked by hand (D-10) |
 | Navigation 3 artifact coordinates | Navigation | 1 | **Done in Phase 1** (release notes and API reference; resolved in CI; ADR-019) |
 | Minor compileSdk levels (`release(37) { minorApiLevel = 1 }`) | Build | 1 | **Done in Phase 1** (AGP DSL reference `CompileSdkSpec`; ADR-004) |
 | Gradle-managed device DSL (`sdkVersion`, `testedAbi`, `require64Bit`) and the Compose v2 test rules | Instrumented tests | 1 | **Done in Phase 1** (AGP DSL reference `ManagedVirtualDevice`; Compose "v2 testing APIs" guide and API reference) |
-| Play AccessibilityService and Data safety policies (primary text) | Phases 7–8 | 7–8 | Play Console Help, read directly |
+| Play AccessibilityService and Data safety policies (primary text) | Phases 7–8 | 7–8 | **Done in Phase 7 and again in Phase 8** (Play Console Help, read directly; ADR-044, [PLAY_DECLARATIONS.md](docs/PLAY_DECLARATIONS.md)) |
 
 ---
 

@@ -700,6 +700,8 @@ Google Play Console Help (n.d.ab) *Prevent unauthorized redistribution with auto
 
 Google Play Console Help (n.d.ac) *Understanding Google Play's app account deletion requirements*. Available at: https://support.google.com/googleplay/android-developer/answer/13327111 (Accessed: 23 December 2026; read directly). *(Added in Phase 8.)*
 
+Google Play Console Help (n.d.ad) *Publish your app*. Available at: https://support.google.com/googleplay/android-developer/answer/9859751 (Accessed: 23 December 2026; read directly). *(Added in Phase 8.)*
+
 Grishchenko, I., Yan, G., Zanfir, A. and Bazavan, E.G. (2022) *Model card: Blendshape V2*. Google. Available at: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Blendshape%20V2.pdf (Accessed: 9 December 2026).
 
 Hart, S.G. (2006) 'NASA-Task Load Index (NASA-TLX); 20 years later'. SAGE Publications. doi: 10.1177/154193120605000909. *(Added in Phase 4. The SciSpace record gives no journal name, volume or pages.)*

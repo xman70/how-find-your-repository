@@ -1,22 +1,42 @@
 {
   "comment": "What scripts/audit_native.py finds in the release build and why it is acceptable (TEST_PLAN TP-PRIV-02). A finding without a reason here fails the audit.",
   "networkImports": {},
-  "addresses": {
-    "libandroidx.graphics.path.so": {
-      "https://android.googlesource.com/toolchain/llvm-project": "The note of the compiler that built the library (Android's NDK). A text; nothing opens it."
-    },
-    "libdatastore_shared_counter.so": {
-      "https://android.googlesource.com/toolchain/llvm-project": "The note of the compiler that built the library (Android's NDK). A text; nothing opens it."
-    },
-    "libimage_processing_util_jni.so": {
-      "https://android.googlesource.com/toolchain/llvm-project": "The note of the compiler that built the library (Android's NDK). A text; nothing opens it."
-    },
+  "networkNames": {},
+  "javaClasses": {
     "libmediapipe_tasks_jni.so": {
-      "https://android.googlesource.com/toolchain/llvm-project": "The note of the compiler that built the library (Android's NDK). A text; nothing opens it.",
+      "android/net/TrafficStats": "By its name part of the HTTP client of the usage logger described under addresses: the library imports no network function of Android's C library, so such a client has to go through Java. This is a conclusion from the names; That client is not in MediaPipe's public source (v1.3.0). EyeAccess does not start the logger (ADR-020), and that nothing is sent is measured on the release build (TP-PRIV-04).",
+      "android/net/Uri": "By its name part of the HTTP client of the usage logger described under addresses: the library imports no network function of Android's C library, so such a client has to go through Java. This is a conclusion from the names; That client is not in MediaPipe's public source (v1.3.0). EyeAccess does not start the logger (ADR-020), and that nothing is sent is measured on the release build (TP-PRIV-04).",
+      "java/net/HttpURLConnection": "By its name part of the HTTP client of the usage logger described under addresses: the library imports no network function of Android's C library, so such a client has to go through Java. This is a conclusion from the names; That client is not in MediaPipe's public source (v1.3.0). EyeAccess does not start the logger (ADR-020), and that nothing is sent is measured on the release build (TP-PRIV-04).",
+      "java/net/URL": "By its name part of the HTTP client of the usage logger described under addresses: the library imports no network function of Android's C library, so such a client has to go through Java. This is a conclusion from the names; That client is not in MediaPipe's public source (v1.3.0). EyeAccess does not start the logger (ADR-020), and that nothing is sent is measured on the release build (TP-PRIV-04).",
+      "java/net/URLConnection": "By its name part of the HTTP client of the usage logger described under addresses: the library imports no network function of Android's C library, so such a client has to go through Java. This is a conclusion from the names; That client is not in MediaPipe's public source (v1.3.0). EyeAccess does not start the logger (ADR-020), and that nothing is sent is measured on the release build (TP-PRIV-04).",
+      "javax/net/ssl/HttpsURLConnection": "By its name part of the HTTP client of the usage logger described under addresses: the library imports no network function of Android's C library, so such a client has to go through Java. This is a conclusion from the names; That client is not in MediaPipe's public source (v1.3.0). EyeAccess does not start the logger (ADR-020), and that nothing is sent is measured on the release build (TP-PRIV-04).",
+      "javax/net/ssl/KeyManager": "By its name part of the HTTP client of the usage logger described under addresses: the library imports no network function of Android's C library, so such a client has to go through Java. This is a conclusion from the names; That client is not in MediaPipe's public source (v1.3.0). EyeAccess does not start the logger (ADR-020), and that nothing is sent is measured on the release build (TP-PRIV-04).",
+      "javax/net/ssl/SSLContext": "By its name part of the HTTP client of the usage logger described under addresses: the library imports no network function of Android's C library, so such a client has to go through Java. This is a conclusion from the names; That client is not in MediaPipe's public source (v1.3.0). EyeAccess does not start the logger (ADR-020), and that nothing is sent is measured on the release build (TP-PRIV-04).",
+      "javax/net/ssl/SSLSocketFactory": "By its name part of the HTTP client of the usage logger described under addresses: the library imports no network function of Android's C library, so such a client has to go through Java. This is a conclusion from the names; That client is not in MediaPipe's public source (v1.3.0). EyeAccess does not start the logger (ADR-020), and that nothing is sent is measured on the release build (TP-PRIV-04).",
+      "javax/net/ssl/TrustManager": "By its name part of the HTTP client of the usage logger described under addresses: the library imports no network function of Android's C library, so such a client has to go through Java. This is a conclusion from the names; That client is not in MediaPipe's public source (v1.3.0). EyeAccess does not start the logger (ADR-020), and that nothing is sent is measured on the release build (TP-PRIV-04)."
+    }
+  },
+  "addresses": {
+    "libmediapipe_tasks_jni.so": {
       "https://github.com/opencv/opencv/issues/16739": "Part of an error message of OpenCV.",
       "https://www.tensorflow.org/lite/guide/ops_custom": "Part of an error message of LiteRT.",
       "https://www.tensorflow.org/lite/guide/ops_select": "Part of an error message of LiteRT.",
       "https://play.googleapis.com/log": "Google's usage logger for MediaPipe's C++ tasks, which is compiled into the library. EyeAccess uses MediaPipe's Java face landmarker, which runs a graph and has a logger of its own, replaced at build time (ADR-020). In MediaPipe's public source, only the C++ TaskRunner creates the native logger, and no function that Java can call reaches it. That nothing is sent is measured on the release build (TP-PRIV-04)."
+    }
+  },
+  "dexClasses": {
+    "classes.dex": {
+      "android/net/Uri": "A web or content address as data, for the browser and AndroidX. Opens nothing by itself.",
+      "android/net/Uri$Builder": "Puts such an address together. Opens nothing by itself.",
+      "android/net/http/SslError": "What WebView reports for a certificate problem. The browser refuses every one (ADR-032).",
+      "com/google/android/datatransport/Encoding": "Named by MediaPipe's Java usage logger, TasksStatsProtoLogger, which the build never lets start (ADR-020). The class itself is not in the app: the dependency audit rejects its library, and this audit fails if the compiled code holds it.",
+      "com/google/android/datatransport/Event": "Named by MediaPipe's Java usage logger, TasksStatsProtoLogger, which the build never lets start (ADR-020). The class itself is not in the app: the dependency audit rejects its library, and this audit fails if the compiled code holds it.",
+      "com/google/android/datatransport/Transformer": "Named by MediaPipe's Java usage logger, TasksStatsProtoLogger, which the build never lets start (ADR-020). The class itself is not in the app: the dependency audit rejects its library, and this audit fails if the compiled code holds it.",
+      "com/google/android/datatransport/Transport": "Named by MediaPipe's Java usage logger, TasksStatsProtoLogger, which the build never lets start (ADR-020). The class itself is not in the app: the dependency audit rejects its library, and this audit fails if the compiled code holds it.",
+      "com/google/android/datatransport/TransportFactory": "Named by MediaPipe's Java usage logger, TasksStatsProtoLogger, which the build never lets start (ADR-020). The class itself is not in the app: the dependency audit rejects its library, and this audit fails if the compiled code holds it.",
+      "com/google/android/datatransport/cct/CCTDestination": "Named by MediaPipe's Java usage logger, TasksStatsProtoLogger, which the build never lets start (ADR-020). The class itself is not in the app: the dependency audit rejects its library, and this audit fails if the compiled code holds it.",
+      "com/google/android/datatransport/runtime/Destination": "Named by MediaPipe's Java usage logger, TasksStatsProtoLogger, which the build never lets start (ADR-020). The class itself is not in the app: the dependency audit rejects its library, and this audit fails if the compiled code holds it.",
+      "com/google/android/datatransport/runtime/TransportRuntime": "Named by MediaPipe's Java usage logger, TasksStatsProtoLogger, which the build never lets start (ADR-020). The class itself is not in the app: the dependency audit rejects its library, and this audit fails if the compiled code holds it."
     }
   }
 }

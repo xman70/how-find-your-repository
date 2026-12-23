@@ -47,17 +47,22 @@ These are part of the architecture and are tested (see [TEST_PLAN.md](TEST_PLAN.
 |---|---|
 | [docs/FEASIBILITY_REPORT.md](docs/FEASIBILITY_REPORT.md) | Evidence-based feasibility assessment (Harvard references), MVP, risks |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Modules, data flow, interfaces, WebView hardening, privacy architecture, dependency matrix |
-| [DECISIONS.md](DECISIONS.md) | Architecture decision records ADR-001 to ADR-047 (updated in Phases 1 to 7) |
+| [DECISIONS.md](DECISIONS.md) | Architecture decision records ADR-001 to ADR-051 (updated in Phases 1 to 8) |
 | [PROJECT_PLAN.md](PROJECT_PLAN.md) | Roadmap for Phases 0–8, gates G1–G8, risk register, owner decisions, next instruction |
 | [TEST_PLAN.md](TEST_PLAN.md) | Unit, instrumented, accuracy, usability, security and privacy tests; device matrix; release checklist |
-| [docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md) | Step-by-step procedures and a results template for tests on devices and emulators (Phase 2: permission flow, benchmark, 30-minute soak, storage check; Phase 5: network audit, transfer check, recents screenshot; Phase 6: Accessibility Scanner, TalkBack, Switch Access, Voice Access and the new modes with a real face, D-11 to D-13; Phase 7: the two experiments on a test phone, D-14) |
+| [docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md) | Step-by-step procedures and a results template for tests on devices and emulators (Phase 2: permission flow, benchmark, 30-minute soak, storage check; Phase 5: network audit, transfer check, recents screenshot; Phase 6: Accessibility Scanner, TalkBack, Switch Access, Voice Access and the new modes with a real face, D-11 to D-13; Phase 7: the two experiments on a test phone, D-14; Phase 8: the release build on a phone, D-15) |
 | [docs/PILOT_PROTOCOL.md](docs/PILOT_PROTOCOL.md) | The pilots (Decision D4): the Phase 3 gaze pilot (TP-ACC-01 to -05 and TP-UX-01; Gate G3), the Phase 4 typing pilot (TP-UX-02; Gate G4) and the Phase 5 browsing pilot (TP-UX-03; Gate G5): consent, procedures, result templates and analyses |
 | [docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md) | The study with intended users for Gate G6 (Decision D5): a draft protocol for ethics review, with eligibility, consent and assent, safeguards, procedures, measures and analysis. **Not approved and not run** |
 | [docs/LEXICON_LICENCES.md](docs/LEXICON_LICENCES.md) | Licence review of the word lists used for word suggestions (ADR-016; the legal confirmation, decision D3, is pending) |
+| [docs/RELEASE_GUIDE.md](docs/RELEASE_GUIDE.md) | What only the owner can do before a closed test: decisions, signing key, Google Play Console, testers. **Nothing has been published** |
+| [docs/PLAY_DECLARATIONS.md](docs/PLAY_DECLARATIONS.md) | Draft answers for Google Play's forms (Data safety, Health apps declaration and others), each with the code or audit that supports it |
+| [docs/privacy-policy/](docs/privacy-policy/) | The privacy policy as web pages in English and Greek, made from the app's own texts. **Drafts:** the publisher's details are open |
+| [docs/store-listing/](docs/store-listing/) | The store texts in English and Greek, the icon and the feature graphic |
+| [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) | Review of the third-party licences, notices and model terms behind the app's *Licences and notices* screen |
 
 ## Repository layout
 
-This folder is **self-contained**. The repository root holds an unrelated Python project that EyeAccess does not use or modify (ADR-002). From Phase 1, the Gradle project lives here: `eyeaccess/settings.gradle.kts`, `eyeaccess/app/`, `eyeaccess/core/…` and `eyeaccess/feature/…`. The Phase 7 experiments are in `eyeaccess/spike/…`; the debug and release builds of the app contain none of them.
+This folder is **self-contained**. The repository root holds an unrelated Python project that EyeAccess does not use or modify (ADR-002). From Phase 1, the Gradle project lives here: `eyeaccess/settings.gradle.kts`, `eyeaccess/app/`, `eyeaccess/core/…` and `eyeaccess/feature/…`. The Phase 7 experiments are in `eyeaccess/spike/…`; the debug and release builds of the app contain none of them. `eyeaccess/releasecheck/` holds the tests of the release build (Phase 8), and `eyeaccess/build-logic/` the project's own build plugins.
 
 ## Building
 
@@ -78,6 +83,12 @@ This folder is **self-contained**. The repository root holds an unrelated Python
 ./gradlew api28DebugAndroidTest api36DebugAndroidTest
 ```
 
+The release version is an Android App Bundle, `app/build/outputs/bundle/release/app-release.aab`. It is built **unsigned**; only the owner signs it ([docs/RELEASE_GUIDE.md](docs/RELEASE_GUIDE.md)):
+
+```bash
+./gradlew :app:bundleRelease
+```
+
 The second command runs the instrumented tests on Gradle-managed emulators with a Pixel 2 profile: API 28 (x86) and API 36 (x86_64). On an API 36 image with 16 KB memory pages they run on an emulator with 4 GB of memory, which `scripts/with_emulator.py` creates and removes (its first lines show the command), because a managed device has only 2 GB. AGP downloads the system images the first time they are used, provided their SDK licences have been accepted (in Android Studio's SDK Manager, or with `sdkmanager --licenses`). The emulators need hardware virtualisation.
 
 **The word lists.** The build downloads the FrequencyWords 2018 English and Greek word lists (`en_50k.txt` and `el_50k.txt`) from a pinned commit and stops unless their SHA-256 values match those pinned in `feature/keyboard/build.gradle.kts`. They are shipped unmodified and credited on the About screen (CC BY-SA 4.0; [docs/LEXICON_LICENCES.md](docs/LEXICON_LICENCES.md)). They are not stored in this repository.
@@ -87,10 +98,10 @@ The second command runs the instrumented tests on Gradle-managed emulators with 
 **Continuous integration.** [`.github/workflows/eyeaccess-android.yml`](../.github/workflows/eyeaccess-android.yml) runs both commands on every push that changes this folder. It also runs the privacy audits in `scripts/`:
 
 - TP-PRIV-01: the merged manifest;
-- TP-PRIV-02: the dependency deny-list;
+- TP-PRIV-02: the dependency deny-list and, since Phase 8, the native libraries of the release build;
 - TP-PRIV-05: forbidden calls in the source code.
 
-It also builds the release APK with R8 and checks the 16 KB alignment of both APKs (TP-REL-02). The instrumented tests run on API 28 and API 36 emulators and, for information, on a 16 KB page-size emulator, where every test passed in Phase 7's last run but earlier runs were often cut short because it ran out of memory. On API 36 the app's screens are also checked with Google's Accessibility Test Framework (TP-A11Y-01; ADR-043). The same privacy audits cover the Phase 7 experiments, whose instrumented tests run on API 36, and an informational job asks API 36 and API 37 emulators with a software front camera whether an app may use the camera while none of its screens is visible (`scripts/camera_probe.py`; ADR-045). The workflow keeps Gradle's downloaded dependencies between the runs of a branch (`actions/cache`), because Maven Central has refused its downloads with HTTP 429 (Too Many Requests). The results are in [PROJECT_PLAN.md](PROJECT_PLAN.md) §8.1, §8.2 and §8.4 to §8.8, and in [TEST_PLAN.md](TEST_PLAN.md) §3.1 to §3.7.
+It also builds the release version with R8, checks its manifest, contents, licences and notices and its 16 KB alignment (TP-REL-02, TP-REL-04), and then **runs the release build itself** on API 28, API 36, API 36 with 16 KB pages and API 37 emulators: every screen in both languages, typing, the browser, a camera session, and what the app stores, logs and sends (`scripts/release_check.py`; TP-REL-03, TP-REL-05 and TP-REL-06; ADR-049). The instrumented tests run on API 28 and API 36 emulators and, for information, on a 16 KB page-size emulator, where every test passed in Phase 7's last run but earlier runs were often cut short because it ran out of memory. On API 36 the app's screens are also checked with Google's Accessibility Test Framework (TP-A11Y-01; ADR-043). The same privacy audits cover the Phase 7 experiments, whose instrumented tests run on API 36, and an informational job asks API 36 and API 37 emulators with a software front camera whether an app may use the camera while none of its screens is visible (`scripts/camera_probe.py`; ADR-045). The workflow keeps Gradle's downloaded dependencies between the runs of a branch (`actions/cache`), because Maven Central has refused its downloads with HTTP 429 (Too Many Requests). The results are in [PROJECT_PLAN.md](PROJECT_PLAN.md) §8.1, §8.2 and §8.4 to §8.8, and in [TEST_PLAN.md](TEST_PLAN.md) §3.1 to §3.7.
 
 **Application ID.** `com.example.eyeaccess` is a placeholder and is not for publication (ADR-018).
 

@@ -11,13 +11,16 @@ Bundle or APK. Each finding needs a written reason in config/native-audit.json, 
                    up a host name, imported by a native library;
   networkNames     the same names as whole texts, which a library could look up at run time (dlsym);
   javaClasses      Java's network classes, named by a native library, which could call them;
-  addresses        web addresses in a native library;
+  addresses        web addresses in a native library, without the parts that Android does not load,
+                   such as the note of the compiler, which names the compiler's web address;
   dexClasses       Java's network classes, named in the app's compiled code.
 
-It always fails when a native library needs a library outside Android's NDK, or when an arm64 library
-passes a network system call's number to the kernel itself (the function `syscall` or an `svc`
-instruction). System calls whose number it cannot read are counted. The other processor types are
-built from the same sources; their system calls are not read.
+It always fails when the compiled code holds a class of a network library itself, when a native
+library needs a library outside Android's NDK, or when an arm64 library passes a network system
+call's number to the kernel itself (the function `syscall` or an `svc` instruction). System calls
+whose number it cannot read are counted. The other processor types are built from the same sources;
+their system calls are not read. R8 may rename a class, which hides it from this audit; the
+dependency audit rejects the libraries themselves.
 
 While a section is missing from the configuration, its findings are warnings: nobody has reviewed
 them yet. What the code really does is measured by the packet counter of scripts/release_check.py
@@ -101,6 +104,14 @@ class Elf:
         if tables != 2 or not self.imports:
             raise ValueError("no import table found, so nothing can be said about it")
 
+    def loaded(self):
+        """The library's bytes, with the sections that Android does not load blanked out."""
+        kept = bytearray(self.data)
+        for _, kind, flags, _, start, length, *_ in self.sections:
+            if kind not in (0, 8) and not flags & 2:  # neither empty nor SHF_ALLOC
+                kept[start:start + length] = bytes(length)
+        return bytes(kept)
+
     def symbol(self, position):
         if self.wide:
             name, _, _, section = struct.unpack_from(self.endian + "IBBH", self.data, position)
@@ -179,15 +190,22 @@ def arm64_system_calls(elf):
     return numbers, unread
 
 
-def dex_strings(data):
-    """Every text in a DEX file: names of classes and methods, and the strings of the code."""
+def dex_texts(data):
+    """(every text of a DEX file, the names of the classes that it holds itself).
+
+    The texts are the names of classes and methods, also of other libraries', and the strings of the code.
+    """
     if data[:4] != b"dex\n":
         raise ValueError("not a DEX file")
-    count, table = struct.unpack_from("<II", data, 0x38)
+    count, table, _, types = struct.unpack_from("<4I", data, 0x38)
+    texts = []
     for position in struct.unpack_from(f"<{count}I", data, table):
         while data[position] & 0x80:  # the length, which the end mark makes unnecessary
             position += 1
-        yield data[position + 1:data.index(b"\0", position + 1)]
+        texts.append(data[position + 1:data.index(b"\0", position + 1)])
+    count, table = struct.unpack_from("<II", data, 0x60)
+    held = [struct.unpack_from("<I", data, table + 32 * index)[0] for index in range(count)]
+    return texts, [texts[struct.unpack_from("<I", data, types + 4 * kind)[0]] for kind in held]
 
 
 def names(pattern, data):
@@ -222,15 +240,19 @@ def main():
     args = parser.parse_args()
 
     review = Review(json.loads(args.config.read_text(encoding="utf-8")))
-    seen, dex_files, calls_read, calls_unread, shown = 0, 0, 0, 0, collections.defaultdict(list)
+    seen, dex_files, classes, calls_read, calls_unread, shown = 0, 0, 0, 0, 0, collections.defaultdict(list)
     dex_found = set()
     for path in args.archives:
         with zipfile.ZipFile(path) as archive:
             for entry in archive.namelist():
                 if entry.endswith(".dex"):
                     dex_files += 1
-                    for text in dex_strings(archive.read(entry)):
-                        dex_found |= set(names(JAVA_NETWORK, text))
+                    texts, held = dex_texts(archive.read(entry))
+                    classes += len(held)
+                    dex_found |= {name for text in texts for name in names(JAVA_NETWORK, text)}
+                    inside = sorted({name for text in held for name in names(JAVA_NETWORK, text)})
+                    if inside:
+                        review.problems.append(f"{path.name} {entry} holds the class {', '.join(inside)}")
                     continue
                 match = LIBRARY.search(entry)
                 if not match:
@@ -247,10 +269,10 @@ def main():
                     continue
                 network = sorted(elf.imports & NETWORK)
                 texts = sorted(name for name in NETWORK - elf.imports if b"\0" + name.encode() + b"\0" in data)
-                classes, addresses = names(JAVA_NETWORK, data), names(ADDRESS, data)
+                java, addresses = names(JAVA_NETWORK, data), names(ADDRESS, elf.loaded())
                 review.check("networkImports", where, library, network, "imports")
                 review.check("networkNames", where, library, texts, "names the function")
-                review.check("javaClasses", where, library, classes, "names the Java class")
+                review.check("javaClasses", where, library, java, "names the Java class")
                 review.check("addresses", where, library, addresses, "names the address")
                 others = sorted(set(elf.needed) - SYSTEM_LIBRARIES)
                 if others:
@@ -265,8 +287,9 @@ def main():
                     f"needs {', '.join(sorted(elf.needed))}; {len(elf.imports)} imports, network functions: {', '.join(network) or 'none'}; indirect: {', '.join(sorted(elf.imports & INDIRECT)) or 'none'}",
                     *([f"arm64 system calls made directly, number (times): {', '.join(f'{number} ({times})' for number, times in sorted(numbers.items())) or 'none'}; number not read: {unread}"] if numbers is not None else []),
                     *(f"names the function {name}" for name in texts),
-                    *(f"names the Java class {name}" for name in classes),
+                    *(f"names the Java class {name}" for name in java),
                     *(f"names the address {name}" for name in addresses),
+                    *(f"names the address {name}, in a part that Android does not load" for name in names(ADDRESS, data) if name not in addresses),
                     *(f"names the class {name}" for name in names(OTHER_GOOGLE_CLASS, data)),
                     *(f"has the text {name}" for name in names(LOGGER, data)),
                     f"names the libraries {', '.join(names(NAMED_LIBRARY, data)) or 'none'}",
@@ -282,7 +305,7 @@ def main():
         print(f"{library} ({', '.join(places)})")
         for fact in facts:
             print(f"  {fact}")
-    print(f"compiled code ({dex_files} DEX files)")
+    print(f"compiled code ({dex_files} DEX files with {classes} classes)")
     for name in sorted(dex_found) or ["no network class"]:
         print(f"  names {name}")
     print("::endgroup::", flush=True)
@@ -294,7 +317,7 @@ def main():
         print(
             f"::notice title=TP-PRIV-02 native libraries {'passed' if not review.warnings else 'has findings to review'}::"
             f"{seen} native libraries and {dex_files} DEX files read. No library imports a function that opens a connection, sends, receives or looks up a host name, "
-            f"or needs a library outside Android's NDK. arm64 system calls made directly: {calls_read} read, none for the network; {calls_unread} not read. "
+            f"or needs a library outside Android's NDK, and none of the {classes} classes belongs to a network library. arm64 system calls made directly: {calls_read} read, none for the network; {calls_unread} not read. "
             f"{explained} findings, {'each with a reason in ' + args.config.name if not review.warnings else 'some without a reason yet'}."
         )
     return 1 if review.problems else 0
