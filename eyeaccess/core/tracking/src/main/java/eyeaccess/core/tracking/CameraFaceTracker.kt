@@ -179,6 +179,7 @@ class CameraFaceTracker(context: Context) : FaceTracker {
         private var modelProblem: TrackingProblem? = null
         private var activeDelegate: ProcessingDelegate? = null
         private var gpuFallbackReason: String? = null
+        private var modelFailure: String? = null
         private var analysisWidth: Int? = null
         private var analysisHeight: Int? = null
         private var thermal: ThermalLevel? = null
@@ -290,6 +291,7 @@ class CameraFaceTracker(context: Context) : FaceTracker {
                 pending.clear()
                 activeDelegate = null
                 modelProblem = null
+                modelFailure = null
                 faceState = TrackingState.STARTING
                 publishStatusLocked()
             }
@@ -311,6 +313,7 @@ class CameraFaceTracker(context: Context) : FaceTracker {
                 }
                 if (active == null) {
                     modelProblem = TrackingProblem.LANDMARKER_FAILED
+                    modelFailure = created.failureNames()
                     publishStatusLocked()
                     return
                 }
@@ -492,6 +495,7 @@ class CameraFaceTracker(context: Context) : FaceTracker {
                     batteryAtStartPercent = batteryAtStart,
                     batteryNowPercent = battery,
                     gpuFallbackReason = gpuFallbackReason,
+                    modelFailure = modelFailure,
                 )
             }
         }

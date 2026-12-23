@@ -278,7 +278,12 @@ private fun TesterPanel(
             val statistics = measured.statistics
             BodyText(stringResource(R.string.tester_session, format.duration(statistics.sessionNanos)))
             BodyText(stringResource(R.string.tester_processor, stringResource(processorName(measured.delegate))))
-            measured.gpuFallbackReason?.let { BodyText(stringResource(R.string.tester_gpu_fallback, it)) }
+            val modelFailure = measured.modelFailure
+            if (modelFailure != null) {
+                BodyText(stringResource(R.string.tester_model_failure, modelFailure))
+            } else {
+                measured.gpuFallbackReason?.let { BodyText(stringResource(R.string.tester_gpu_fallback, it)) }
+            }
             // Local copies: properties of a class from another module cannot be smart-cast.
             val analysisWidth = measured.analysisWidth
             val analysisHeight = measured.analysisHeight

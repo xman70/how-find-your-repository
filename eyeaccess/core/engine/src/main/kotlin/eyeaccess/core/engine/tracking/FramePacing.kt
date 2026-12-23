@@ -81,7 +81,20 @@ class FallbackResult<T : Any>(
     val value: T?,
     val delegate: ProcessingDelegate?,
     val failures: List<Pair<ProcessingDelegate, Throwable>>,
-)
+) {
+    /**
+     * What failed on each delegate, for testers, such as "GPU: RuntimeException; CPU:
+     * ExceptionInInitializerError <- IllegalStateException". Class names only: a failure's message
+     * could say anything.
+     */
+    fun failureNames(): String = failures.joinToString("; ") { (delegate, failure) ->
+        "$delegate: " + generateSequence(failure) { it.cause }.take(MAX_CAUSES).joinToString(" <- ") { it.javaClass.simpleName }
+    }
+
+    private companion object {
+        const val MAX_CAUSES = 4
+    }
+}
 
 /**
  * Tries [create] with each delegate in [order] and returns the first success (TEST_PLAN

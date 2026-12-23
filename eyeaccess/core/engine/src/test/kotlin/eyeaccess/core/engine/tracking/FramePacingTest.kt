@@ -106,6 +106,15 @@ class FramePacingTest {
     }
 
     @Test
+    fun namesWhatFailedAndWhyButNotTheMessages() {
+        val result = createWithFallback<String>(delegateOrder(ProcessingDelegate.GPU)) { delegate ->
+            if (delegate == ProcessingDelegate.GPU) throw RuntimeException("a message")
+            throw ExceptionInInitializerError(IllegalStateException("another message"))
+        }
+        assertEquals("GPU: RuntimeException; CPU: ExceptionInInitializerError <- IllegalStateException", result.failureNames())
+    }
+
+    @Test
     fun firstSuccessWins() {
         var calls = 0
         val result = createWithFallback(delegateOrder(ProcessingDelegate.GPU)) { calls++; it }

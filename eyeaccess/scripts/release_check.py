@@ -7,6 +7,8 @@ make from it for this device. They are signed with a key made here and thrown aw
 the tests of :releasecheck, which operate the installed app from outside (ADR-049), and meanwhile
 does the privacy review of TP-REL-05 on what the release build really does:
 
+  TP-REL-03   with --portrait, a still portrait is the emulator's front camera, and the app must
+              find its face; without it, the camera shows a pattern in which there is none;
   TP-PRIV-03  after a camera session, no file of the app is an image or as big as a camera frame;
   TP-PRIV-04  (a) the app sends no packet while its browser is not used, counted by Android's own
               packet filter for the app's user ID; (b) with --network-audit, the browsing session
@@ -55,6 +57,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from android_device import (  # noqa: E402 (python3 -I needs the line above first)
     Device, Emulator, InfraError, LogRecorder, escape_data, escape_property, find_tool, log, run, single_apk, tail, wait_until,
 )
+from face_picture import make as make_portrait  # noqa: E402
 from network_capture import read_names  # noqa: E402
 
 TEST_PACKAGE = "eyeaccess.releasecheck.test"
@@ -79,11 +82,25 @@ SIGNATURES = {
 # A raw frame of the size that the app analyses, about 640 x 480 (CameraFaceTracker), has at least one
 # byte per pixel. The limit is a quarter of that, so that a reduced frame is found too.
 SMALLEST_FRAME = 320 * 240
+# Android's runtime keeps an image of the app's loaded classes among the app's files. It is bigger
+# than a frame, and nothing of the app writes it.
+RUNTIME_IMAGE = re.compile(r"data/data/[^/]+/cache/oat_primary/[^/]+/base\.art")
+# Bytes. Android keeps tiny files of its own in the shared picture folders (.nomedia). No picture is
+# that small.
+SMALLEST_PICTURE = 64
 
 SILENCE = "TP-PRIV-04 (a) no network traffic without the browser"
+LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
 
 # Reasons in Android's record of why a process ended (ApplicationExitInfo) that mean a fault.
 FAULTS = {"4": "crash", "5": "native crash", "6": "not responding", "7": "failed to start"}
+EXIT = re.compile(r"(?:process=(\S+) )?\breason=(\d+) \(([^)]*)\)")
+
+# A line of `logcat -v threadtime`: the process and the priority.
+LOG_LINE = re.compile(r"^\d\d-\d\d \d\d:\d\d:\d\d\.\d+\s+(\d+)\s+\d+ ([VDIWEFS]) ")
+LOG_LINES_SHOWN = 40
+# Of a long screen, only the pictures of the first pages are printed.
+PAGES_PRINTED = 3
 
 
 @dataclasses.dataclass
@@ -207,6 +224,8 @@ def storage_findings(files):
     """What TP-PRIV-03 looks for in {name: content}: images, videos and blobs of a frame's size."""
     findings = []
     for name, content in files.items():
+        if RUNTIME_IMAGE.fullmatch(name) and content.startswith(b"art\n"):
+            continue
         kind = next((label for start, label in SIGNATURES.items() if content.startswith(start)), None)
         if content[:4] == b"RIFF" and content[8:12] == b"WEBP":
             kind = "WebP"
@@ -217,6 +236,28 @@ def storage_findings(files):
         elif len(content) >= SMALLEST_FRAME:
             findings.append(f"{name} has {len(content)} bytes, as many as a small camera frame")
     return findings
+
+
+def judge_permissions(app_id, permissions, api_level, target):
+    """(whether the installed app has the permissions it should have, what to say about it)."""
+    expected = {"android.permission.CAMERA", "android.permission.INTERNET", f"{app_id}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}
+    found, note = set(permissions), ""
+    if api_level >= 37 > target and LOCAL_NETWORK in found:
+        # Android 17 grants it to every app with INTERNET that targets an older version (ADR-004).
+        found.remove(LOCAL_NETWORK)
+        note = f"; Android itself adds {LOCAL_NETWORK}, because the app targets API {target}"
+    return found == expected, (", ".join(sorted(found)) or "none found") + note
+
+
+def app_log(everything, recent, app_id):
+    """The last warnings and errors in [recent] from the processes of the app that [everything] names."""
+    processes = set(re.findall(rf"Start proc (\d+):{re.escape(app_id)}[/:]", everything))
+    lines = []
+    for line in recent.splitlines():
+        match = LOG_LINE.match(line)
+        if match and match.group(1) in processes and match.group(2) in "WEF":
+            lines.append(line[:240])
+    return lines[-LOG_LINES_SHOWN:]
 
 
 def forms(text):
@@ -242,15 +283,46 @@ class ReleaseCheck:
         self.recorder = None
         self.silence = None
         self.pictures_before = set()
+        self.finished = False
+        self.lost = False
+        # With --camera-last, the only thing after the camera session is what it left behind.
+        self.may_stop = False
 
     def attempt(self, name, action, *arguments):
         """Does one step. If it cannot be done, that is a failed check, and the next steps still run."""
+        if self.lost:
+            self.checks.append(Check(name, None, "not measured: the device had stopped answering"))
+            return None
         try:
             return action(*arguments)
         except Exception as error:  # Whatever went wrong, what was measured is still reported.
             log(traceback.format_exc())
-            self.checks.append(Check(name, False, f"this step stopped: {type(error).__name__}: {tail(str(error), 12)}"))
+            if self.finished or self.answers():
+                self.checks.append(Check(name, False, f"this step stopped: {type(error).__name__}: {tail(str(error), 12)}"))
+            else:
+                self.checks.append(Check(name, None, "not measured: the device stopped answering"))
             return None
+
+    def answers(self):
+        """Whether the device still answers. The first time it does not, its last words are shown."""
+        if self.lost:
+            return False
+        try:
+            state = self.device.adb("get-state", timeout=30, check=False, quiet=True).strip()
+        except InfraError as error:
+            state = str(error)
+        if state.splitlines()[-1:] == ["device"]:
+            return True
+        self.lost = True
+        detail = f"adb says: {tail(state, 1) or 'nothing'}"
+        if self.emulator:
+            code = self.emulator.process.poll()
+            detail += "; the emulator still runs" if code is None else f"; the emulator has ended with {code}"
+            log(f"The end of the emulator's log:\n{self.emulator.log_tail()}")
+        if self.recorder:
+            log("The end of the device's log:\n" + tail(self.recorder.content().decode("utf-8", "replace"), LOG_LINES_SHOWN))
+        self.checks.append(Check("The device answered until the end", None if self.may_stop else False, detail))
+        return False
 
     # Setting up
 
@@ -276,6 +348,7 @@ class ReleaseCheck:
         webview = re.search(r"Current WebView package \(name, version\): \((.*?)\)", self.device.shell("dumpsys webviewupdate", check=False))
         self.facts["WebView"] = webview.group(1) if webview else "not reported"
         if self.emulator:
+            self.facts["front camera"] = "a still portrait" if self.args.portrait else "the emulator's own pattern"
             for key in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
                 self.device.put_setting("global", key, "0")
             # A slow emulator's own "System UI isn't responding" question would cover the app. The
@@ -357,9 +430,9 @@ class ReleaseCheck:
             f"flags: {' '.join(flags) or 'not found'}",
         ))
         block = re.search(r"requested permissions:\s*\n((?:\s+[\w.]+(?::.*)?\n)+)", dump)
-        permissions = sorted({line.strip().split(":")[0] for line in block.group(1).splitlines() if "." in line}) if block else []
-        expected = sorted(["android.permission.CAMERA", "android.permission.INTERNET", f"{self.app_id}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"])
-        self.checks.append(Check("TP-PRIV-01 permissions of the installed app", permissions == expected, ", ".join(permissions) or "none found"))
+        permissions = {line.strip().split(":")[0] for line in block.group(1).splitlines() if "." in line} if block else set()
+        target = int(self.facts["targetSdk"]) if self.facts["targetSdk"].isdigit() else 0
+        self.checks.append(Check("TP-PRIV-01 permissions of the installed app", *judge_permissions(self.app_id, permissions, self.sdk, target)))
         paths = [pathlib.PurePosixPath(line).name for line in self.device.shell(f"pm path {self.app_id}").split() if line.endswith(".apk")]
         self.facts["installed"] = ", ".join(sorted(paths))
 
@@ -368,6 +441,10 @@ class ReleaseCheck:
     def instrument(self, name, **arguments):
         """Runs one test class, or one test of it, and returns what it reported."""
         reports = []
+        if self.lost:
+            self.tests.append(Test(name, "not run", 0, "the device had stopped answering"))
+            return reports, False
+        log_before = self.recorder.path.stat().st_size
         parser = Instrumentation(lambda key, value, now: reports.append((key, value, now)))
         extras = " ".join(f"-e {key} {shlex.quote(str(value))}" for key, value in arguments.items())
         command = f"am instrument -w -r -e class {TEST_PACKAGE.removesuffix('.test')}.{name} -e appId {self.app_id} {extras} {RUNNER}"
@@ -396,8 +473,13 @@ class ReleaseCheck:
         self.tests += parser.tests
         problem = parser.problem()
         if problem or not parser.tests:
-            self.tests.append(Test(name, "error", 0, problem or "no test ran"))
-        return reports, all(test.outcome == "passed" for test in parser.tests) and not problem
+            stopped = not self.answers()
+            self.tests.append(Test(name, "not measured" if stopped and self.may_stop else "error", 0, problem or "no test ran"))
+        if problem or any(test.outcome in ("error", "failed") for test in parser.tests):
+            everything = self.recorder.content()
+            lines = app_log(everything.decode("utf-8", "replace"), everything[log_before:].decode("utf-8", "replace"), self.app_id)
+            log("    Warnings and errors in the app's own log meanwhile:\n      " + ("\n      ".join(lines) or "none"))
+        return reports, all(test.outcome == "passed" for test in parser.tests) and not problem and bool(parser.tests)
 
     def run_tests(self):
         counters = self.count_packets()
@@ -405,8 +487,8 @@ class ReleaseCheck:
         self.instrument("ScreensTest")
         self.instrument("SettingsTest")
         self.instrument("KeyboardTest#wordsAreTypedAndSuggestedInEnglishAndGreek")
-        _, camera_passed = self.instrument("CameraTest", cameraSeconds=self.args.camera_seconds)
-        self.attempt("TP-PRIV-03 storage after the camera session", self.check_storage, camera_passed)
+        if not self.args.camera_last:
+            self.camera_session()
         reports, typed = self.instrument("KeyboardTest#aCanaryIsTypedAndItsScreenClosed")
         self.attempt("TP-PRIV-06 typed text", self.check_canary, [value for key, value, _ in reports if key == "canary"], typed)
         minutes = (time.time() - started) / 60
@@ -416,8 +498,18 @@ class ReleaseCheck:
         self.instrument("BrowserTest#anExpiredCertificateIsRefused")
         self.attempt(f"{SILENCE}: its control", self.check_counter_works, counters)
         audit = self.attempt("TP-PRIV-04 (b) the browsing session", self.audit_session) if self.args.network_audit else None
-        self.attempt("No crash or hang of the app", self.check_faults)
+        self.attempt("No crash or hang of the app", self.check_faults, "No crash or hang of the app")
+        if self.args.camera_last:
+            # The rest is measured, and its pictures are here, before the camera can stop the emulator.
+            self.fetch_pictures()
+            self.may_stop = True
+            self.camera_session()
+            self.attempt("No crash or hang of the app with the camera", self.check_faults, "No crash or hang of the app with the camera")
         return audit
+
+    def camera_session(self):
+        reports, passed = self.instrument("CameraTest", cameraSeconds=self.args.camera_seconds, portrait="true" if self.args.portrait else "false")
+        self.attempt("TP-PRIV-03 storage after the camera session", self.check_storage, passed)
 
     # The privacy review (TP-REL-05)
 
@@ -443,7 +535,8 @@ class ReleaseCheck:
 
     def shared_pictures(self):
         """The names of files in the shared picture, camera and video folders, where an app could also save one."""
-        output = self.device.shell("find /data/media/0/DCIM /data/media/0/Pictures /data/media/0/Movies -type f 2>/dev/null", check=False)
+        folders = " ".join(f"/data/media/0/{name}" for name in ("DCIM", "Pictures", "Movies"))
+        output = self.device.shell(f"find {folders} -type f -size +{SMALLEST_PICTURE}c 2>/dev/null", check=False)
         return {line.strip() for line in output.splitlines() if line.startswith("/data/media")}
 
     def check_storage(self, camera_passed):
@@ -452,9 +545,13 @@ class ReleaseCheck:
             return self.not_measured(name)
         files, folders = self.app_files()
         findings = storage_findings(files) + [f"new file {file}" for file in sorted(self.shared_pictures() - self.pictures_before)]
-        if not camera_passed:
-            findings.append("the camera test did not pass, so this says nothing")
-        self.checks.append(Check(name, not findings, "; ".join(findings) or f"{len(files)} files in {len(folders)} folders, the largest {max(map(len, files.values()), default=0):,} bytes"))
+        detail = f"{len(files)} files in {len(folders)} folders, the largest {max(map(len, files.values()), default=0):,} bytes"
+        if findings:
+            self.checks.append(Check(name, False, "; ".join(findings)))
+        elif camera_passed:
+            self.checks.append(Check(name, True, detail))
+        else:
+            self.checks.append(Check(name, None, f"not measured: the camera test did not pass; {detail}"))
 
     def check_canary(self, canaries, typed):
         name = "TP-PRIV-06 typed text is in no file and not in the device's log"
@@ -503,7 +600,8 @@ class ReleaseCheck:
         if before is None:
             return
         sent = self.packets() - before
-        self.silence = Check(SILENCE, sent == 0, f"{sent} packets in {minutes:.0f} minutes of use")
+        use = "use without the camera" if self.args.camera_last else "use"
+        self.silence = Check(SILENCE, sent == 0, f"{sent} packets in {minutes:.0f} minutes of {use}")
         self.checks.append(self.silence)
 
     def check_counter_works(self, before):
@@ -512,11 +610,11 @@ class ReleaseCheck:
             return
         sent = self.packets() - before
         opened = any(test.name.startswith("BrowserTest.") and test.outcome == "passed" for test in self.tests)
-        if sent == 0 and opened:
-            self.silence.ok = False
-            self.silence.detail += "; but the counter also counted none while a web page loaded, so it proves nothing"
-        else:
-            self.silence.detail += f"; control: {sent} packets once the browser was used"
+        self.silence.detail += f"; control: {sent} packets once the browser was used"
+        if sent == 0 and self.silence.ok:
+            # A page that loaded without being counted is a fault of the counter. Without one, nothing is known.
+            self.silence.ok = False if opened else None
+            self.silence.detail += ", so the count proves nothing" + ("" if opened else ": no web page was opened")
 
     def audit_session(self):
         """TP-PRIV-04 (b): the browsing session of D-8, with every socket the app opens."""
@@ -551,7 +649,7 @@ class ReleaseCheck:
         self.checks.append(Check(name, not late, "; ".join(late) or f"none in the {audit['times'].get('finished', cleared) - cleared:.0f} s after clearing{note}"))
         return [f"{known}: {', '.join(sorted(kinds))}" for known, kinds in sorted(rows.items())]
 
-    def check_faults(self):
+    def check_faults(self, name):
         """Crashes and hangs of the app, from Android's own records and the log."""
         text = self.recorder.content().decode("utf-8", "replace")
         pattern = re.compile(
@@ -562,12 +660,12 @@ class ReleaseCheck:
         if self.sdk >= 30:
             dump = self.device.shell(f"dumpsys activity exit-info {self.app_id}", check=False)
             found += [line.strip()[:200] for line in dump.splitlines() if "MemoryLimiter" in line]
-            for number, label in re.findall(r"\breason=(\d+) \(([^)]*)\)", dump):
-                exits[label] += 1
+            for process, number, label in EXIT.findall(dump):
+                exits[f"{label} of {process or 'a process'}"] += 1
                 if number in FAULTS:
-                    found.append(f"exit reason {number}: {FAULTS[number]}")
+                    found.append(f"exit reason {number} of {process or 'a process'}: {FAULTS[number]}")
         detail = "none in the log" + (f"; ends of its processes: {', '.join(f'{count} × {label}' for label, count in exits.items())}" if exits else "")
-        self.checks.append(Check("No crash or hang of the app", not found, "; ".join(found[:10]) or detail))
+        self.checks.append(Check(name, not found, "; ".join(found[:10]) or detail))
 
     # Around everything
 
@@ -584,8 +682,17 @@ class ReleaseCheck:
         try:
             return self.attempt("The release check ran to its end", session)
         finally:
+            self.finished = True
             self.recorder.stop()
-            self.device.adb("pull", f"{'/data/media/0' if self.root else '/sdcard'}/{SCREENS}", self.out / "screens", timeout=300, check=False)
+            if not self.lost:
+                self.fetch_pictures()
+
+    def fetch_pictures(self):
+        """Copies the tests' pictures of the screens; a second time, only what is new or changed matters."""
+        source = f"{'/data/media/0' if self.root else '/sdcard'}/{SCREENS}"
+        # `adb pull` puts a folder inside its target when the target exists, so it gets the contents.
+        self.out.joinpath("screens").mkdir(exist_ok=True)
+        self.device.adb("pull", f"{source}/.", self.out / "screens", timeout=300, check=False)
 
     def report(self, connections):
         label = self.args.label
@@ -633,7 +740,9 @@ def print_pictures(folder):
     """The pictures show the app with test data only, so they may stand in a public log."""
     print("::group::Small copies of the pictures (JPEG, Base64)")
     for picture in sorted(folder.glob("*.jpg")):
-        print(f"picture {picture.stem} {base64.b64encode(picture.read_bytes()).decode('ascii')}")
+        page = re.search(r"-(\d+)$", picture.stem)
+        if not page or int(page.group(1)) <= PAGES_PRINTED:
+            print(f"picture {picture.stem} {base64.b64encode(picture.read_bytes()).decode('ascii')}")
     print("::endgroup::", flush=True)
 
 
@@ -649,11 +758,15 @@ def main():
     parser.add_argument("--out", type=pathlib.Path, default=pathlib.Path("release-check"))
     parser.add_argument("--port", type=int, default=5570)
     parser.add_argument("--camera-seconds", type=int, default=20)
+    parser.add_argument("--portrait", action="store_true", help="a still portrait is the new emulator's front camera (scripts/face_picture.py)")
+    parser.add_argument("--camera-last", action="store_true", help="the camera test comes last, and the emulator may stop during it")
     parser.add_argument("--network-audit", action="store_true", help="also run the browsing session of TP-PRIV-04 (b)")
     parser.add_argument("--print-pictures", action="store_true", help="print the small copies of the pictures as Base64, for a reader who has only the log")
     args = parser.parse_args()
     if bool(args.image) == bool(args.serial):
         parser.error("give either --image (a new emulator) or --serial (a running device)")
+    if args.portrait and args.serial:
+        parser.error("--portrait needs a new emulator (--image)")
 
     args.out.mkdir(parents=True, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="eyeaccess-release-"))
@@ -663,7 +776,8 @@ def main():
         run([adb, "start-server"])
         if args.image:
             capture = args.out / "network.pcap" if args.network_audit else None
-            emulator = Emulator(args.sdk, args.image, "eyeaccess-release-check", args.port, args.out, capture)
+            camera = f"imagefile:{make_portrait(work / 'portrait.png')}" if args.portrait else "emulated"
+            emulator = Emulator(args.sdk, args.image, "eyeaccess-release-check", args.port, args.out, capture, camera)
             device = Device(adb, emulator.serial)
             emulator.create()
             emulator.start()

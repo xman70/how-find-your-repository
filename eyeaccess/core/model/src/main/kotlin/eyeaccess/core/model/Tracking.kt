@@ -152,6 +152,8 @@ data class FrameStatistics(
  * @property gpuFallbackReason set when the GPU was asked for in this session and failed, at
  *   start or while running, so the CPU took over (TEST_PLAN TP-PERF-05): the failure's class
  *   name only, for testers. Null otherwise.
+ * @property modelFailure set when the face model could start on no processor: each processor
+ *   with its failure's class name and the class name of the cause, for testers. Null otherwise.
  */
 data class TrackingDiagnostics(
     val statistics: FrameStatistics,
@@ -164,6 +166,7 @@ data class TrackingDiagnostics(
     val batteryAtStartPercent: Int?,
     val batteryNowPercent: Int?,
     val gpuFallbackReason: String?,
+    val modelFailure: String?,
 )
 
 /**

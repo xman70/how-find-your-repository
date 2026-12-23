@@ -124,7 +124,7 @@ class CameraSetupTest {
     private fun describe(diagnostics: TrackingDiagnostics?): String {
         if (diagnostics == null) return "no diagnostics"
         val s = diagnostics.statistics
-        return "delegate=${diagnostics.delegate} gpuFallback=${diagnostics.gpuFallbackReason} " +
+        return "delegate=${diagnostics.delegate} gpuFallback=${diagnostics.gpuFallbackReason} modelFailure=${diagnostics.modelFailure} " +
             "analysis=${diagnostics.analysisWidth}x${diagnostics.analysisHeight} " +
             "frames camera=${s.cameraFrames} skipped=${s.skippedFrames} submitted=${s.submittedFrames} " +
             "processed=${s.processedFrames} dropped=${s.droppedFrames} facePresent=${s.facePresentFrames} " +

@@ -176,6 +176,15 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 -I scripts/audit_sources.py .
 
+      # The policy's web pages must say what the app says (ADR-051), and the store listing must keep
+      # Google Play's limits and make no medical claim. Decisions that the owner has not made yet
+      # are listed as notices; scripts/release_readiness.py --strict fails on them.
+      - name: TP-REL-05 and TP-REL-07 privacy policy pages and store listing
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I scripts/privacy_policy.py --check
+          python3 -I scripts/release_readiness.py
+
       # Required from Phase 2: MediaPipe needs keep rules, and R8 must accept the classes
       # that the excluded libraries would have provided (ADR-020). Phase 8 adds the App Bundle,
       # which is what Google Play takes (ADR-049). Neither is signed here: the repository and CI
@@ -652,13 +661,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # With --portrait, a still portrait in the public domain is the emulator's front camera, and
+          # the app must find its face (scripts/face_picture.py). On API 28 the emulator itself
+          # stopped when the camera was opened (CI run 51413585631), so the camera comes last there.
           - label: API 28
             image: "system-images;android-28;google_apis;x86"
-            options: ""
+            options: "--portrait --camera-last"
           # The 10-minute camera session of TP-PRIV-03 and the browsing session of TP-PRIV-04 (b).
           - label: API 36
             image: "system-images;android-36;google_apis;x86_64"
-            options: "--camera-seconds 600 --network-audit"
+            options: "--portrait --camera-seconds 600 --network-audit"
+          # The emulator's own camera pattern: the app must find no face in it.
           - label: API 36 with 16 KB pages
             image: "system-images;android-36;google_apis_ps16k;x86_64"
             options: ""
@@ -666,7 +679,7 @@ jobs:
           # name is looked up in sdkmanager's list.
           - label: API 37
             image: "system-images;android-37(\\.[0-9]+)?;google_apis;x86_64"
-            options: ""
+            options: "--portrait"
     steps:
       - name: Check out
         uses: actions/checkout@v4

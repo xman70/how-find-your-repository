@@ -3,7 +3,6 @@ package eyeaccess.releasecheck
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -49,7 +48,9 @@ class ScreensTest : ReleaseTest() {
         app.stop()
         app.start()
         awaitHome()
-        assertTrue("Home is not in Greek after a restart:\n${app.screen()}", app.shows(app.texts["home_settings"]))
+        // The heading is the app's name in both languages, so a text shows the language.
+        app.find("Home in Greek after a restart") { app.shown(app.texts["home_settings"]) }
+        app.toTop()
         visitEveryScreen()
 
         openFromHome("home_settings", "settings_title")
@@ -113,7 +114,7 @@ class ScreensTest : ReleaseTest() {
         inspect("08c-contents-of-a-notice")
         app.click(app.texts["notices_beginning"])
         app.await("the beginning of MediaPipe's notice") { app.textStarting("MediaPipe Tasks Privacy Notice") }
-        inspect("08d-text-of-a-notice")
+        inspect("08d-text-of-a-notice", maxPages = 3)
         repeat(4) { back() }
         awaitHome()
     }

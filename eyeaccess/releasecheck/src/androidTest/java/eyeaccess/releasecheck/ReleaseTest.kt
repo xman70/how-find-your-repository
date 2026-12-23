@@ -40,26 +40,30 @@ abstract class ReleaseTest {
     internal fun back() = app.click(app.texts["core_ui_back"])
 
     /**
-     * Saves a picture of the screen in front and runs the accessibility checks on each of its pages.
-     * Everything found is reported; errors are kept for [assertAccessible].
+     * Saves a picture of the screen in front and runs the accessibility checks on each of its pages,
+     * or on the first [maxPages]. Everything found is reported, with the texts of the elements it is
+     * about; errors are kept for [assertAccessible].
      */
-    internal fun inspect(name: String) {
-        val warnings = mutableMapOf<String, Int>()
-        var page = 1
+    internal fun inspect(name: String, maxPages: Int = AppDriver.MAX_PAGES) {
+        val warnings = mutableMapOf<String, MutableSet<String>>()
+        val inactive = mutableSetOf<String>()
+        var pages = 0
         do {
+            pages++
             val picture = Screenshots.capture()
-            Screenshots.save("${app.texts.language}-$name" + if (page == 1) "" else "-$page", picture)
+            Screenshots.save("${app.texts.language}-$name" + if (pages == 1) "" else "-$pages", picture)
             for (finding in scan.run(picture)) {
-                if (finding.error) {
-                    accessibilityErrors += "$name (${app.texts.language}), page $page: $finding"
-                } else {
-                    warnings.merge("${finding.check}: ${finding.message}", 1, Int::plus)
+                when {
+                    finding.error -> accessibilityErrors += "$name (${app.texts.language}), page $pages: $finding"
+                    finding.inactive -> inactive += finding.label
+                    else -> warnings.getOrPut("${finding.check}: ${finding.message}") { mutableSetOf() } += finding.label
                 }
             }
-            page++
-        } while (page <= MAX_PAGES && app.pageDown())
-        val summary = if (warnings.isEmpty()) "no warnings" else warnings.entries.joinToString("; ") { "${it.value} × ${it.key}" }
-        report("accessibility", "$name (${app.texts.language}), pages: ${page - 1}, $summary")
+            val more = app.pageDown()
+        } while (more && pages < maxPages)
+        val found = warnings.entries.map { (warning, labels) -> "$warning (${labels.joinToString()})" }.toMutableList()
+        if (inactive.isNotEmpty()) found += "only while the control is inactive: ${inactive.joinToString()}"
+        report("accessibility", "$name (${app.texts.language}), pages: $pages, ${found.joinToString("; ").ifEmpty { "no warnings" }}")
     }
 
     internal fun assertAccessible() {
@@ -71,8 +75,4 @@ abstract class ReleaseTest {
 
     /** Keeps the app in front, doing nothing, for [seconds]. */
     internal fun rest(seconds: Long) = SystemClock.sleep(seconds * 1_000)
-
-    private companion object {
-        const val MAX_PAGES = 12
-    }
 }

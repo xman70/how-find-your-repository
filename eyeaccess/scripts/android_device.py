@@ -128,7 +128,11 @@ class LogRecorder:
 
 
 class Emulator:
-    """An emulator with 4 GB of memory, created, started and stopped by this script."""
+    """An emulator with 4 GB of memory, created, started and stopped by this script.
+
+    front_camera is a mode of the emulator's -camera-front option, such as emulated, or
+    imagefile:<path> for a still picture (developer.android.com/studio/run/emulator-commandline).
+    """
 
     def __init__(self, sdk, image, name, port, log_dir, capture=None, front_camera="emulated"):
         self.front_camera = front_camera
@@ -172,6 +176,9 @@ class Emulator:
             "-gpu", "swiftshader_indirect", "-memory", "4096",
             "-camera-front", self.front_camera, "-camera-back", "none",
         ]
+        if ":" in self.front_camera:
+            # A picture or a video instead of a camera: what this version of the emulator says about it.
+            log(run([emulator, "-help-camera-front"], check=False, quiet=True).strip())
         if "-no-metrics" in options:
             # The emulator's usage reports are off: a test run sends nothing it does not need.
             args.append("-no-metrics")

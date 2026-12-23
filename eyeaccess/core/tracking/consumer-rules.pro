@@ -6,8 +6,23 @@
 # every use. They are kept whole.
 -keep class com.google.mediapipe.** { *; }
 
-# Flogger, which MediaPipe logs through, finds its backend by class name.
+# Two libraries that MediaPipe uses need rules too, and ship none. Until Phase 8 only the first of
+# the next three rules was here, and the face model could not start in the release build, although
+# it did in every debug build: "Face detection could not start". Building the release did not show
+# it; running it did (CI run 51413585631, TEST_PLAN TP-REL-03). ADR-049 has the evidence.
+#
+# Flogger, MediaPipe's logging library, finds its backend by class name. It finds the class that a
+# logger belongs to by looking for FluentLogger on the call stack. R8 had moved forEnclosingClass()
+# into its callers, so MediaPipe's Graph class failed to load: "no caller found on the stack for".
 -keep class com.google.common.flogger.backend.system.** { *; }
+-keep class com.google.common.flogger.FluentLogger {
+    public static com.google.common.flogger.FluentLogger forEnclosingClass();
+}
+
+# Protocol buffers read the fields of their messages by name. MediaPipe's own messages are kept
+# above, but it also uses messages of the library itself, such as Any for the options of a task:
+# "Field typeUrl_ for ... not found".
+-keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite { <fields>; }
 
 # Two MediaPipe framework methods name protocol-buffer classes that no MediaPipe 1.3.0 artifact
 # contains: GraphProfiler.getCalculatorProfiles() and Graph.loadBinaryGraphTemplate(...). R8

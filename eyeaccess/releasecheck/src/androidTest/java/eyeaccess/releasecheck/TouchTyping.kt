@@ -55,12 +55,11 @@ internal class TouchTyping(private val app: AppDriver) {
     fun suggestions(): List<String> {
         val beginning = app.texts.beginning("keyboard_key_suggestion_description")
         return app.await("a suggested word") {
-            app.all(By.descStartsWith(beginning)).map { it.contentDescription.removePrefix(beginning) }.ifEmpty { null }
+            app.all(By.descStartsWith(beginning)).map { it.contentDescription.removePrefix(beginning) }.distinct().ifEmpty { null }
         }
     }
 
-    private fun isKey(description: String): Boolean =
-        app.attempt { app.all(By.desc(description)).firstOrNull { it.isClickable && it.isEnabled } } != null
+    private fun isKey(description: String): Boolean = app.attempt { app.described(description) } != null
 
     /** The description of the key for a group of letters, digits or symbols that has [char]. */
     private fun groupWith(char: Char): String? {
@@ -77,7 +76,7 @@ internal class TouchTyping(private val app: AppDriver) {
 
     private fun moreKey(): String? {
         val beginning = app.texts.beginning("keyboard_key_more")
-        return app.attempt { app.all(By.descStartsWith(beginning)).firstOrNull { it.isClickable }?.contentDescription }
+        return app.attempt { app.describedStarting(beginning)?.contentDescription }
     }
 
     /** Turns the pages of keys with the More key until [shown]. */

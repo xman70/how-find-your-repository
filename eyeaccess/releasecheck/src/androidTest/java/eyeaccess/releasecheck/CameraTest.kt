@@ -1,8 +1,10 @@
 package eyeaccess.releasecheck
 
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -12,8 +14,12 @@ import java.util.regex.Pattern
 /**
  * The camera and MediaPipe in the release build, with the emulator's front camera: Android's own
  * permission question, frames through CameraX and the face model, and the camera closed when the app
- * leaves the screen. The emulator's camera shows a drawn pattern and no face, so the app must say
- * that it finds none: this shows that the pipeline runs, not that eye tracking works.
+ * leaves the screen.
+ *
+ * The emulator's own camera picture is a drawn pattern, in which the app must find no face. With
+ * `portrait=true` scripts/release_check.py has put a still portrait in front of the camera, and the
+ * app must find its face. Both show that the pipeline runs in the release build. Neither shows
+ * that eye control works: a still picture looks nowhere.
  */
 @RunWith(AndroidJUnit4::class)
 class CameraTest : ReleaseTest() {
@@ -31,8 +37,11 @@ class CameraTest : ReleaseTest() {
         app.settle()
 
         app.awaitCondition("the app using the camera", CAMERA_TIMEOUT_MILLIS) { APP_ID in cameraClients() }
-        app.awaitCondition("\"Face not found\", because the emulator shows no face", CAMERA_TIMEOUT_MILLIS) { app.shows(app.texts["status_face_lost"]) }
+        val portrait = InstrumentationRegistry.getArguments().getString("portrait") == "true"
+        val found = awaitFaceModel(portrait)
         Screenshots.save("en-17-camera-setup-allowed")
+        report("face", if (found) "found" else "not found")
+        assertEquals("Whether the app found a face:\n${app.screen()}", portrait, found)
         app.click(app.texts["tester_toggle"])
         app.awaitCondition("$ENOUGH_FRAMES processed frames", CAMERA_TIMEOUT_MILLIS) { processedFrames() >= ENOUGH_FRAMES }
 
@@ -43,13 +52,35 @@ class CameraTest : ReleaseTest() {
         val processed = processedFrames() - before
         assertTrue("Only $processed frames were processed in $seconds s:\n${app.screen()}", processed >= seconds * MIN_FRAMES_PER_SECOND)
         report("camera", "session of $seconds s: $processed more frames processed")
-        for (name in listOf("tester_processor", "tester_gpu_fallback", "tester_analysis_size", "tester_frame_rates", "tester_latency", "tester_frames")) {
-            measurement(name)?.let { report("camera", it) }
-        }
+        for (name in MEASUREMENTS) measurement(name)?.let { report("camera", it) }
 
         app.device.pressHome()
         app.awaitCondition("the camera closed while EyeAccess is not on the screen", CAMERA_TIMEOUT_MILLIS) { APP_ID !in cameraClients() }
         report("camera", "closed after leaving the app")
+    }
+
+    /**
+     * Waits until the app says whether there is a face, and returns that. A face is not always found
+     * in the first pictures, so with a [portrait] "Face not found" is an answer only after a while.
+     */
+    private fun awaitFaceModel(portrait: Boolean): Boolean {
+        val patience = SystemClock.uptimeMillis() + if (portrait) PORTRAIT_MILLIS else 0
+        try {
+            return app.await("an answer from the face model", CAMERA_TIMEOUT_MILLIS) {
+                when {
+                    app.shows(app.texts["status_tracking"]) || app.shows(app.texts["status_ready"]) -> true
+                    app.shows(app.texts["status_face_lost"]) && SystemClock.uptimeMillis() > patience -> false
+                    else -> null
+                }
+            }
+        } catch (failure: AssertionError) {
+            // The tester measurements say which processor failed, and how.
+            val measured = runCatching {
+                app.click(app.texts["tester_toggle"])
+                (listOf("tester_model_failure") + MEASUREMENTS).mapNotNull(::measurement).joinToString("\n")
+            }
+            throw AssertionError("${failure.message}\nTester measurements: ${measured.getOrElse { "not readable: ${it.message}" }}", failure)
+        }
     }
 
     /** The last number but one of "Frames: received …, processed 4, dropped 5", or 0 if it is not shown. */
@@ -73,6 +104,8 @@ class CameraTest : ReleaseTest() {
 
     private companion object {
         const val CAMERA_TIMEOUT_MILLIS = 120_000L
+        const val PORTRAIT_MILLIS = 45_000L
+        val MEASUREMENTS = listOf("tester_processor", "tester_gpu_fallback", "tester_analysis_size", "tester_frame_rates", "tester_latency", "tester_frames")
         const val ENOUGH_FRAMES = 20
         const val SHORT_SESSION_SECONDS = 20L
 

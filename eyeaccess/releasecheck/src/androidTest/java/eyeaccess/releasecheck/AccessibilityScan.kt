@@ -6,6 +6,7 @@ import com.google.android.apps.common.testing.accessibility.framework.Accessibil
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckResult.AccessibilityCheckResultType
 import com.google.android.apps.common.testing.accessibility.framework.Parameters
 import com.google.android.apps.common.testing.accessibility.framework.uielement.AccessibilityHierarchyAndroid
+import com.google.android.apps.common.testing.accessibility.framework.uielement.ViewHierarchyElement
 import com.google.android.apps.common.testing.accessibility.framework.utils.contrast.BitmapImage
 import java.util.Locale
 
@@ -16,9 +17,17 @@ import java.util.Locale
  */
 internal class AccessibilityScan {
 
-    /** One finding: the check that made it, what it says and which element it is about. */
-    data class Finding(val error: Boolean, val check: String, val message: String, val element: String) {
-        override fun toString(): String = "${if (error) "ERROR" else "warning"} $check: $message [$element]"
+    /**
+     * One finding: the check that made it, what it says and which element it is about.
+     *
+     * @property inactive the element is part of a control that cannot be selected now. Compose marks
+     *   the control as disabled, but not the text inside it, so the framework checks that text like
+     *   any other. WCAG 2.1 sets no contrast for inactive controls (success criterion 1.4.3).
+     */
+    data class Finding(
+        val error: Boolean, val inactive: Boolean, val check: String, val message: String, val label: String, val place: String,
+    ) {
+        override fun toString(): String = "${if (error) "ERROR" else "warning"} $check: $message [$label $place]"
     }
 
     private val checks = AccessibilityCheckPreset.getAccessibilityHierarchyChecksForPreset(AccessibilityCheckPreset.LATEST)
@@ -36,16 +45,20 @@ internal class AccessibilityScan {
                 .filter { it.type == AccessibilityCheckResultType.ERROR || it.type == AccessibilityCheckResultType.WARNING }
                 .map { result ->
                     val element = result.element
-                    val label = listOfNotNull(element?.text, element?.contentDescription).joinToString(" / ").take(MAX_LABEL)
                     Finding(
                         error = result.type == AccessibilityCheckResultType.ERROR,
+                        inactive = isInactive(element),
                         check = check.javaClass.simpleName,
                         message = result.getMessage(Locale.ENGLISH).toString(),
-                        element = "$label ${element?.className} ${element?.boundsInScreen}",
+                        label = listOfNotNull(element?.text, element?.contentDescription).joinToString(" / ").take(MAX_LABEL),
+                        place = "${element?.className} ${element?.boundsInScreen}",
                     )
                 }
         }
     }
+
+    private fun isInactive(element: ViewHierarchyElement?): Boolean =
+        generateSequence(element) { it.parentView }.any { it.isEnabled() == false }
 
     private companion object {
         const val MAX_LABEL = 80

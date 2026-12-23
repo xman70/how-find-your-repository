@@ -114,12 +114,21 @@ internal class AppDriver(var texts: AppTexts) {
 
     /** Selects the control with this description, such as a key of the gaze keyboard. */
     fun clickDescription(description: String) {
-        val control = find("the control described as \"$description\"") {
-            all(By.desc(description)).firstOrNull { it.isClickable && it.isEnabled }
-        }
-        control.click()
+        val label = find("the control described as \"$description\"") { described(description) }
+        label.click()
         settle()
     }
+
+    /**
+     * The visible node with this description that belongs to a control which can be selected now.
+     * Compose gives the description of a control to a child of its own when the control has other
+     * children, such as its text; that child cannot be selected itself.
+     */
+    fun described(description: String): UiObject2? = all(By.desc(description)).firstOrNull { it.control()?.isEnabled == true }
+
+    /** As [described], for the first description that starts with [beginning]. */
+    fun describedStarting(beginning: String): UiObject2? =
+        all(By.descStartsWith(beginning)).firstOrNull { it.control()?.isEnabled == true }
 
     /** The text or description of the first visible node that has one starting with [beginning]. */
     fun textStarting(beginning: String): String? = attempt {
@@ -131,31 +140,48 @@ internal class AppDriver(var texts: AppTexts) {
      * Scroll up targets, as a person who uses them would, when it is not on the visible part.
      */
     fun <T : Any> find(what: String, probe: () -> T?): T {
-        val deadline = SystemClock.uptimeMillis() + FIRST_LOOK_MILLIS
+        val firstLook = SystemClock.uptimeMillis() + FIRST_LOOK_MILLIS
         do {
-            attempt(probe)?.let { return it }
+            look(probe)?.let { return it }
+            SystemClock.sleep(POLL_MILLIS)
+        } while (SystemClock.uptimeMillis() < firstLook)
+        val deadline = SystemClock.uptimeMillis() + TIMEOUT_MILLIS
+        do {
+            for (direction in listOf(DOWN, UP)) {
+                for (count in 1..MAX_PAGES) {
+                    if (!page(direction)) break
+                    look(probe)?.let { return it }
+                }
+            }
             SystemClock.sleep(POLL_MILLIS)
         } while (SystemClock.uptimeMillis() < deadline)
-        for (direction in listOf("core_ui_scroll_down", "core_ui_scroll_up")) {
-            repeat(MAX_PAGES) {
-                if (page(direction)) attempt(probe)?.let { return it }
-            }
-        }
-        return await(what, probe = probe)
+        throw AssertionError("Not found on any page: $what. The screen shows:\n${screen()}")
     }
 
     /** Moves the screen's content by one page down; false when it is at its end or does not scroll. */
-    fun pageDown(): Boolean = page("core_ui_scroll_down")
+    fun pageDown(): Boolean = page(DOWN)
 
     fun toTop() {
-        repeat(MAX_PAGES) { if (!page("core_ui_scroll_up")) return }
+        for (count in 1..MAX_PAGES) if (!page(UP)) return
     }
 
     private fun page(direction: String): Boolean {
-        val target = attempt { all(By.text(texts[direction])).firstOrNull { it.control()?.isEnabled == true } } ?: return false
+        val target = look { all(By.text(texts[direction])).firstOrNull { it.control()?.isEnabled == true } } ?: return false
         attempt { target.click() }
         settle()
         return true
+    }
+
+    /** As [attempt], but looks again if the screen changed meanwhile, so that no page is passed over unseen. */
+    private fun <T : Any> look(probe: () -> T?): T? {
+        repeat(MAX_LOOKS) {
+            try {
+                return probe()
+            } catch (_: StaleObjectException) {
+                settle()
+            }
+        }
+        return null
     }
 
     /** Gives the app time to finish what the last touch started. */
@@ -200,7 +226,12 @@ internal class AppDriver(var texts: AppTexts) {
         private const val POLL_MILLIS = 200L
         private const val SETTLE_MILLIS = 250L
         private const val IDLE_TIMEOUT_MILLIS = 5_000L
-        private const val MAX_PAGES = 15
+        private const val MAX_LOOKS = 5
+
+        /** More than the longest screen has, so that a screen that never ends is noticed. */
+        const val MAX_PAGES = 40
+        private const val DOWN = "core_ui_scroll_down"
+        private const val UP = "core_ui_scroll_up"
         private const val MAX_SCREEN_LINES = 80
         private const val MAX_INDENT = 8
         private const val MAX_LABEL = 100
