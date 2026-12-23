@@ -43,3 +43,6 @@ include(":spike:pointer")
 include(":spike:keyboard")
 // A test fixture for the camera question of both spikes (ADR-045): never published.
 include(":spike:cameraprobe")
+// Phase 8: tests of the release build from outside the app (ADR-049). Test code only: nothing of
+// it is part of the app.
+include(":releasecheck")

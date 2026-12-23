@@ -353,10 +353,17 @@ NATIVE_MARKERS = {
 SOURCE_PATH = re.compile(rb"[A-Za-z0-9_][A-Za-z0-9_+.\-/]*/[A-Za-z0-9_+.\-]+\.(?:cc|cpp|c|h|hpp|inc|S|rs)\b")
 
 
-def inspect_native_third_party(archive_path: str) -> None:
-    """Shows traces of third-party code in the native libraries of an AAR (arm64-v8a)."""
+def inspect_native_third_party(archive_path: str) -> int:
+    """Shows traces of third-party code in the native libraries of an AAR (arm64-v8a); returns their number."""
     with zipfile.ZipFile(archive_path) as archive:
+        for name in archive.namelist():
+            if name.rsplit("/", 1)[-1].upper().startswith("NOTICE"):
+                body = archive.read(name)
+                log(f"--- {os.path.basename(archive_path)} {name}: {len(body)} bytes, sha256 {sha256(body)} ---")
+                for line in body.decode("utf-8", "replace").splitlines():
+                    log(f"| {line}")
         names = [n for n in archive.namelist() if n.startswith("jni/arm64-v8a/") and n.endswith(".so")]
+        log(f"{os.path.basename(archive_path)}: {len(names)} native libraries for arm64-v8a")
         for name in names:
             body = archive.read(name)
             log(f"--- {name}: {len(body)} bytes ---")
@@ -374,6 +381,7 @@ def inspect_native_third_party(archive_path: str) -> None:
             notices = re.findall(rb"[\x20-\x7e]*(?:[Cc]opyright|[Ll]icen[sc]ed? )[\x20-\x7e]*", body)
             for text in sorted({n.decode("ascii", "replace")[:300] for n in notices}):
                 log(f"  copyright text: {text}")
+    return len(names)
 
 
 def print_release_tools(agp: str) -> None:
@@ -515,9 +523,14 @@ def main() -> int:
         end_group()
 
     group("Third-party code inside MediaPipe's native library (TP-REL-04)")
-    vision = "com.google.mediapipe_tasks-vision_" + versions["mediapipe"]
-    inspect_native_third_party(os.path.join(args.out, vision + ".archive"))
+    # The library is in tasks-core today; every MediaPipe archive is looked at, so that a move
+    # to another one is noticed instead of leaving this section empty.
+    mediapipe = sorted(n for n in os.listdir(args.out) if n.startswith("com.google.mediapipe_") and n.endswith(".archive"))
+    libraries = sum(inspect_native_third_party(os.path.join(args.out, name)) for name in mediapipe)
     end_group()
+    if not libraries:
+        log("::error title=TP-REL-04 native third-party code::No native library was found in MediaPipe's archives, so its "
+            "third-party code could not be looked at (docs/THIRD_PARTY.md)")
 
     group("Tools for the checks of the release build")
     print_release_tools(versions["agp"])

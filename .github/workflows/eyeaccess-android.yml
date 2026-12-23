@@ -109,7 +109,7 @@ jobs:
           mkdir -p ci-logs
           ./gradlew --stacktrace --continue :app:assembleDebugAndroidTest :core:ui:assembleDebugAndroidTest \
             :feature:browser:assembleDebugAndroidTest :spike:pointer:assembleDebugAndroidTest \
-            :spike:keyboard:assembleDebugAndroidTest \
+            :spike:keyboard:assembleDebugAndroidTest :releasecheck:assembleDebugAndroidTest \
             2>&1 | tee ci-logs/gradle-androidtest-apks.log
 
       - name: Annotate instrumented-test build log
@@ -257,6 +257,41 @@ jobs:
       - name: Annotate release build log
         if: ${{ !cancelled() }}
         run: python3 -I scripts/annotate_results.py log --root "$GITHUB_WORKSPACE" ci-logs/gradle-release.log
+
+      # bundletool is Google's own tool for App Bundles; the Android Gradle plugin uses the same
+      # version. The checksum is that of the copy this project read and tried (ADR-049).
+      - name: Download bundletool 1.18.3
+        id: bundletool
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p release-handover
+          curl --fail --silent --show-error --location --retry 5 --retry-delay 10 --output release-handover/bundletool.jar \
+            https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  release-handover/bundletool.jar" | sha256sum --check
+
+      - name: TP-REL-02 and TP-REL-03 what the App Bundle holds
+        if: ${{ !cancelled() && steps.bundletool.outcome == 'success' }}
+        run: >
+          python3 -I scripts/check_bundle.py app/build/outputs/bundle/release/app-release.aab
+          --bundletool release-handover/bundletool.jar --target-sdk 36 --min-sdk 28
+
+      # What the release-check jobs need: the App Bundle, the tests that operate the app from
+      # outside, and bundletool. They install exactly this bundle and run no Gradle.
+      - name: Hand the App Bundle to the release-check jobs
+        if: ${{ !cancelled() && steps.bundletool.outcome == 'success' }}
+        run: |
+          cp app/build/outputs/bundle/release/app-release.aab release-handover/
+          cp releasecheck/build/outputs/apk/androidTest/debug/*.apk release-handover/
+          (cd release-handover && sha256sum *)
+
+      - name: Upload the App Bundle and its tests
+        if: ${{ !cancelled() && steps.bundletool.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: eyeaccess-release-handover
+          path: eyeaccess/release-handover/
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload reports and APKs
         if: ${{ !cancelled() }}
@@ -605,3 +640,89 @@ jobs:
           --image "$API37_IMAGE" --avd-name probe37 --port 5562
           --probe-apk spike/cameraprobe/build/outputs/apk/debug
           --keyboard-apk spike/keyboard/build/outputs/apk/debug
+
+  # Phase 8 (ADR-049; TEST_PLAN TP-REL-02, TP-REL-03, TP-REL-05, TP-REL-06): the release build
+  # itself. bundletool makes and installs the APKs that Google Play would deliver to each device,
+  # signed with a key that is made there and thrown away; then the tests of :releasecheck operate
+  # the app from outside, and the script checks what the app stores, logs and sends.
+  release-check:
+    name: Release build on ${{ matrix.label }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: API 28
+            image: "system-images;android-28;google_apis;x86"
+            options: ""
+          # The 10-minute camera session of TP-PRIV-03 and the browsing session of TP-PRIV-04 (b).
+          - label: API 36
+            image: "system-images;android-36;google_apis;x86_64"
+            options: "--camera-seconds 600 --network-audit"
+          - label: API 36 with 16 KB pages
+            image: "system-images;android-36;google_apis_ps16k;x86_64"
+            options: ""
+          # Android 17: the app targets API 36 and must work there too (ADR-004). The image's exact
+          # name is looked up in sdkmanager's list.
+          - label: API 37
+            image: "system-images;android-37(\\.[0-9]+)?;google_apis;x86_64"
+            options: ""
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Use JDK 17
+        run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+
+      - name: Enable KVM for the Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      # As in the other emulator jobs: accepts the licences of the packages it installs.
+      - name: Install the emulator and the system image
+        env:
+          IMAGE_PATTERN: ${{ matrix.image }}
+        run: |
+          sdkmanager=""
+          for candidate in "${ANDROID_HOME:?}"/cmdline-tools/latest/bin/sdkmanager "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager; do
+            if [ -x "$candidate" ]; then sdkmanager="$candidate"; break; fi
+          done
+          if [ -z "$sdkmanager" ]; then
+            echo "::error title=sdkmanager not found::No sdkmanager under $ANDROID_HOME/cmdline-tools"
+            exit 1
+          fi
+          image=$("$sdkmanager" --list 2>/dev/null | grep -o -E "$IMAGE_PATTERN( |$)" | tr -d " " | sort -u -V | tail -n 1 || true)
+          if [ -z "$image" ]; then
+            echo "::error title=No system image::sdkmanager lists nothing that matches $IMAGE_PATTERN"
+            exit 1
+          fi
+          echo "System image: $image"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          (yes || true) | "$sdkmanager" --install emulator platform-tools "$image" > /dev/null
+          "$sdkmanager" --list_installed 2>/dev/null | grep -E "emulator|platform-tools|system-images" || true
+
+      - name: Download the App Bundle and its tests
+        uses: actions/download-artifact@v4
+        with:
+          name: eyeaccess-release-handover
+          path: eyeaccess/release-handover
+
+      - name: TP-REL-02, -03, -05 and -06 on ${{ matrix.label }}
+        run: >
+          python3 -I scripts/release_check.py --sdk "$ANDROID_HOME" --label "${{ matrix.label }}" --image "$IMAGE"
+          --bundletool release-handover/bundletool.jar --bundle release-handover/app-release.aab
+          --test-apk release-handover --out release-check --print-pictures ${{ matrix.options }}
+
+      - name: Upload the results, pictures and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-check ${{ matrix.label }}
+          path: eyeaccess/release-check/
+          if-no-files-found: warn
+          retention-days: 14

@@ -30,6 +30,14 @@ okhttp = "5.5.1"
 # TP-A11Y-01). The artifact is not in the Compose BOM mapping, so it is pinned to the version
 # that BOM 2026.12.00 gives androidx.compose.ui:ui-test-junit4.
 composeUiTestAccessibility = "1.13.1"
+# Test only (Phase 8, ADR-049): the tests of the release build from outside the app (:releasecheck).
+# The Accessibility Test Framework is the version that ui-test-junit4-accessibility 1.13.1 brings.
+# Its own POM keeps Guava and jsoup to run time; Guava is named here because its types are in the
+# framework's API, and jsoup in the version that ui-test-junit4-accessibility 1.13.1 asks for.
+uiautomator = "2.4.1"
+accessibilityTestFramework = "4.1.1"
+guavaAndroid = "33.7.2-android"
+jsoup = "1.23.1"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
@@ -67,6 +75,10 @@ androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTes
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
 androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTestExtJunit" }
 androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "espresso" }
+androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
+accessibility-test-framework = { module = "com.google.android.apps.common.testing.accessibility.framework:accessibility-test-framework", version.ref = "accessibilityTestFramework" }
+guava-android = { module = "com.google.guava:guava", version.ref = "guavaAndroid" }
+jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

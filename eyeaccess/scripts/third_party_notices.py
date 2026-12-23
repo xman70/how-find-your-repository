@@ -13,9 +13,13 @@ build really contains:
   * every licence text and notice that the register names is in the app's assets, is not empty and
     is used, and every module pattern of the register matches something, so no entry is left over.
 
+  * the NOTICE file inside a library's archive is in the app word for word, under the component that
+    the library belongs to: the Apache License 2.0 asks for that in its section 4 (d);
+  * every licence text inside the archives is in the app too, or the register says why it need not be.
+
 The POMs and archives are read from the local Gradle cache, where the build that resolved the
-classpath has put them; nothing is downloaded. The report also lists the licence and notice files
-inside the libraries' own archives, for review when a library is upgraded.
+classpath has put them; nothing is downloaded. The report also prints each different licence and
+notice text of the archives once, for review when a library is upgraded.
 
 The script checks what the published metadata says. It cannot see third-party code that a library
 contains without declaring it; for MediaPipe's native library, the largest such case, see
@@ -30,6 +34,7 @@ Exit status 0 when every check passes (always with --report-only), 1 otherwise.
 
 import argparse
 import fnmatch
+import hashlib
 import json
 import os
 import pathlib
@@ -98,24 +103,53 @@ class GradleCache:
             parent.findtext("groupId", ""), parent.findtext("artifactId", ""), parent.findtext("version", ""), depth + 1,
         ) or []
 
-    def notice_files(self, group, artifact, version):
-        """The licence and notice files inside the module's archives, one level of nesting deep."""
-        found = []
+    def texts(self, group, artifact, version):
+        """{path: text} of the licence and notice files inside the module's archives, one level of nesting deep."""
+        found = {}
         for path in self.files(group, artifact, version):
             if path.suffix not in (".jar", ".aar") or path.name.endswith("-sources.jar"):
                 continue
-            try:
-                with zipfile.ZipFile(path) as archive:
-                    found += [name for name in archive.namelist() if LICENCE_FILE.search(name) and not name.endswith(".class")]
-                    if "classes.jar" in archive.namelist():
-                        with archive.open("classes.jar") as inner, zipfile.ZipFile(inner) as classes:
-                            found += [
-                                f"classes.jar!{name}" for name in classes.namelist()
-                                if LICENCE_FILE.search(name) and not name.endswith(".class")
-                            ]
-            except (zipfile.BadZipFile, OSError) as error:
-                found.append(f"(unreadable: {error})")
+            with zipfile.ZipFile(path) as archive:
+                found |= licence_texts(archive, "")
+                if "classes.jar" in archive.namelist():
+                    with archive.open("classes.jar") as inner, zipfile.ZipFile(inner) as classes:
+                        found |= licence_texts(classes, "classes.jar!")
         return found
+
+
+def licence_texts(archive, prefix):
+    return {
+        prefix + name: archive.read(name).decode("utf-8", "replace") for name in archive.namelist()
+        if LICENCE_FILE.search(name) and not name.endswith((".class", "/"))
+    }
+
+
+def is_notice(path):
+    return path.rsplit("/", 1)[-1].lower().startswith("notice")
+
+
+def normal(text):
+    """The words of a text: line breaks and indentation differ between copies of the same licence."""
+    return " ".join(text.split())
+
+
+def digest(text):
+    return hashlib.sha256(normal(text).encode("utf-8")).hexdigest()[:16]
+
+
+def print_texts(modules, cache):
+    """Every different licence and notice text of the archives, once."""
+    seen = {}
+    for module, version in sorted(modules.items()):
+        for path, text in cache.texts(*module.split(":"), version).items():
+            seen.setdefault(digest(text), (text, []))[1].append(f"{module}:{version} {path}")
+    for key, (text, places) in sorted(seen.items(), key=lambda item: len(item[1][1])):
+        print(f"::group::Text {key} ({len(text.splitlines())} lines) in {len(places)} archives, first {places[0]}")
+        for place in places[1:]:
+            print(f"also in {place}")
+        for line in text.splitlines():
+            print(f"| {line}")
+        print("::endgroup::", flush=True)
 
 
 def print_report(modules, cache):
@@ -129,9 +163,10 @@ def print_report(modules, cache):
             text = "NO LICENCE DECLARED"
         else:
             text = "; ".join(f"{name} <{url}>" for name, url in licences)
-        files = cache.notice_files(group, artifact, version)
+        files = [f"{path} ({digest(body)})" for path, body in cache.texts(group, artifact, version).items()]
         print(f"{module}:{version} | {text}" + (f" | files: {', '.join(files)}" if files else ""))
     print("::endgroup::", flush=True)
+    print_texts(modules, cache)
 
 
 def check(modules, cache, folder):
@@ -141,20 +176,23 @@ def check(modules, cache, folder):
     components = register["components"]
 
     # Texts: present, not empty, used, and none left over.
-    named = set()
-    for licence in licences.values():
-        named.add(licence["file"])
-        path = folder / licence["file"]
-        if not path.is_file() or not path.read_text(encoding="utf-8").strip():
-            problems.append(f"Licence text missing or empty: {licence['file']}")
+    named = {licence["file"] for licence in licences.values()} | {file for component in components for file in component.get("notices", [])}
+    shown = {}
+    for file in sorted(named):
+        path = folder / file
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        shown[file] = digest(text)
+        if not text.strip():
+            problems.append(f"Text missing or empty: {file}")
+    explained = register.get("archiveTexts", {})
     for path in sorted(folder.rglob("*.txt")):
         if path.relative_to(folder).as_posix() not in named:
-            problems.append(f"Text not used by any licence: {path.relative_to(folder).as_posix()}")
+            problems.append(f"Text not used by any licence or component: {path.relative_to(folder).as_posix()}")
     used = {licence_id for component in components for licence_id in component["licences"]}
     problems += [f"Licence used by no component: {licence_id}" for licence_id in sorted(set(licences) - used)]
     problems += [f"Component with an unknown licence: {licence_id}" for licence_id in sorted(used - set(licences))]
 
-    matched = {}
+    matched, unexplained = {}, set(explained)
     for module, version in sorted(modules.items()):
         owners = [
             (component, pattern) for component in components for pattern in component.get("modules", [])
@@ -167,6 +205,15 @@ def check(modules, cache, folder):
         component, pattern = owners[0]
         matched.setdefault((component["name"], pattern), []).append(module)
         group, artifact = module.split(":")
+        for path, text in cache.texts(group, artifact, version).items():
+            key = digest(text)
+            if is_notice(path):
+                if key not in {shown.get(file) for file in component.get("notices", [])}:
+                    problems.append(f"{module}:{version}: its {path} ({key}) is not among the notices of {component['name']}")
+            elif key in explained:
+                unexplained.discard(key)
+            elif key not in shown.values():
+                problems.append(f"{module}:{version}: its {path} ({key}) is not in the app and not explained in archiveTexts")
         declared = cache.licences(group, artifact, version)
         accepted = {name.lower() for licence_id in component["licences"] for name in licences.get(licence_id, {}).get("pomNames", [])}
         exception = component.get("pomExceptions", {}).get(module)
@@ -180,6 +227,7 @@ def check(modules, cache, folder):
             unknown = [name for name, _ in declared if name.lower() not in accepted]
             if unknown:
                 problems.append(f"{module}:{version} declares {unknown}, but {component['name']} is registered under {component['licences']}")
+    problems += [f"archiveTexts explains {key}, which no archive has" for key in sorted(unexplained)]
     for component in components:
         for pattern in component.get("modules", []):
             if (component["name"], pattern) not in matched:

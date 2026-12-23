@@ -1,0 +1,207 @@
+package eyeaccess.releasecheck
+
+import android.os.Build
+import android.os.Bundle
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import org.json.JSONObject
+
+/** The application ID of the app under test; scripts/release_check.py reads it from the App Bundle. */
+internal val APP_ID: String by lazy {
+    InstrumentationRegistry.getArguments().getString("appId") ?: "com.example.eyeaccess"
+}
+
+/** Runs a command as `adb shell` would and returns its output. */
+internal fun shell(command: String): String {
+    val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+    return ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes().decodeToString() }
+}
+
+/**
+ * Tells scripts/release_check.py a measurement. It travels in the output of `am instrument`, never
+ * in the device log, so the log can still be searched for typed text (TP-PRIV-06).
+ */
+internal fun report(key: String, value: String) {
+    val status = Bundle().apply { putString("eyeaccess.$key", JSONObject.quote(value)) }
+    // 2 is "in progress": neither a result nor an error.
+    InstrumentationRegistry.getInstrumentation().sendStatus(2, status)
+}
+
+/**
+ * Drives the installed app from outside, by touch. It sees what Android's accessibility services
+ * see and knows nothing of the app's code, so it works on the release build.
+ */
+internal class AppDriver(var texts: AppTexts) {
+
+    val device: UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+
+    /** Removes the app's data and permissions, as after a new installation. */
+    fun reset() {
+        shell("am force-stop $APP_ID")
+        val answer = shell("pm clear $APP_ID").trim()
+        check(answer == "Success") { "pm clear answered: $answer" }
+        // The app's own language, in case an earlier test failed before it could restore it.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) shell("cmd locale set-app-locales $APP_ID --user 0 --locales")
+    }
+
+    /** Opens the app as the launcher does and waits until it is in front. Returns what `am` reports. */
+    fun start(): String {
+        val answer = shell(
+            "am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $APP_ID/eyeaccess.app.MainActivity",
+        )
+        await("the app in front (am start answered: $answer)", START_TIMEOUT_MILLIS) { device.findObject(By.pkg(APP_ID)) }
+        return answer
+    }
+
+    fun stop() {
+        shell("am force-stop $APP_ID")
+    }
+
+    /** Waits until [probe] finds something, and returns it. */
+    fun <T : Any> await(what: String, timeoutMillis: Long = TIMEOUT_MILLIS, probe: () -> T?): T {
+        val deadline = SystemClock.uptimeMillis() + timeoutMillis
+        while (true) {
+            attempt(probe)?.let { return it }
+            if (SystemClock.uptimeMillis() > deadline) {
+                throw AssertionError("Not found within $timeoutMillis ms: $what. The screen shows:\n${screen()}")
+            }
+            SystemClock.sleep(POLL_MILLIS)
+        }
+    }
+
+    /** [probe]'s result, or null if the screen changed while it was looking. */
+    fun <T : Any> attempt(probe: () -> T?): T? = try {
+        probe()
+    } catch (_: StaleObjectException) {
+        null
+    }
+
+    fun awaitCondition(what: String, timeoutMillis: Long = TIMEOUT_MILLIS, condition: () -> Boolean) {
+        await(what, timeoutMillis) { if (condition()) Unit else null }
+    }
+
+    /** Waits for the screen with this heading. Every screen's heading is in its fixed header. */
+    fun awaitHeading(text: String, timeoutMillis: Long = TIMEOUT_MILLIS) {
+        await("the heading \"$text\"", timeoutMillis) { all(By.text(text)).firstOrNull { it.accessibilityNodeInfo.isHeading } }
+        settle()
+    }
+
+    /** The visible node with this text, if there is one. */
+    fun shown(text: String): UiObject2? = attempt { all(By.text(text)).firstOrNull() }
+
+    /** Whether the text is on the visible part of the screen now. */
+    fun shows(text: String): Boolean = shown(text) != null
+
+    /** Selects the control with this text by touching it, after paging to it if needed. */
+    fun click(text: String) {
+        val label = find("the control \"$text\"") { all(By.text(text)).firstOrNull { it.control()?.isEnabled == true } }
+        label.click()
+        settle()
+    }
+
+    /** Whether the switch or option with this text is on. */
+    fun isOn(text: String): Boolean {
+        val label = find("the switch \"$text\"") { all(By.text(text)).firstOrNull { node -> node.withAncestors().any { it.isCheckable } } }
+        return label.withAncestors().first { it.isCheckable }.isChecked
+    }
+
+    /** Selects the control with this description, such as a key of the gaze keyboard. */
+    fun clickDescription(description: String) {
+        val control = find("the control described as \"$description\"") {
+            all(By.desc(description)).firstOrNull { it.isClickable && it.isEnabled }
+        }
+        control.click()
+        settle()
+    }
+
+    /** The text or description of the first visible node that has one starting with [beginning]. */
+    fun textStarting(beginning: String): String? = attempt {
+        all(By.textStartsWith(beginning)).firstOrNull()?.text ?: all(By.descStartsWith(beginning)).firstOrNull()?.contentDescription
+    }
+
+    /**
+     * Finds something on the screen, and pages through the screen with its own Scroll down and
+     * Scroll up targets, as a person who uses them would, when it is not on the visible part.
+     */
+    fun <T : Any> find(what: String, probe: () -> T?): T {
+        val deadline = SystemClock.uptimeMillis() + FIRST_LOOK_MILLIS
+        do {
+            attempt(probe)?.let { return it }
+            SystemClock.sleep(POLL_MILLIS)
+        } while (SystemClock.uptimeMillis() < deadline)
+        for (direction in listOf("core_ui_scroll_down", "core_ui_scroll_up")) {
+            repeat(MAX_PAGES) {
+                if (page(direction)) attempt(probe)?.let { return it }
+            }
+        }
+        return await(what, probe = probe)
+    }
+
+    /** Moves the screen's content by one page down; false when it is at its end or does not scroll. */
+    fun pageDown(): Boolean = page("core_ui_scroll_down")
+
+    fun toTop() {
+        repeat(MAX_PAGES) { if (!page("core_ui_scroll_up")) return }
+    }
+
+    private fun page(direction: String): Boolean {
+        val target = attempt { all(By.text(texts[direction])).firstOrNull { it.control()?.isEnabled == true } } ?: return false
+        attempt { target.click() }
+        settle()
+        return true
+    }
+
+    /** Gives the app time to finish what the last touch started. */
+    fun settle() {
+        device.waitForIdle(IDLE_TIMEOUT_MILLIS)
+        SystemClock.sleep(SETTLE_MILLIS)
+        device.waitForIdle(IDLE_TIMEOUT_MILLIS)
+    }
+
+    /** Every visible node of the app that matches. */
+    fun all(selector: BySelector): List<UiObject2> = device.findObjects(selector.pkg(APP_ID))
+
+    /** The control that a text belongs to: the nearest node, itself included, that can be selected. */
+    private fun UiObject2.control(): UiObject2? = withAncestors().firstOrNull { it.isClickable }
+
+    private fun UiObject2.withAncestors(): Sequence<UiObject2> = generateSequence(this) { it.parent }
+
+    /** Every text and description on the screen, for the message of a failed test. */
+    fun screen(): String {
+        val root = InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow ?: return "(no window in front)"
+        val lines = mutableListOf("(window of ${root.packageName})")
+        fun visit(node: AccessibilityNodeInfo, depth: Int) {
+            val label = listOfNotNull(node.text, node.contentDescription).joinToString(" / ")
+            if (node.isVisibleToUser && label.isNotBlank() && lines.size < MAX_SCREEN_LINES) {
+                val kind = listOfNotNull(
+                    "heading".takeIf { node.isHeading }, "control".takeIf { node.isClickable }, "disabled".takeIf { !node.isEnabled },
+                    "on".takeIf { node.isChecked },
+                )
+                lines += "  ".repeat(minOf(depth, MAX_INDENT)) + label.take(MAX_LABEL) + if (kind.isEmpty()) "" else " $kind"
+            }
+            for (index in 0 until node.childCount) node.getChild(index)?.let { visit(it, depth + 1) }
+        }
+        visit(root, 0)
+        return lines.joinToString("\n")
+    }
+
+    companion object {
+        const val TIMEOUT_MILLIS = 20_000L
+        const val START_TIMEOUT_MILLIS = 60_000L
+        private const val FIRST_LOOK_MILLIS = 3_000L
+        private const val POLL_MILLIS = 200L
+        private const val SETTLE_MILLIS = 250L
+        private const val IDLE_TIMEOUT_MILLIS = 5_000L
+        private const val MAX_PAGES = 15
+        private const val MAX_SCREEN_LINES = 80
+        private const val MAX_INDENT = 8
+        private const val MAX_LABEL = 100
+    }
+}

@@ -35,8 +35,10 @@ class MainActivity : ComponentActivity() {
      * device: in EyeAccess that would include typed text and web pages. Android does not keep the
      * choice after a restart, so it is made every time the activity is created. The manager is
      * absent where the device has no such service. Android honours the call only for apps that
-     * target API 36 or lower, one of the reasons to stay there (ADR-004).
+     * target API 36 or lower, one of the reasons to stay there (ADR-004). That is also why the
+     * method is marked as deprecated. Its replacement, FLAG_SECURE, would forbid every screenshot.
      */
+    @Suppress("DEPRECATION")
     private fun turnOffContentCapture() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             getSystemService(ContentCaptureManager::class.java)?.setContentCaptureEnabled(false)
