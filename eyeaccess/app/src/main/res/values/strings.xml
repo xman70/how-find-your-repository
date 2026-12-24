@@ -29,8 +29,10 @@
     <string name="about_status_body">EyeAccess is still being developed and tested. It has camera setup, calibration, an experimental gaze cursor, a gaze keyboard for English and Greek, an experimental gaze web browser and, as experimental control methods, head control, scanning, a facial gesture switch, drift correction, rest reminders, Quick answers and optional speech. Its eye-tracking accuracy, typing speed, browsing and control methods have not been measured with participants, it has not been tested with people who have motor disabilities, and it is not ready for everyday use.</string>
     <string name="about_licences_title">Software and data from others</string>
     <string name="about_licences_body">EyeAccess is built with open-source software, face models and word lists that others made. The next screen names each part, its authors, its licence and its terms. Web pages are shown by Android System WebView, which is part of your device, not of EyeAccess.</string>
-    <string name="gaze_pause">Pause eye control</string>
-    <string name="gaze_resume">Resume eye control</string>
+    <string name="gaze_pause">Pause</string>
+    <string name="gaze_resume">Resume</string>
+    <string name="gaze_pause_description">Pause eye control</string>
+    <string name="gaze_resume_description">Resume eye control</string>
     <string name="home_calibrate">Calibrate eye control</string>
     <string name="home_quick_calibrate">Quick recalibration</string>
     <string name="home_check_accuracy">Check eye-control accuracy</string>
@@ -55,8 +57,8 @@
     <string name="notices_word_lists_note">Word suggestions come from the 2018 word-frequency lists of FrequencyWords by Hermit Dave (github.com/hermitdave/FrequencyWords), made from subtitles of OpenSubtitles.org (www.opensubtitles.org) in the OPUS OpenSubtitles2018 collection (Lison and Tiedemann, 2016). The lists are licensed under the Creative Commons Attribution-ShareAlike 4.0 International licence (creativecommons.org/licenses/by-sa/4.0) and are included unchanged, without warranty; the app only chooses which of their words to suggest.</string>
 
     <!-- Phase 6 -->
-    <string name="gaze_pause_head">Pause head control</string>
-    <string name="gaze_resume_head">Resume head control</string>
+    <string name="gaze_pause_head_description">Pause head control</string>
+    <string name="gaze_resume_head_description">Resume head control</string>
     <string name="home_head_control_title">Head control is on</string>
     <string name="home_head_control_body">The pointer follows the turns of your head, not your eyes. Head control is experimental and has not yet been tested with the people it is meant for. You can change it in Settings, under Control methods.</string>
     <string name="home_quick_answers">Quick answers (experimental)</string>

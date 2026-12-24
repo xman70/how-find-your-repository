@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import eyeaccess.app.R
 import eyeaccess.app.notices.NoticeRegister
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.EyeAccessScreen
@@ -78,6 +79,6 @@ private fun noteFor(componentId: String): Int? = when (componentId) {
 @Composable
 private fun TextButton(label: String, gazeId: String, onClick: () -> Unit) {
     DwellButton(onClick = onClick, gazeId = gazeId, modifier = Modifier.fillMaxWidth(), style = DwellButtonStyle.Secondary) {
-        Text(label)
+        ButtonLabel(label)
     }
 }

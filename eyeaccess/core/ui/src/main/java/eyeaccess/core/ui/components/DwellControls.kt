@@ -3,6 +3,10 @@ package eyeaccess.core.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -28,10 +32,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import eyeaccess.core.engine.interaction.TargetId
 import eyeaccess.core.engine.interaction.TargetRole
@@ -48,6 +54,12 @@ enum class DwellButtonStyle { Primary, Secondary }
 private val ProgressStrokeWidth = 5.dp
 private val OutlineWidth = 2.dp
 private val DefaultContentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+
+/** The width of Material's switch. */
+private val SwitchWidth = 52.dp
+
+/** The least width of a switch's label beside its state: the longest word of the app's switches fits. */
+private const val MIN_LABEL_EMS = 7.5f
 
 /**
  * A button that can be selected by touch, by accessibility services and, once a gaze source
@@ -111,6 +123,10 @@ fun DwellButton(
 /**
  * An on/off setting that can be changed by touch, by accessibility services and, later, by
  * dwell. Accessibility services announce it as a switch with its state.
+ *
+ * The state and the switch stand beside the label, or below it where they would leave the label
+ * less than [MIN_LABEL_EMS] times its type size. Beside it they took so much of a phone's width that
+ * Greek words broke, and in the largest type a line of the label had room for one letter.
  */
 @Composable
 fun DwellToggle(
@@ -124,7 +140,19 @@ fun DwellToggle(
     val shape = MaterialTheme.shapes.medium
     val host = LocalInteractionHost.current
     val id = remember(gazeId) { TargetId(gazeId) }
-    Row(
+    val color = if (checked) colors.onPrimaryContainer else colors.onSurface
+    val labelStyle = MaterialTheme.typography.bodyLarge.copy(color = color)
+    val stateStyle = MaterialTheme.typography.labelLarge.copy(color = color, fontWeight = FontWeight.Bold)
+    val on = stringResource(R.string.core_ui_state_on)
+    val off = stringResource(R.string.core_ui_state_off)
+    val stateAndSwitch: @Composable () -> Unit = {
+        // The visible state text repeats what the switch semantics already announce,
+        // so it is hidden from accessibility services.
+        Text(text = if (checked) on else off, modifier = Modifier.clearAndSetSemantics { }, style = stateStyle)
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = null)
+    }
+    BoxWithConstraints(
         modifier = modifier
             .gazeTargetIfHosted(host, id, enabled = true, onSelect = { onCheckedChange(!checked) })
             .fillMaxWidth()
@@ -132,26 +160,26 @@ fun DwellToggle(
             .choiceFrame(host, id, selected = checked, shape = shape, colors = colors)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Text(
-            text = label,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (checked) colors.onPrimaryContainer else colors.onSurface,
-        )
-        Spacer(Modifier.width(12.dp))
-        // The visible state text repeats what the switch semantics already announce,
-        // so it is hidden from accessibility services.
-        Text(
-            text = stringResource(if (checked) R.string.core_ui_state_on else R.string.core_ui_state_off),
-            modifier = Modifier.clearAndSetSemantics { },
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = if (checked) colors.onPrimaryContainer else colors.onSurface,
-        )
-        Spacer(Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = null)
+        val measurer = rememberTextMeasurer()
+        // The wider of the two states counts, so that the control keeps its form when it is switched.
+        val stateWidth = maxOf(measurer.measure(on, stateStyle).size.width, measurer.measure(off, stateStyle).size.width)
+        val labelFitsBeside = with(LocalDensity.current) {
+            constraints.maxWidth - stateWidth - (SwitchWidth + 24.dp).toPx() >= labelStyle.fontSize.toPx() * MIN_LABEL_EMS
+        }
+        if (labelFitsBeside) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.weight(1f)) { ButtonLabel(label, style = labelStyle) }
+                Spacer(Modifier.width(12.dp))
+                stateAndSwitch()
+            }
+        } else {
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ButtonLabel(label, style = labelStyle)
+                Row(modifier = Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) { stateAndSwitch() }
+            }
+        }
     }
 }
 
@@ -183,11 +211,12 @@ fun DwellOption(
     ) {
         RadioButton(selected = selected, onClick = null)
         Spacer(Modifier.width(16.dp))
-        Text(
+        ButtonLabel(
             text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            color = if (selected) colors.onPrimaryContainer else colors.onSurface,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                color = if (selected) colors.onPrimaryContainer else colors.onSurface,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            ),
         )
     }
 }

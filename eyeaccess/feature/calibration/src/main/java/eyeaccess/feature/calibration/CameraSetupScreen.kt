@@ -49,6 +49,7 @@ import eyeaccess.core.model.TrackedFrame
 import eyeaccess.core.model.TrackingDiagnostics
 import eyeaccess.core.model.TrackingProblem
 import eyeaccess.core.model.TrackingState
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.DwellToggle
@@ -95,7 +96,7 @@ internal fun PermissionRequest(permission: CameraPermissionController) {
             body = stringResource(R.string.permission_why),
         ) {
             DwellButton(onClick = permission::request, gazeId = "camera.permission.allow", modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.permission_allow))
+                ButtonLabel(stringResource(R.string.permission_allow))
             }
         }
 
@@ -104,7 +105,7 @@ internal fun PermissionRequest(permission: CameraPermissionController) {
             body = stringResource(R.string.permission_denied_body) + "\n\n" + stringResource(R.string.permission_why),
         ) {
             DwellButton(onClick = permission::request, gazeId = "camera.permission.askAgain", modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.permission_ask_again))
+                ButtonLabel(stringResource(R.string.permission_ask_again))
             }
         }
 
@@ -113,7 +114,7 @@ internal fun PermissionRequest(permission: CameraPermissionController) {
             body = stringResource(R.string.permission_blocked_body),
         ) {
             DwellButton(onClick = permission::openAppSettings, gazeId = "camera.permission.settings", modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.permission_open_settings))
+                ButtonLabel(stringResource(R.string.permission_open_settings))
             }
             DwellButton(
                 onClick = permission::request,
@@ -121,7 +122,7 @@ internal fun PermissionRequest(permission: CameraPermissionController) {
                 modifier = Modifier.fillMaxWidth(),
                 style = DwellButtonStyle.Secondary,
             ) {
-                Text(stringResource(R.string.permission_ask_again))
+                ButtonLabel(stringResource(R.string.permission_ask_again))
             }
         }
 
@@ -366,7 +367,7 @@ private fun TesterPanel(
         }
         BodyText(stringResource(R.string.tester_landmark_legend))
         DwellButton(onClick = onReset, gazeId = "camera.tester.reset", modifier = Modifier.fillMaxWidth(), style = DwellButtonStyle.Secondary) {
-            Text(stringResource(R.string.tester_reset))
+            ButtonLabel(stringResource(R.string.tester_reset))
         }
         val other = if (preferred == ProcessingDelegate.GPU) ProcessingDelegate.CPU else ProcessingDelegate.GPU
         DwellButton(
@@ -375,7 +376,7 @@ private fun TesterPanel(
             modifier = Modifier.fillMaxWidth(),
             style = DwellButtonStyle.Secondary,
         ) {
-            Text(stringResource(if (other == ProcessingDelegate.CPU) R.string.tester_use_cpu else R.string.tester_use_gpu))
+            ButtonLabel(stringResource(if (other == ProcessingDelegate.CPU) R.string.tester_use_cpu else R.string.tester_use_gpu))
         }
     }
 }

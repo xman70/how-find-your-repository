@@ -14,7 +14,7 @@ import org.junit.Test
 import kotlin.math.abs
 import kotlin.random.Random
 
-/** TP-UNIT-14 (head control, ADR-037) and TP-UNIT-15 (drift correction, ADR-038). */
+/** TP-UNIT-13 (head control, ADR-037) and TP-UNIT-14 (drift correction, ADR-038). */
 class HeadControlAndDriftTest {
 
     private val screen = GazeFixtures.SCREEN // 1000 × 2000 px, 100 px per cm

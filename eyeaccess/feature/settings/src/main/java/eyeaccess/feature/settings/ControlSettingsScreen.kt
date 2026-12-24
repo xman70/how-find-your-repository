@@ -26,6 +26,7 @@ import eyeaccess.core.model.PointerMode
 import eyeaccess.core.model.RestReminderOptions
 import eyeaccess.core.model.ScanStepLimits
 import eyeaccess.core.model.SelectionMode
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.DwellOption
@@ -166,7 +167,7 @@ private fun PointerSection(
             body = stringResource(R.string.controls_needs_calibration_body),
         ) {
             DwellButton(onClick = onOpenCalibration, gazeId = "controls.calibrate", modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.controls_calibrate))
+                ButtonLabel(stringResource(R.string.controls_calibrate))
             }
         }
     }
@@ -176,7 +177,7 @@ private fun PointerSection(
         modifier = Modifier.fillMaxWidth(),
         style = DwellButtonStyle.Secondary,
     ) {
-        Text(stringResource(R.string.controls_head_setup))
+        ButtonLabel(stringResource(R.string.controls_head_setup))
     }
 }
 
@@ -230,7 +231,7 @@ private fun SelectionSection(
             modifier = Modifier.weight(1f),
             enabled = stepMillis > ScanStepLimits.MIN_MILLIS,
         ) {
-            Text(stringResource(R.string.controls_scan_shorter))
+            ButtonLabel(stringResource(R.string.controls_scan_shorter))
         }
         DwellButton(
             onClick = { onStepChange(ScanStepLimits.longer(stepMillis)) },
@@ -238,7 +239,7 @@ private fun SelectionSection(
             modifier = Modifier.weight(1f),
             enabled = stepMillis < ScanStepLimits.MAX_MILLIS,
         ) {
-            Text(stringResource(R.string.controls_scan_longer))
+            ButtonLabel(stringResource(R.string.controls_scan_longer))
         }
     }
     Text(
@@ -256,7 +257,7 @@ private fun SelectionSection(
         modifier = Modifier.fillMaxWidth(),
         style = DwellButtonStyle.Secondary,
     ) {
-        Text(
+        ButtonLabel(
             stringResource(
                 if (gesture == FacialGesture.OFF) R.string.controls_gesture_off else R.string.controls_gesture_on,
             ),

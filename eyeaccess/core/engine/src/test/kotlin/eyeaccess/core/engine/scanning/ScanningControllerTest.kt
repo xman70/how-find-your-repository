@@ -9,7 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** TP-UNIT-13: camera-based scanning (ADR-036). */
+/** TP-UNIT-12 (camera-based scanning, ADR-036). */
 class ScanningControllerTest {
 
     private val step = 1_000_000_000L // 1 s

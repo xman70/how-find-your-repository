@@ -13,8 +13,8 @@
 
 | Step | What | Needed before |
 |---|---|---|
-| 1 | Make the open decisions (§2) | Everything else |
-| 2 | Run the phone checks on the release build (§3). They need a signed build: do step 4 first, or use the internal test's version (step 9) | The closed test |
+| 1 | Make the open decisions (§2) | Steps 3 to 10 |
+| 2 | Run the phone checks on the release build (§3). CI offers one that is signed for tests, so this needs no account, no key and no computer. **You can do it now, before step 1** | The closed test |
 | 3 | Open a developer account (§4) | The first upload |
 | 4 | Make your upload key (§5) | The first upload |
 | 5 | Put the decisions into the project (§6) | The build you upload |
@@ -38,7 +38,7 @@
 
 ## 3. Checks on phones before the closed test
 
-No phone has run EyeAccess yet. Do these on the **release build**, on at least one phone:
+There is no result from a phone yet. Do these on the **release build**, on at least one phone. How to install it: [DEVICE_TESTS.md](DEVICE_TESTS.md) §3, "The release build".
 
 1. **D-15** in [DEVICE_TESTS.md](DEVICE_TESTS.md): the release build on a phone. It includes the TalkBack, Switch Access and Accessibility Scanner checks (D-11 and D-12) and the 16 KB check.
 2. **D-1, D-2 and D-5**: camera permission, camera only while the app is visible, and speed.
@@ -67,6 +67,8 @@ You sign what you upload with your **upload key**. Google keeps a second key, th
 8. Keep a copy of the file and the password in two safe places, for example a password manager and an encrypted drive.
 
 ## 6. Put your decisions into the project
+
+Whoever helps you with the code can do all of this for you. They need your decisions, the texts of step 5 and nothing else: never the key or a password. To do it yourself, you need Git and Python 3 on your computer.
 
 1. Edit `config/publisher.json`:
 

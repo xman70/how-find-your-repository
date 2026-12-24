@@ -64,7 +64,11 @@ class ScreensTest : ReleaseTest() {
         inspect("02-home")
         visit("home_camera_setup", "camera_setup_title", "03-camera-setup")
         visit("home_calibrate", "calibration_title", "04-calibration")
-        visit("home_keyboard_practice", "practice_title", "05-try-the-keyboard")
+        openFromHome("home_keyboard_practice", "practice_title")
+        inspect("05-try-the-keyboard")
+        visitKeyboard()
+        back()
+        awaitHome()
         visit("home_typing_test", "typing_title", "06-typing-test")
         visit("home_privacy", "privacy_title", "07-privacy")
         visit("home_about", "about_title", "08-about")
@@ -98,6 +102,21 @@ class ScreensTest : ReleaseTest() {
         inspect("13-quick-answers")
         app.click(app.texts["quick_back"])
         awaitHome()
+    }
+
+    /** The gaze keyboard, which starts in the app's language, with a word begun so that it suggests some. */
+    private fun visitKeyboard() {
+        app.click(app.texts["practice_field_message"])
+        app.awaitHeading(app.texts["practice_field_message"])
+        val word = if (app.texts.language == AppTexts.GREEK) "Καλ" else "Tha"
+        with(TouchTyping(app)) {
+            awaitKeys()
+            type(word)
+            suggestions()
+            inspect("14-keyboard")
+            select("keyboard_key_done")
+        }
+        app.awaitHeading(app.texts["practice_title"])
     }
 
     /** TP-REL-04: the third-party notices, up to the beginning of MediaPipe's own notice file. */

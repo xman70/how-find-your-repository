@@ -4,7 +4,8 @@
     <string name="browser_forward">Μπροστά</string>
     <string name="browser_reload">Ανανέωση</string>
     <string name="browser_stop">Διακοπή</string>
-    <string name="browser_address_empty">Πληκτρολογήστε διεύθυνση</string>
+    <string name="browser_address_empty">Διεύθυνση</string>
+    <string name="browser_address_empty_description">Πληκτρολογήστε διεύθυνση</string>
     <string name="browser_address_description">Διεύθυνση: %1$s. Επιλέξτε για να πληκτρολογήσετε νέα.</string>
     <string name="browser_address_label">Διεύθυνση ιστού</string>
     <string name="browser_menu">Μενού</string>
@@ -41,7 +42,7 @@
     <string name="browser_tabs_title">Καρτέλες</string>
     <string name="browser_tab_new">Νέα καρτέλα</string>
     <string name="browser_tab_untitled">Νέα καρτέλα</string>
-    <string name="browser_tab_current">%1$s (εμφανίζεται τώρα)</string>
+    <string name="browser_tab_current">%1$s (τρέχουσα)</string>
     <string name="browser_tab_close">Κλείσιμο</string>
     <string name="browser_tab_close_description">Κλείσιμο καρτέλας: %1$s</string>
     <plurals name="browser_tabs_full">

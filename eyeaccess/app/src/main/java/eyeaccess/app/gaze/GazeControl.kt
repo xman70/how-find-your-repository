@@ -9,7 +9,6 @@ import android.view.Surface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -24,6 +23,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -34,6 +35,7 @@ import eyeaccess.core.model.DisplayRotation
 import eyeaccess.core.model.GazeSample
 import eyeaccess.core.model.ScreenGeometry
 import eyeaccess.core.engine.interaction.TargetRole
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import kotlinx.coroutines.flow.StateFlow
@@ -129,13 +131,19 @@ fun GazePauseButton(
         style = if (paused) DwellButtonStyle.Primary else DwellButtonStyle.Secondary,
         gazeRole = TargetRole.SWITCH,
     ) {
-        // Head control is never called eye control (ADR-037).
-        val label = when {
-            headControl && paused -> R.string.gaze_resume_head
-            headControl -> R.string.gaze_pause_head
-            paused -> R.string.gaze_resume
-            else -> R.string.gaze_pause
-        }
-        Text(stringResource(label))
+        // One word, because the button lies over the top of every screen and web page. Accessibility
+        // services read what is paused; head control is never called eye control (ADR-037).
+        val description = stringResource(
+            when {
+                headControl && paused -> R.string.gaze_resume_head_description
+                headControl -> R.string.gaze_pause_head_description
+                paused -> R.string.gaze_resume_description
+                else -> R.string.gaze_pause_description
+            },
+        )
+        ButtonLabel(
+            text = stringResource(if (paused) R.string.gaze_resume else R.string.gaze_pause),
+            modifier = Modifier.semantics { contentDescription = description },
+        )
     }
 }

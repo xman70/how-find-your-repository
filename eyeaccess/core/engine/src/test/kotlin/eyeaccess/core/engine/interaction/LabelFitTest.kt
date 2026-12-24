@@ -62,6 +62,16 @@ class LabelFitTest {
         assertEquals(24f, LabelFit.typeSize(emptyList(), width = 10f, height = 10f, maxSize = 24f, maxLines = 2), TOLERANCE)
     }
 
+    @Test
+    fun aButtonKeepsItsTypeUnlessAWordIsTooLong() {
+        assertEquals(1f, LabelFit.wholeWordShare(longestWord = 60f, width = 100f), TOLERANCE)
+        assertEquals(1f, LabelFit.wholeWordShare(longestWord = 0f, width = 0f), TOLERANCE)
+        // "Προηγούμενη" (6.24 times its type size) in type of 20 dp, in half the width of a phone of 360 dp.
+        val share = LabelFit.wholeWordShare(longestWord = 6.24f * 20f, width = 100f)
+        assertTrue("The word is ${share * 6.24f * 20f} wide", share * 6.24f * 20f <= 100f)
+        assertTrue("The type is only ${share * 20f}", share * 20f > 15f)
+    }
+
     /** How many lines a text needs when each line takes as many words as fit, as Android breaks lines. */
     private fun greedyLines(words: List<Float>, width: Float): Int {
         var lines = 1

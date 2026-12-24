@@ -18,3 +18,4 @@ ci-logs/
 # The release check (scripts/release_check.py) and what CI hands to it
 release-handover/
 release-check/
+release-test/

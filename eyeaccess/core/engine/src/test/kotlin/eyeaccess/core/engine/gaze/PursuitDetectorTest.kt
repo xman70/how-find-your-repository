@@ -10,7 +10,7 @@ import org.junit.Test
 import kotlin.math.PI
 import kotlin.random.Random
 
-/** TP-UNIT-16: pursuit selection (ADR-040). */
+/** TP-UNIT-12 (pursuit selection, ADR-040). */
 class PursuitDetectorTest {
 
     private val period = 3_000_000_000L

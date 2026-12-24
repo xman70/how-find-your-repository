@@ -75,6 +75,13 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
+    override fun onDestroy() {
+        // An open keyboard outlives a screen that Android rebuilds, for example because the phone
+        // was turned. When the app is closed for good, the typed text goes with it (ADR-015).
+        if (isFinishing) container.textEntry.cancelCurrent()
+        super.onDestroy()
+    }
+
     private companion object {
         /** The keys that switch interfaces commonly send (ADR-036). */
         val SwitchKeys = setOf(KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER)

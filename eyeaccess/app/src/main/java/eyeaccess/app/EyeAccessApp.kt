@@ -53,6 +53,7 @@ import eyeaccess.core.model.StoredProfiles
 import eyeaccess.core.model.TrackingState
 import eyeaccess.core.tracking.GazeCameraSession
 import eyeaccess.core.ui.components.ScanSelectBar
+import eyeaccess.core.ui.components.endHalf
 import eyeaccess.core.ui.gaze.InteractionHost
 import eyeaccess.core.ui.gaze.ScanHighlight
 import eyeaccess.core.ui.theme.EyeAccessTheme
@@ -269,7 +270,7 @@ private fun GazeRoot(
                         headControl = headControl,
                         onToggle = { paused = !paused },
                         onBounds = { resumeBounds.value = it },
-                        modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(8.dp),
+                        modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(8.dp).endHalf(),
                     )
                     ScanHighlight()
                     GazeCursor(container.gazeSamples)

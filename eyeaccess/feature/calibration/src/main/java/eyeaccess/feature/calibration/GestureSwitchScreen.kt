@@ -29,6 +29,7 @@ import eyeaccess.core.model.FacialGesture
 import eyeaccess.core.model.GazeFrame
 import eyeaccess.core.model.GestureSensitivity
 import eyeaccess.core.model.TrackingState
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.DwellOption
@@ -133,7 +134,7 @@ fun GestureSwitchScreen(
             }
         }
         DwellButton(onClick = onBack, gazeId = "gesture.done", style = DwellButtonStyle.Secondary, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.gesture_close))
+            ButtonLabel(stringResource(R.string.gesture_close))
         }
     }
 }

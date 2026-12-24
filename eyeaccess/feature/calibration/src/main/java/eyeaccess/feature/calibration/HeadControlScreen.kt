@@ -27,6 +27,7 @@ import eyeaccess.core.engine.gaze.HeadCentreCapture
 import eyeaccess.core.model.GazeFrame
 import eyeaccess.core.model.HeadCentre
 import eyeaccess.core.model.HeadRangeOptions
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.DwellOption
@@ -160,7 +161,7 @@ fun HeadControlScreen(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 ) {
                     DwellButton(onClick = { kept = true }, gazeId = "head.keep", modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.head_keep))
+                        ButtonLabel(stringResource(R.string.head_keep))
                     }
                 }
             }
@@ -194,7 +195,7 @@ fun HeadControlScreen(
                 enabled = !capturing,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(stringResource(if (hasCentre) R.string.head_capture_again else R.string.head_capture))
+                ButtonLabel(stringResource(if (hasCentre) R.string.head_capture_again else R.string.head_capture))
             }
         }
         Text(
@@ -215,7 +216,7 @@ fun HeadControlScreen(
             }
         }
         DwellButton(onClick = onBack, gazeId = "head.done", style = DwellButtonStyle.Secondary, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.head_close))
+            ButtonLabel(stringResource(R.string.head_close))
         }
     }
 }

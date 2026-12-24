@@ -18,13 +18,6 @@ import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import eyeaccess.core.model.AppSettings
-import eyeaccess.core.model.AxisModel
-import eyeaccess.core.model.CalibrationProfile
-import eyeaccess.core.model.GazeModel
-import eyeaccess.core.model.IrisPoint
-import eyeaccess.core.model.ModelTerms
-import eyeaccess.core.model.ScreenGeometry
-import eyeaccess.core.model.ValidationSummary
 import eyeaccess.core.model.TrackingDiagnostics
 import eyeaccess.core.model.TrackingState
 import eyeaccess.core.model.TrackingStatus
@@ -284,19 +277,6 @@ class CameraSetupTest {
         screens.awaitCondition("the setting to be stored") { container.settings.value?.eyeControlEnabled == true }
         screens.awaitCondition("the background session to start the tracker again") { status.state != TrackingState.STOPPED }
         screens.assertShown(hasText(pause) and hasClickAction(), "The pause button again")
-    }
-
-    /** A calibration for [window] with plausible numbers; see step 5. */
-    private fun fixtureProfile(window: ScreenGeometry): CalibrationProfile {
-        fun axis(intercept: Double) = AxisModel(ModelTerms.LINEAR, 1.0, listOf(0.0, 0.0), listOf(1.0, 1.0), listOf(intercept, 0.0, 0.0), 10.0)
-        return CalibrationProfile(
-            screen = window,
-            model = GazeModel(IrisPoint.RING_MEAN, axis(window.widthPx / 2.0), axis(window.heightPx / 2.0)),
-            opennessBaseline = 0.3,
-            validation = ValidationSummary(12, 12, 0.5, 0.6, null, null, 0.2, 0.3, null, 0.0, null, List(9) { 0.5 }, 1.8),
-            createdAtEpochMillis = System.currentTimeMillis(),
-            appVersion = BuildConfig.VERSION_NAME,
-        )
     }
 
     /**

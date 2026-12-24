@@ -13,7 +13,7 @@
 - **A stand or mount** that holds the device upright with the front camera at about eye level, and a tape measure.
 - **For D-6 (memory readings), D-7 and D-9:** a computer with the Android platform tools (`adb`) and USB debugging turned on in the device's developer options.
 - **For D-8:** a computer with the Android emulator and Wireshark's command-line tool `tshark`.
-- **The debug build**, from a CI run that passed (§3): version `0.3.0-phase3` or later for D-1 to D-7, `0.5.0-phase5` or later for D-8 to D-10, and `0.6.0-phase6` or later for D-11 to D-13. D-14 uses the Phase 7 `spike` build (`0.7.0-phase7-spike` or later) and the spikes' own builds instead. The About screen shows the version and, from Phase 5, the version of Android System WebView, which shows the web pages; record both.
+- **The debug build**, from a CI run that passed (§3): version `0.3.0-phase3` or later for D-1 to D-7, `0.5.0-phase5` or later for D-8 to D-10, and `0.6.0-phase6` or later for D-11 to D-13. **A release build only from version `0.8.0-phase8` on:** no earlier one could start the face model (ADR-049). D-14 uses the Phase 7 `spike` build (`0.7.0-phase7-spike` or later) and the spikes' own builds instead. The About screen shows the version and, from Phase 5, the version of Android System WebView, which shows the web pages; record both.
 
 ## 2. Privacy rules for testers
 
@@ -31,6 +31,15 @@ adb install -r app-debug.apk
 
 Or copy the file to the device and open it there; Android asks you to allow installs from that source.
 
+**The release build** (for D-15; from version `0.8.0-phase8` on). On the phone itself, without a computer:
+
+1. In the phone's browser, sign in to GitHub and open the page of the CI run. Runs are listed on the repository's *Actions* page, and the reports name the run to use.
+2. Under *Artifacts*, download `eyeaccess-release-test-apk`. GitHub keeps it for 90 days.
+3. Open the downloaded zip file in the phone's file manager, extract `eyeaccess-release-test.apk` and open it. Allow installs from that source when Android asks, and turn that permission off again afterwards.
+4. Google Play Protect may warn that it does not know the app, and "may ask you to send unknown apps to Google" (Google Play Help, n.d.). The tests do not need that; you can say no.
+
+Every CI run signs with a new key, so remove an older EyeAccess before you install another one. That deletes its data.
+
 **Or build it yourself** (JDK 17 and the Android SDK; the build downloads the face model and checks its SHA-256):
 
 ```bash
@@ -41,7 +50,7 @@ cd eyeaccess
 ./gradlew :app:installDebug
 ```
 
-The application ID is `com.example.eyeaccess`, a placeholder until the release name is chosen (Phase 8). Open EyeAccess, finish onboarding and choose **Camera setup** on the home screen.
+The application ID is `com.example.eyeaccess`, a placeholder until you choose the permanent one (decision D2). Open EyeAccess, finish onboarding and choose **Camera setup** on the home screen.
 
 ## 4. Before each measurement session
 
@@ -320,7 +329,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
    2. With a 15-degree range, reach each corner of the screen and select a control there by dwell.
    3. Change the range to 10 and 30 degrees; note how the pointer feels.
    4. After the centre is set, head control is on and *Keep head control?* asks you to select *Keep head control* within 20 seconds (in scanning mode, within 12 scanning steps if that is longer). Do nothing: EyeAccess goes back to eye gaze. Set the centre again and select *Keep head control*.
-   5. *Home* shows *Head control is on*, and the pause control reads *Pause head control*.
+   5. *Home* shows *Head control is on*. The button at the top right reads *Pause*, and a screen reader reads it as *Pause head control*.
    6. With head control on and the calibration of the set-up still saved: the *Selection test (pilot)* offers the 3 × 6 and 2 × 4 grids but not the grid sized from a calibration, and the *Typing test (pilot)* says that its keys use the smallest size, 1.2 cm, because the eye-gaze calibration does not apply to head control.
 3. **Facial gesture switch** (ADR-040). Scanning on; *Control methods*, the gesture switch.
    1. For each gesture (open the mouth, raise the eyebrows, smile, close both eyes for 0.8 s): *Try it* shows the strength and counts each deliberate gesture.
@@ -388,7 +397,8 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 **Set-up.** Use one of these builds. Remove a debug build of EyeAccess first: it has the same application ID but another signature, so Android refuses to replace it. Removing it deletes its data.
 
 - **Best:** the version from Google Play's internal test ([RELEASE_GUIDE.md](RELEASE_GUIDE.md) §10).
-- **Before you have an account:** in Android Studio, *Build*, *Generate Signed Bundle/APK*, *APK*, your upload key, *release*; then `adb install app-release.apk`.
+- **Before you have an account or a key:** the release build that CI signs for tests (§3, "The release build"). It needs no computer. It is the same code as the release, but it is signed with a key that CI makes and throws away, so step 7 cannot be done with it.
+- **With your own upload key:** in Android Studio, *Build*, *Generate Signed Bundle/APK*, *APK*, your key, *release*; then `adb install app-release.apk`.
 
 1. **First start without internet.** Turn on airplane mode and open the app. Read the welcome screen, open *Home*, *Privacy policy*, then *About*, *Licences and notices* and the MediaPipe notice. All of it opens without the internet. The privacy policy names the developer and a contact (not "This is a test version that has not been published").
 2. **Language.** On Android 13 or later: *Settings*, *Language*, *Ελληνικά*. Every screen is in Greek even when the phone is set to English. This shows that Google Play delivered both languages.

@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import eyeaccess.app.R
 import eyeaccess.app.notices.NoticeContent
 import eyeaccess.app.notices.NoticeSection
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.EyeAccessScreen
@@ -65,7 +66,7 @@ fun NoticeTextScreen(
                         modifier = Modifier.fillMaxWidth(),
                         style = DwellButtonStyle.Secondary,
                     ) {
-                        Text(section.name.ifEmpty { stringResource(R.string.notices_beginning) })
+                        ButtonLabel(section.name.ifEmpty { stringResource(R.string.notices_beginning) })
                     }
                 }
             }
@@ -77,7 +78,7 @@ fun NoticeTextScreen(
                         modifier = Modifier.weight(1f),
                         enabled = page > 0,
                     ) {
-                        Text(stringResource(R.string.notices_previous))
+                        ButtonLabel(stringResource(R.string.notices_previous))
                     }
                     DwellButton(
                         onClick = { page++ },
@@ -85,7 +86,7 @@ fun NoticeTextScreen(
                         modifier = Modifier.weight(1f),
                         enabled = page < pages - 1,
                     ) {
-                        Text(stringResource(R.string.notices_next))
+                        ButtonLabel(stringResource(R.string.notices_next))
                     }
                 }
             }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
@@ -29,9 +30,12 @@ import androidx.compose.ui.unit.dp
 import eyeaccess.core.engine.gaze.ValidationMetrics
 import eyeaccess.core.engine.interaction.AdaptiveGrid
 import eyeaccess.core.model.ScreenGeometry
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.EyeAccessScreen
+import eyeaccess.core.ui.components.startHalf
+import eyeaccess.core.ui.theme.targetHeight
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.random.Random
@@ -84,11 +88,11 @@ fun SelectionTestScreen(
                 if (!headControl && pitchCm != null) add(TestGrid.ADAPTIVE to R.string.selection_grid_adaptive)
             }.forEach { (grid, label) ->
                 DwellButton(onClick = { stage = TestStage.Running(grid) }, gazeId = "selection.${grid.name}", modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(label))
+                    ButtonLabel(stringResource(label))
                 }
             }
             DwellButton(onClick = { stage = TestStage.Reading }, gazeId = "selection.reading", modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.selection_reading))
+                ButtonLabel(stringResource(R.string.selection_reading))
             }
         }
         is TestStage.Running -> PromptedRun(current.grid, screen!!, pitchCm) { outcome -> stage = TestStage.Result(current.grid, outcome) }
@@ -108,6 +112,7 @@ fun SelectionTestScreen(
     }
 }
 
+private val GAP = 8.dp
 private const val PROMPTS = 30
 private const val PROMPT_TIMEOUT_MILLIS = 10_000L
 private const val READING_MILLIS = 120_000L
@@ -160,8 +165,13 @@ private fun PromptedRun(grid: TestGrid, screen: ScreenGeometry, pitchCm: Double?
         advance()
     }
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp)) {
-            Text(stringResource(R.string.selection_progress, index + 1, PROMPTS), style = MaterialTheme.typography.titleMedium)
+        Column(modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(GAP), verticalArrangement = Arrangement.spacedBy(GAP)) {
+            // Beside the gaze pause button. The cells start below it: it would cover two of them.
+            Text(
+                stringResource(R.string.selection_progress, index + 1, PROMPTS),
+                modifier = Modifier.startHalf().heightIn(min = targetHeight()),
+                style = MaterialTheme.typography.titleMedium,
+            )
             Box(modifier = Modifier.weight(1f).fillMaxWidth().onSizeChanged { area = it }) {
                 if (size != null && order != null) {
                     CellGrid(size.first, size.second, prompted = order[index]) { cell ->
@@ -189,11 +199,12 @@ private fun ReadingRun(screen: ScreenGeometry, onDone: (Int) -> Unit) {
     val columns = 3
     val rows = maxOf(4, (6.0 * screen.heightPx / screen.widthPx / 2.0).toInt())
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
+        // Below the gaze pause button, which would cover the beginning of the text.
+        Box(modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(start = GAP, end = GAP, top = targetHeight() + GAP * 2, bottom = GAP)) {
             CellGrid(columns, rows, prompted = null) { activations++ }
             Text(
                 stringResource(R.string.selection_reading_text),
-                modifier = Modifier.padding(24.dp).background(MaterialTheme.colorScheme.background.copy(alpha = 0.85f)).padding(8.dp),
+                modifier = Modifier.padding(16.dp).background(MaterialTheme.colorScheme.background.copy(alpha = 0.85f)).padding(8.dp),
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
@@ -214,7 +225,7 @@ private fun CellGrid(columns: Int, rows: Int, prompted: Int?, onSelect: (Int) ->
                         style = if (cell == prompted) DwellButtonStyle.Primary else DwellButtonStyle.Secondary,
                         modifier = Modifier.weight(1f).fillMaxSize(),
                     ) {
-                        if (cell == prompted) Text(stringResource(R.string.selection_look_here))
+                        if (cell == prompted) ButtonLabel(stringResource(R.string.selection_look_here))
                     }
                 }
             }

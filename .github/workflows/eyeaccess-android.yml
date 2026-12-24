@@ -271,6 +271,37 @@ jobs:
           python3 -I scripts/check_16kb_alignment.py "${apks[@]}" || status=1
           exit $status
 
+      # For procedure D-15 on a phone (docs/DEVICE_TESTS.md) before there is a signing key: the release
+      # APK of this build, signed with a key that is made here and thrown away. It is for tests
+      # only: Android installs no update that is signed with another key, and the next run makes
+      # another one.
+      - name: Sign the release APK for tests on phones, with a throwaway key
+        id: release-test-apk
+        if: ${{ !cancelled() && steps.release-build.outcome == 'success' }}
+        run: |
+          mkdir -p release-test
+          key=$(mktemp -d)
+          python3 -I -c "import secrets; print(secrets.token_hex(16))" > "$key/password"
+          "${JAVA_HOME:?}/bin/keytool" -genkeypair -alias throwaway -keyalg RSA -keysize 2048 -validity 365 \
+            -storetype PKCS12 -keystore "$key/throwaway.p12" -storepass:file "$key/password" -dname "CN=EyeAccess test build"
+          tools=$(ls -d "${ANDROID_HOME:?}"/build-tools/*/ | sort -V | tail -1)
+          "$tools/apksigner" sign --ks "$key/throwaway.p12" --ks-pass "file:$key/password" \
+            --out release-test/eyeaccess-release-test.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          rm -r "$key"
+          "$tools/apksigner" verify --print-certs release-test/eyeaccess-release-test.apk
+          "$tools/zipalign" -c -P 16 4 release-test/eyeaccess-release-test.apk
+          rm -f release-test/*.idsig
+          ls -l release-test
+
+      - name: Upload the release APK for tests on phones
+        if: ${{ !cancelled() && steps.release-test-apk.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: eyeaccess-release-test-apk
+          path: eyeaccess/release-test/
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Annotate release build log
         if: ${{ !cancelled() }}
         run: python3 -I scripts/annotate_results.py log --root "$GITHUB_WORKSPACE" ci-logs/gradle-release.log
@@ -670,7 +701,7 @@ jobs:
           # The 10-minute camera session of TP-PRIV-03 and the browsing session of TP-PRIV-04 (b).
           - label: API 36
             image: "system-images;android-36;google_apis;x86_64"
-            options: "--portrait --camera-seconds 600 --network-audit"
+            options: "--portrait --camera-seconds 600 --network-audit --print-store-pictures"
           # The emulator's own camera pattern: the app must find no face in it.
           - label: API 36 with 16 KB pages
             image: "system-images;android-36;google_apis_ps16k;x86_64"

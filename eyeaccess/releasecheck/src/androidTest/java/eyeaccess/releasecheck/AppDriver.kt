@@ -93,9 +93,13 @@ internal class AppDriver(var texts: AppTexts) {
 
     /** Waits for the screen with this heading. Every screen's heading is in its fixed header. */
     fun awaitHeading(text: String, timeoutMillis: Long = TIMEOUT_MILLIS) {
-        await("the heading \"$text\"", timeoutMillis) { all(By.text(text)).firstOrNull { it.accessibilityNodeInfo.isHeading } }
+        awaitCondition("the heading \"$text\"", timeoutMillis) { showsHeading(text) }
         settle()
     }
+
+    /** Whether the screen with this heading is in front now. */
+    fun showsHeading(text: String): Boolean =
+        attempt { all(By.text(text)).firstOrNull { it.accessibilityNodeInfo.isHeading } } != null
 
     /** The visible node with this text, if there is one. */
     fun shown(text: String): UiObject2? = attempt { all(By.text(text)).firstOrNull() }

@@ -57,15 +57,16 @@ import eyeaccess.core.ui.gaze.gazeTarget
 
 /**
  * The typed text, its end always in view, with a caret. It always takes the height of [lines]
- * lines, so that the keys below stay in place while the text grows: a longer text loses its first
- * lines or, with one line, its first characters. Passwords show only bullets; the snapshot never
- * holds their characters in its visible text.
+ * lines, or without them all the height it is given, so that the keys below stay in place while
+ * the text grows: a longer text loses its first lines or, with one line, its first characters.
+ * Passwords show only bullets; the snapshot never holds their characters in its visible text.
  */
 @Composable
-internal fun TextPreview(snapshot: KeyboardSnapshot, modifier: Modifier = Modifier, lines: Int = PREVIEW_LINES) {
+internal fun TextPreview(snapshot: KeyboardSnapshot, modifier: Modifier = Modifier, lines: Int? = PREVIEW_LINES) {
     val colors = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.headlineSmall
-    val height = with(LocalDensity.current) { style.lineHeight.toDp() } * lines
+    val lineHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
+    val oneLine = lines == 1
     val empty = snapshot.length == 0
     val shown = snapshot.visibleText.let { if (it.length > PREVIEW_CHARACTERS) "…" + it.takeLast(PREVIEW_CHARACTERS) else it }
     val description = when {
@@ -77,8 +78,8 @@ internal fun TextPreview(snapshot: KeyboardSnapshot, modifier: Modifier = Modifi
         modifier = modifier
             .fillMaxWidth()
             .border(BorderStroke(2.dp, colors.outline), MaterialTheme.shapes.medium)
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-            .height(height)
+            .padding(horizontal = 12.dp, vertical = PREVIEW_PADDING)
+            .then(if (lines == null) Modifier.fillMaxHeight() else Modifier.height(lineHeight * lines))
             .clipToBounds()
             .semantics {
                 contentDescription = description
@@ -89,14 +90,14 @@ internal fun TextPreview(snapshot: KeyboardSnapshot, modifier: Modifier = Modifi
             text = if (empty) stringResource(R.string.keyboard_preview_empty) else shown + CARET,
             style = style,
             color = if (empty) colors.onSurfaceVariant else colors.onSurface,
-            softWrap = lines > 1,
+            softWrap = !oneLine,
             // A text that is larger than the box is aligned to its end; the box cuts the start.
             modifier = Modifier
                 .then(
-                    if (lines > 1) {
-                        Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true)
-                    } else {
+                    if (oneLine) {
                         Modifier.wrapContentWidth(Alignment.End, unbounded = true)
+                    } else {
+                        Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true)
                     },
                 )
                 .clearAndSetSemantics { },
@@ -269,4 +270,7 @@ private const val MAX_ROWS = 12
 
 private const val PREVIEW_CHARACTERS = 120
 private const val PREVIEW_LINES = 2
+
+/** Above and below the typed text, inside its frame. */
+internal val PREVIEW_PADDING = 4.dp
 private const val CARET = "▏"

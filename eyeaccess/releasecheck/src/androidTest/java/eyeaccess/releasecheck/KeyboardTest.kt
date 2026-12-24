@@ -21,7 +21,6 @@ class KeyboardTest : ReleaseTest() {
         // A message starts with a capital: Shift is on for the first letter.
         keyboard.type("Hel")
         val english = keyboard.suggestions()
-        Screenshots.save("en-14-keyboard")
         keyboard.select("keyboard_key_suggestion_description", english.first())
         keyboard.awaitText("${english.first()} ")
 

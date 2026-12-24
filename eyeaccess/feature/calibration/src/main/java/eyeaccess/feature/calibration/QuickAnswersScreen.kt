@@ -38,24 +38,27 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import eyeaccess.core.engine.gaze.PursuitDetector
 import eyeaccess.core.engine.gaze.PursuitOrbit
+import eyeaccess.core.engine.gaze.PursuitPanelLayout
 import eyeaccess.core.engine.gaze.PursuitTarget
 import eyeaccess.core.engine.interaction.TargetId
 import eyeaccess.core.engine.speech.VoiceChoice
 import eyeaccess.core.model.GazeFrame
 import eyeaccess.core.model.SpeechOutput
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.FittedLabel
+import eyeaccess.core.ui.components.startHalf
 import eyeaccess.core.ui.theme.targetHeight
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlin.math.PI
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** The four quick answers of the pursuit panel (ADR-040). */
@@ -63,15 +66,6 @@ enum class QuickAnswer { YES, NO, HELP, RECALIBRATE }
 
 /** One turn of the circle takes this long (ADR-040). */
 private const val ORBIT_PERIOD_NANOS = 3_000_000_000L
-
-/** The circle's radius as a share of the panel's shorter side; the answers then reach its edge. */
-private const val ORBIT_RADIUS_SHARE = 0.34f
-
-/**
- * The size of each answer as a share of the panel's shorter side. Two neighbours never touch while
- * they turn: their distance along the wider axis is never less than [ORBIT_RADIUS_SHARE].
- */
-private const val ANSWER_SIZE_SHARE = 0.32f
 
 /** In portrait the answers get at least this share of the height, unless the screen's width is less. */
 private const val PANEL_HEIGHT_SHARE = 0.52f
@@ -118,15 +112,15 @@ fun QuickAnswersScreen(
     val currentChoose by rememberUpdatedState(choose)
 
     var panel by remember { mutableStateOf(IntSize.Zero) }
-    val orbits = remember(panel) {
-        if (panel.width <= 0 || panel.height <= 0) {
+    val layout = remember(panel) { PursuitPanelLayout.of(panel.width.toFloat(), panel.height.toFloat()) }
+    val orbits = remember(panel, layout) {
+        if (layout == null) {
             emptyList()
         } else {
-            val radius = ORBIT_RADIUS_SHARE * min(panel.width, panel.height)
             QuickAnswer.entries.mapIndexed { index, answer ->
                 PursuitTarget(
                     TargetId("quick.${answer.name}"),
-                    PursuitOrbit(panel.width / 2f, panel.height / 2f, radius, ORBIT_PERIOD_NANOS, index * PI / 2.0),
+                    PursuitOrbit(panel.width / 2f, panel.height / 2f, layout.radiusPx, ORBIT_PERIOD_NANOS, index * PI / 2.0),
                 )
             }
         }
@@ -155,11 +149,12 @@ fun QuickAnswersScreen(
     val help = stringResource(R.string.quick_help_note) + " " +
         stringResource(if (reducedMotion) R.string.quick_help_still else R.string.quick_help_moving)
     val answer = shown?.let { words.getValue(it) }
-    val texts: @Composable (Modifier) -> Unit = { place -> QuickTexts(answer, help, onBack, place) }
+    val texts: @Composable (Modifier, Modifier) -> Unit = { place, backPlace -> QuickTexts(answer, help, onBack, place, backPlace) }
     val answers: @Composable (Modifier) -> Unit = { place ->
         Box(modifier = place.onSizeChanged { panel = it }) {
-            val sizePx = ANSWER_SIZE_SHARE * min(panel.width, panel.height)
-            val sizeDp = with(LocalDensity.current) { sizePx.toDp() }
+            val answerWidth = layout?.answerWidthPx ?: 0f
+            val answerHeight = layout?.answerHeightPx ?: 0f
+            val answerSize = with(LocalDensity.current) { DpSize(answerWidth.toDp(), answerHeight.toDp()) }
             orbits.forEachIndexed { index, target ->
                 val option = QuickAnswer.entries[index]
                 DwellButton(
@@ -168,9 +163,9 @@ fun QuickAnswersScreen(
                     modifier = Modifier
                         .offset {
                             val point = target.orbit.positionAt(if (reducedMotion) 0L else now)
-                            IntOffset((point.x - sizePx / 2f).roundToInt(), (point.y - sizePx / 2f).roundToInt())
+                            IntOffset((point.x - answerWidth / 2f).roundToInt(), (point.y - answerHeight / 2f).roundToInt())
                         }
-                        .size(sizeDp),
+                        .size(answerSize),
                     style = if (option == QuickAnswer.RECALIBRATE) DwellButtonStyle.Secondary else DwellButtonStyle.Primary,
                     contentPadding = PaddingValues(4.dp),
                 ) {
@@ -186,13 +181,13 @@ fun QuickAnswersScreen(
             val textsHeight = maxHeight - minOf(maxWidth, maxHeight * PANEL_HEIGHT_SHARE) - GAP
             if (wide) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    texts(Modifier.weight(1f))
+                    texts(Modifier.weight(1f), Modifier)
                     // The gaze pause button is at the top right.
                     answers(Modifier.weight(1f).fillMaxHeight().padding(top = targetHeight() + GAP))
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(GAP)) {
-                    texts(Modifier.heightIn(max = textsHeight))
+                    texts(Modifier.heightIn(max = textsHeight), Modifier.startHalf())
                     answers(Modifier.weight(1f).fillMaxWidth())
                 }
             }
@@ -205,11 +200,11 @@ fun QuickAnswersScreen(
  * first, so on a small screen or with large type the help scrolls, by touch.
  */
 @Composable
-private fun QuickTexts(answer: String?, help: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+private fun QuickTexts(answer: String?, help: String, onBack: () -> Unit, modifier: Modifier, backModifier: Modifier) {
     val color = MaterialTheme.colorScheme.onBackground
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(GAP)) {
-        DwellButton(onClick = onBack, gazeId = "quick.back", style = DwellButtonStyle.Secondary) {
-            Text(stringResource(R.string.quick_back))
+        DwellButton(onClick = onBack, gazeId = "quick.back", modifier = backModifier, style = DwellButtonStyle.Secondary) {
+            ButtonLabel(stringResource(R.string.quick_back))
         }
         Text(
             text = stringResource(R.string.quick_title),

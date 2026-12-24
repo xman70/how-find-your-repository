@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import eyeaccess.app.R
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.EyeAccessScreen
 import eyeaccess.core.ui.components.NoticeCard
@@ -36,7 +37,7 @@ fun OnboardingScreen(onContinue: () -> Unit, modifier: Modifier = Modifier) {
             body = stringResource(R.string.onboarding_safety_body),
         )
         DwellButton(onClick = onContinue, gazeId = "onboarding.continue", modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.onboarding_continue))
+            ButtonLabel(stringResource(R.string.onboarding_continue))
         }
     }
 }

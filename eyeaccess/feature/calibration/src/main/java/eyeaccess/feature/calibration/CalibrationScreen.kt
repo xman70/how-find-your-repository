@@ -57,6 +57,7 @@ import eyeaccess.core.model.GazeModel
 import eyeaccess.core.model.GazeTracker
 import eyeaccess.core.model.ScreenGeometry
 import eyeaccess.core.model.ValidationSummary
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.EyeAccessScreen
@@ -339,7 +340,7 @@ private fun Intro(
             Text(stringResource(R.string.calibration_position_hint), style = MaterialTheme.typography.bodyLarge)
         }
         DwellButton(onClick = onStart, gazeId = "calibration.start", enabled = ready && granted, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.calibration_start))
+            ButtonLabel(stringResource(R.string.calibration_start))
         }
         if (granted) {
             PositioningPanel(faceTracker, cameraView, previewMirrored, testerTools = false)
@@ -390,11 +391,11 @@ private fun Report(profile: CalibrationProfile, checkOnly: Boolean, onSave: () -
         Text(stringResource(R.string.calibration_report_note), style = MaterialTheme.typography.bodyMedium)
         if (!checkOnly) {
             DwellButton(onClick = onSave, gazeId = "calibration.save", modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.calibration_save))
+                ButtonLabel(stringResource(R.string.calibration_save))
             }
         }
         DwellButton(onClick = onRepeat, gazeId = "calibration.repeat", style = DwellButtonStyle.Secondary, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.calibration_repeat))
+            ButtonLabel(stringResource(R.string.calibration_repeat))
         }
     }
 }
@@ -410,7 +411,7 @@ private fun Outcome(text: String, onRetry: (() -> Unit)?, onBack: () -> Unit) {
         Text(text, style = MaterialTheme.typography.bodyLarge)
         if (onRetry != null) {
             DwellButton(onClick = onRetry, gazeId = "calibration.retry", modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.calibration_retry))
+                ButtonLabel(stringResource(R.string.calibration_retry))
             }
         }
     }

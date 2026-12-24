@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import eyeaccess.core.model.AppSettings
 import eyeaccess.core.model.DwellTimeLimits
 import eyeaccess.core.model.TargetScale
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.DwellOption
@@ -68,7 +69,7 @@ fun SettingsScreen(
             gazeId = "settings.controls",
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(stringResource(R.string.settings_controls))
+            ButtonLabel(stringResource(R.string.settings_controls))
         }
         Text(
             text = stringResource(R.string.settings_controls_help),
@@ -137,7 +138,7 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxWidth(),
             style = DwellButtonStyle.Secondary,
         ) {
-            Text(stringResource(R.string.settings_privacy))
+            ButtonLabel(stringResource(R.string.settings_privacy))
         }
         DeleteAllDataSection(onDeleteAllData = onDeleteAllData)
     }
@@ -221,7 +222,7 @@ private fun DwellTimeSection(dwellTimeMillis: Int, onChange: (Int) -> Unit) {
             modifier = Modifier.weight(1f),
             enabled = dwellTimeMillis > DwellTimeLimits.MIN_MILLIS,
         ) {
-            Text(stringResource(R.string.settings_dwell_shorter))
+            ButtonLabel(stringResource(R.string.settings_dwell_shorter))
         }
         DwellButton(
             onClick = { onChange(DwellTimeLimits.longer(dwellTimeMillis)) },
@@ -229,7 +230,7 @@ private fun DwellTimeSection(dwellTimeMillis: Int, onChange: (Int) -> Unit) {
             modifier = Modifier.weight(1f),
             enabled = dwellTimeMillis < DwellTimeLimits.MAX_MILLIS,
         ) {
-            Text(stringResource(R.string.settings_dwell_longer))
+            ButtonLabel(stringResource(R.string.settings_dwell_longer))
         }
     }
     Text(
@@ -275,7 +276,7 @@ private fun EyeControlSection(enabled: Boolean, onChange: (Boolean) -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 style = DwellButtonStyle.Secondary,
             ) {
-                Text(stringResource(R.string.settings_eye_control_keep))
+                ButtonLabel(stringResource(R.string.settings_eye_control_keep))
             }
             DwellButton(
                 onClick = {
@@ -285,7 +286,7 @@ private fun EyeControlSection(enabled: Boolean, onChange: (Boolean) -> Unit) {
                 gazeId = "settings.eyeControl.off",
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(stringResource(R.string.settings_eye_control_turn_off))
+                ButtonLabel(stringResource(R.string.settings_eye_control_turn_off))
             }
         }
     }
@@ -305,7 +306,7 @@ private fun DeleteAllDataSection(onDeleteAllData: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             style = DwellButtonStyle.Secondary,
         ) {
-            Text(stringResource(R.string.settings_delete_all))
+            ButtonLabel(stringResource(R.string.settings_delete_all))
         }
     } else {
         NoticeCard(
@@ -318,7 +319,7 @@ private fun DeleteAllDataSection(onDeleteAllData: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 style = DwellButtonStyle.Secondary,
             ) {
-                Text(stringResource(R.string.settings_delete_cancel))
+                ButtonLabel(stringResource(R.string.settings_delete_cancel))
             }
             DwellButton(
                 onClick = {
@@ -328,7 +329,7 @@ private fun DeleteAllDataSection(onDeleteAllData: () -> Unit) {
                 gazeId = "settings.delete.confirm",
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(stringResource(R.string.settings_delete_confirm_yes))
+                ButtonLabel(stringResource(R.string.settings_delete_confirm_yes))
             }
         }
     }

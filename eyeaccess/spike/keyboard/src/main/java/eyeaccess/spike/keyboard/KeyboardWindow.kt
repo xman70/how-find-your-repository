@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -22,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eyeaccess.core.model.TextEntryResult
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.theme.EyeAccessTheme
@@ -101,10 +101,9 @@ private fun RowScope.BarButton(@StringRes label: Int, gazeId: String, onClick: (
     ) {
         // Smaller than the app's buttons, so that three lines, which the long Greek words need on
         // a phone, still fit the button's height.
-        Text(
+        ButtonLabel(
             text = stringResource(label),
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, lineHeight = 20.sp),
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, lineHeight = 20.sp, textAlign = TextAlign.Center),
         )
     }
 }

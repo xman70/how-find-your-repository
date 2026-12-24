@@ -43,6 +43,7 @@ import eyeaccess.feature.keyboard.R as KeyboardR
  * - passwords are masked, never exposed to accessibility services, and the window is secure
  *   while they are typed;
  * - Cancel and the system Back ask before discarding changed text, and close at once otherwise;
+ * - half-typed text is still there when Android rebuilds the screen, and gone when the app closes;
  * - the practice texts are gone once the practice screen closes (ADR-015);
  * - the TP-UX-02 typing test measures a phrase typed exactly as an error rate of 0;
  * - TP-PRIV-06: a typed canary is in no file of the app and nowhere in the device log once its
@@ -140,6 +141,27 @@ class KeyboardTest {
         compose.waitForIdle()
         screens.assertHeading(KeyboardR.string.practice_title)
         screens.awaitCondition("the text request to end") { container.textEntry.current.value == null }
+    }
+
+    /**
+     * Android rebuilds the screen when the phone is turned. Typing by gaze is slow, so what was
+     * typed so far must still be there. It stays in memory only, and closing the app ends it.
+     */
+    @Test
+    fun typedTextOutlivesARebuiltScreenButNotAClosedApp() {
+        openPractice()
+        openField(KeyboardR.string.practice_field_search)
+        typeText("hi")
+
+        scenario.recreate()
+        compose.waitForIdle()
+        assertPreview("hi")
+        typeText("s")
+        assertPreview("his")
+
+        scenario.close()
+        assertNull("A closed app still holds the typed text", container.textEntry.current.value)
+        assertTrue("The field took a text that was never confirmed", container.practiceTexts.value.isEmpty())
     }
 
     @Test

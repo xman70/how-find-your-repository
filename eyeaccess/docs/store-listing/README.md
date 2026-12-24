@@ -14,6 +14,7 @@ The texts and pictures for the Google Play listing, in English (`en-GB`) and Gre
 
 - `python3 -I scripts/release_readiness.py` checks the limits, the sentences that must be there and words of medical or unproven claims. CI runs it on every push. It cannot judge the legal side of a text (decision D7).
 - `node scripts/store_graphics.js` draws the two graphics from the app's own icon.
+- **Screenshots are still missing.** Google Play asks for at least two. Every CI run takes pictures of the release build on its emulators: open the run on GitHub, *Artifacts*, *release-check API 36* (kept for 14 days). Better are your own from the phone checks (D-15), because they show the app as it looks on a phone. Do not use a picture that shows a person in the camera view: on the emulators that is a test portrait, on your phone it is you or someone who has not agreed. Put a short description of each picture, in both languages, into `alt-text.json`.
 - **Update the full description after the device checks.** It says today that the app has been tested on Android emulators only and that no phone model is known to work well. Google's health-app policy asks an app that uses the camera to state "device compatibility information in the app description".
 
 Limits: Google (n.d.o to n.d.s) in the [feasibility report's references](../FEASIBILITY_REPORT.md).

@@ -27,7 +27,7 @@ import eyeaccess.core.engine.interaction.LabelFit
  * [maxHeightShare] of the control's height allow, and smaller where a word would otherwise be
  * broken or cut ([LabelFit]). Only a word that would need type too small to read is shortened, in
  * its middle, because Greek and English words differ at their ends. The size follows the control,
- * not the phone's font size. Controls that grow with their text need only a normal Text.
+ * not the phone's font size. Buttons that grow with their text use [ButtonLabel].
  */
 @Composable
 fun FittedLabel(
@@ -86,4 +86,4 @@ private const val MAX_LINES = 2
 private val MEASURED_SIZE = 100.dp
 
 /** Smaller type could not be read. */
-private val SMALLEST_SIZE = 10.dp
+internal val SMALLEST_SIZE = 10.dp

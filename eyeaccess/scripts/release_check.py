@@ -105,6 +105,12 @@ GRAPHICS = re.compile(r"gl_context|gpu_|\bEGL|eglC|OpenGL", re.IGNORECASE)
 GRAPHICS_LINES_SHOWN = 12
 # Of a long screen, only the pictures of the first pages are printed.
 PAGES_PRINTED = 3
+# The pictures of the store listing (docs/store-listing), in the order in which Google Play shows them.
+STORE_PICTURES = (
+    "en-02-home", "en-14-keyboard", "en-19-browser-page", "en-10-control-methods",
+    "el-02-home", "el-14-keyboard", "el-10-control-methods", "el-07-privacy",
+)
+STORE_PICTURE_LINE = 50_000
 
 
 @dataclasses.dataclass
@@ -413,13 +419,13 @@ class ReleaseCheck:
 
     def install(self):
         """Makes the APKs for this device from the App Bundle, checks them and installs them."""
-        apks, adb = self.work / "app.apks", self.device.adb_path
+        apks = self.work / "app.apks"
         manifest = self.bundletool("dump", "manifest", f"--bundle={self.args.bundle}", "--xpath=/manifest/@package")
         # Java may add lines of its own, such as "Picked up JAVA_TOOL_OPTIONS".
         self.app_id = next(line.strip() for line in manifest.splitlines() if re.fullmatch(r"[A-Za-z]\w*(\.\w+)+", line.strip()))
         self.bundletool(
             "build-apks", f"--bundle={self.args.bundle}", f"--output={apks}", "--connected-device",
-            f"--device-id={self.device.serial}", f"--adb={adb}", *self.signing(),
+            f"--device-id={self.device.serial}", f"--adb={self.device.adb_path}", *self.signing(),
         )
         folder = self.work / "apks"
         with zipfile.ZipFile(apks) as archive:
@@ -432,8 +438,13 @@ class ReleaseCheck:
         listing = ", ".join(f"{file.name} ({file.stat().st_size:,} bytes)" for file in files)
         self.facts["APKs from the App Bundle"] = listing
         self.attempt("TP-REL-02 16 KB alignment of the delivered APKs", self.check_alignment, files)
-        self.bundletool("install-apks", f"--apks={apks}", f"--device-id={self.device.serial}", f"--adb={adb}", timeout=900)
+        self.install_apks()
         self.device.adb("install", "-r", "-t", single_apk(self.args.test_apk), timeout=600)
+
+    def install_apks(self):
+        self.bundletool(
+            "install-apks", f"--apks={self.work / 'app.apks'}", f"--device-id={self.device.serial}", f"--adb={self.device.adb_path}", timeout=900,
+        )
 
     def check_alignment(self, files):
         zipalign = find_tool(self.args.sdk, "build-tools/37*/zipalign", "build-tools/3*/zipalign")
@@ -518,6 +529,7 @@ class ReleaseCheck:
         started = time.time()
         self.instrument("ScreensTest")
         self.instrument("SettingsTest")
+        self.attempt("An update while the app is in the background", self.update)
         self.instrument("KeyboardTest#wordsAreTypedAndSuggestedInEnglishAndGreek")
         if not self.args.camera_last:
             self.camera_session()
@@ -538,6 +550,13 @@ class ReleaseCheck:
             self.camera_session()
             self.attempt("No crash or hang of the app with the camera", self.check_faults, "No crash or hang of the app with the camera")
         return audit
+
+    def update(self):
+        """Installs the app over itself, as an update does, while it waits in the background on another screen."""
+        _, waiting = self.instrument("UpdateTest#aSettingIsChangedAndTheAppWaitsInTheBackground")
+        if waiting:
+            self.install_apks()
+            self.instrument("UpdateTest#theAppOpensWithItsSettingsAfterTheUpdate")
 
     def camera_session(self):
         reports, passed = self.instrument("CameraTest", cameraSeconds=self.args.camera_seconds, portrait="true" if self.args.portrait else "false")
@@ -785,6 +804,19 @@ def print_pictures(folder):
     print("::endgroup::", flush=True)
 
 
+def print_store_pictures(folder):
+    """The full-size files, in parts, because a very long line may be cut in the log."""
+    print("::group::Pictures for the store listing (PNG, Base64)")
+    for name in STORE_PICTURES:
+        path = folder / f"{name}.png"
+        if path.is_file():
+            text = base64.b64encode(path.read_bytes()).decode("ascii")
+            parts = [text[start:start + STORE_PICTURE_LINE] for start in range(0, len(text), STORE_PICTURE_LINE)]
+            for number, part in enumerate(parts, 1):
+                print(f"store-picture {name} {number}/{len(parts)} {part}")
+    print("::endgroup::", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--sdk", required=True, type=pathlib.Path)
@@ -801,6 +833,7 @@ def main():
     parser.add_argument("--camera-last", action="store_true", help="the camera test comes last, and the emulator may stop during it")
     parser.add_argument("--network-audit", action="store_true", help="also run the browsing session of TP-PRIV-04 (b)")
     parser.add_argument("--print-pictures", action="store_true", help="print the small copies of the pictures as Base64, for a reader who has only the log")
+    parser.add_argument("--print-store-pictures", action="store_true", help="print the full-size pictures for the store listing too")
     args = parser.parse_args()
     if bool(args.image) == bool(args.serial):
         parser.error("give either --image (a new emulator) or --serial (a running device)")
@@ -834,6 +867,8 @@ def main():
         passed = check.report(connections)
         if args.print_pictures:
             print_pictures(args.out / "screens" / "small")
+        if args.print_store_pictures:
+            print_store_pictures(args.out / "screens")
         return 0 if passed else 1
     except InfraError as error:
         print(f"::error title={escape_property(f'Release build on {args.label}: could not run')}::{escape_data(str(error))}", flush=True)

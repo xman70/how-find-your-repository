@@ -36,6 +36,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import eyeaccess.core.model.KeyboardLanguage
+import eyeaccess.core.model.TargetScale
 import eyeaccess.core.model.TextEntryRequest
 import eyeaccess.core.model.TextFieldKind
 import eyeaccess.core.ui.components.LocalLabelObserver
@@ -59,8 +60,9 @@ import eyeaccess.feature.keyboard.R as KeyboardR
  * TEST_PLAN TP-INST-13: the labels of keys and quick answers are whole. Until Phase 8 a small phone
  * showed "Spac" above "e", which no accessibility check reports. The activity shows the real
  * keyboard, with every page, group and question open in turn, and the real Quick answers, in both
- * languages of the app, on a small and on the whole screen, and with the phone's largest type. Every
- * layout of every label counts. Only a long suggested word may be shortened, in its middle.
+ * languages of the app, on a small phone upright and held sideways and on the whole screen, and with
+ * the phone's largest type. Every layout of every label counts. Only a long suggested word may be
+ * shortened, in its middle. The words of the other screens have their own test ([WholeWordsTest]).
  */
 @RunWith(AndroidJUnit4::class)
 class LabelsTest {
@@ -108,7 +110,7 @@ class LabelsTest {
         for (language in LANGUAGES) {
             for (typed in KeyboardLanguage.entries) {
                 // An empty text starts with a capital, and capitals are wider. The tablet has a key for every letter.
-                for (size in listOf(SMALL_SCREEN, TABLET)) {
+                for (size in listOf(SMALL_SCREEN, SMALL_LANDSCAPE, TABLET)) {
                     showKeyboard(language, typed, size, text = "")
                     visitEveryKey()
                 }
@@ -129,8 +131,8 @@ class LabelsTest {
     fun everyQuickAnswerShowsItsWholeLabel() {
         for (language in LANGUAGES) {
             for (size in listOf(SMALL_SCREEN, null, SMALL_LANDSCAPE)) {
-                for (fontScale in listOf(1f, LARGEST_TYPE)) {
-                    show("Quick answers", language, size, fontScale) {
+                for ((fontScale, targets) in listOf(1f to TargetScale.LARGE, LARGEST_TYPE to TargetScale.LARGE, 1f to TargetScale.EXTRA_LARGE)) {
+                    show("Quick answers with $targets targets", language, size, fontScale, targets) {
                         QuickAnswersScreen(
                             frames = remember { MutableStateFlow(null) },
                             reducedMotion = true,
@@ -191,7 +193,9 @@ class LabelsTest {
     }
 
     /** Shows [content] alone, in [language], with [size] or on the whole screen. */
-    private fun show(what: String, language: String, size: DpSize?, fontScale: Float, content: @Composable () -> Unit) {
+    private fun show(
+        what: String, language: String, size: DpSize?, fontScale: Float, targets: TargetScale = TargetScale.LARGE, content: @Composable () -> Unit,
+    ) {
         showing = "$what in \"$language\" on ${size ?: "the whole screen"}, type x $fontScale"
         val name = showing
         scenario.onActivity { activity ->
@@ -206,7 +210,7 @@ class LabelsTest {
                     LocalDensity provides Density(LocalDensity.current.density, fontScale),
                     LocalLabelObserver provides observer,
                 ) {
-                    EyeAccessTheme {
+                    EyeAccessTheme(targetScale = targets) {
                         // The window's insets are applied here, so the screen itself adds none.
                         Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
                             Box(modifier = if (size == null) Modifier.fillMaxSize() else Modifier.requiredSize(size)) {
@@ -231,6 +235,7 @@ class LabelsTest {
                 turnTo(page)
                 press(group)
                 pages()
+                turnTo(0) // Close is the group's first key.
                 press(text(KeyboardR.string.keyboard_key_close))
             }
         }
@@ -291,7 +296,9 @@ class LabelsTest {
             description == text(KeyboardR.string.keyboard_key_digits) || description == text(KeyboardR.string.keyboard_key_symbols)
 
     private fun press(description: String) {
-        compose.onNode(isKey() and hasContentDescription(description)).performSemanticsAction(SemanticsActions.OnClick)
+        val key = isKey() and hasContentDescription(description)
+        await(key, "The key \"$description\"")
+        compose.onNode(key).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
     }
 

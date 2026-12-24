@@ -11,7 +11,8 @@ bundletool, Google's own tool for App Bundles, what the bundle holds, and checks
     English must get the Greek texts too. Every text of values/ and values-el/ that the build kept
     in English is there in Greek;
   * the native libraries are there for each processor type, the same ones for all;
-  * the face model, the word lists and the third-party notices are inside.
+  * the face model, the word lists and the third-party notices are inside;
+  * R8 kept the names of the screens' classes, which Android's saved state refers to (ADR-049).
 
 It also makes the APKs of all devices, to report the download sizes, and throws them away.
 
@@ -41,6 +42,7 @@ MODULES = ["app", "core/ui", "feature/browser", "feature/calibration", "feature/
 ABIS = {"arm64-v8a", "armeabi-v7a", "x86", "x86_64"}
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 ASSETS = ["*.task", "lexicon/*", "notices/notices.json", "notices/mediapipe.txt"]
+ROUTES = pathlib.PurePosixPath("eyeaccess/app/navigation")
 STRING = re.compile(r'^\s*(?:locale: "(?P<locale>[^"]+)"|\(default\))\s*-?\s*\[STR\]\s*"(?P<text>.*)"\s*$')
 
 
@@ -148,6 +150,17 @@ def check_files(path, problems):
     }
 
 
+def check_names(path, problems):
+    source = (ROOT / "app/src/main/java" / ROUTES / "Routes.kt").read_text(encoding="utf-8")
+    routes = re.findall(r"^data (?:object|class) (\w+)\b.*: NavKey$", source, re.MULTILINE)
+    with zipfile.ZipFile(path) as archive:
+        code = b"".join(archive.read(name) for name in archive.namelist() if re.fullmatch(r"base/dex/[^/]+\.dex", name))
+    renamed = [route for route in routes if f"L{ROUTES}/{route};".encode("ascii") not in code]
+    if not routes or renamed:
+        problems.append(f"R8 changed the names of these screens' classes: {', '.join(renamed) or 'none was found in Routes.kt'}")
+    return {"screens whose class keeps its name": f"{len(routes) - len(renamed)} of {len(routes)}"}
+
+
 def download_sizes(bundle):
     with tempfile.TemporaryDirectory(prefix="eyeaccess-bundle-") as folder:
         apks = pathlib.Path(folder, "all.apks")
@@ -173,6 +186,7 @@ def main():
         facts |= check_config(bundle, problems)
         facts |= check_languages(bundle, problems)
         facts |= check_files(args.bundle, problems)
+        facts |= check_names(args.bundle, problems)
         facts |= download_sizes(bundle)
     except (RuntimeError, OSError, ValueError, KeyError, ET.ParseError, subprocess.TimeoutExpired) as error:
         problems.append(f"{type(error).__name__}: {error}")

@@ -6,6 +6,7 @@
     <string name="browser_reload">Reload</string>
     <string name="browser_stop">Stop</string>
     <string name="browser_address_empty">Type an address</string>
+    <string name="browser_address_empty_description">Type an address</string>
     <string name="browser_address_description">Address: %1$s. Select to type a new one.</string>
     <string name="browser_address_label">Web address</string>
     <string name="browser_menu">Menu</string>

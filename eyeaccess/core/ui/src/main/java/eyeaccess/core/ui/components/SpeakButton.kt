@@ -46,7 +46,7 @@ fun SpeakButton(
             enabled = problem == null && text.isNotBlank(),
             style = DwellButtonStyle.Secondary,
         ) {
-            Text(label)
+            ButtonLabel(label)
         }
         if (problem != null) {
             Text(text = problem, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)

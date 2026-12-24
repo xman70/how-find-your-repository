@@ -55,6 +55,8 @@ The *Licences and notices* screen repeats these terms in English and Greek. The 
 | Native-library audit (TP-PRIV-02) | No native library in the release bundle imports a function that opens a connection, sends, receives or looks up a host name |
 | Packet count of the release build (TP-PRIV-04) | What the app sends while the camera path runs (TEST_PLAN §3.8) |
 
+**The native library has a usage logger of its own**, with the address `https://play.googleapis.com/log`. As far as MediaPipe's source shows, EyeAccess never starts it (ADR-020). `config/native-audit.json` names this finding and every other address-like text in the native libraries, each with its reason; a new one fails the audit.
+
 **Entries with other terms.** I searched the notice for copyleft licences. Three entries need a lawyer's look:
 
 | Entry | What the notice says | Reading |

@@ -50,13 +50,23 @@ class KeyboardState internal constructor(private val controller: KeyboardControl
 }
 
 /**
- * A [KeyboardState] for one text entry. [key] starts a new entry with fresh state. Suggestions
- * come from [wordLists], which load in the background; the suggestion slots are there from the
- * start, so no key moves when a list arrives.
+ * The keyboard of one text entry. Whoever asked for the text may hold it while the entry is open:
+ * the keyboard then goes on where it was when Android rebuilds the screen, for example because the
+ * phone was turned. It is in memory only, like the text itself (ADR-015); whoever holds it lets it
+ * go when the entry ends.
+ */
+class OpenKeyboard {
+    internal var state: KeyboardState? = null
+}
+
+/**
+ * The [KeyboardState] of the text entry [keyboard]: the one it already has, or a new one that
+ * starts with [initialText]. Suggestions come from [wordLists], which load in the background; the
+ * suggestion slots are there from the start, so no key moves when a list arrives.
  */
 @Composable
 fun rememberKeyboardState(
-    key: Any?,
+    keyboard: OpenKeyboard,
     kind: TextFieldKind,
     initialText: String,
     maxLength: Int,
@@ -64,7 +74,10 @@ fun rememberKeyboardState(
     wordLists: WordLists?,
 ): KeyboardState {
     val appLanguage = appKeyboardLanguage()
-    val state = remember(key) { newKeyboardState(kind, initialText, maxLength, language ?: appLanguage, wordLists) }
+    val state = remember(keyboard) {
+        keyboard.state
+            ?: newKeyboardState(kind, initialText, maxLength, language ?: appLanguage, wordLists).also { keyboard.state = it }
+    }
     KeepSuggestionsCurrent(state, wordLists)
     return state
 }

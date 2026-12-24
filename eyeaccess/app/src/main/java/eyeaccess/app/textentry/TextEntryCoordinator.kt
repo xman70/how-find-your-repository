@@ -3,6 +3,7 @@ package eyeaccess.app.textentry
 import eyeaccess.core.model.TextEntryRequest
 import eyeaccess.core.model.TextEntryRequester
 import eyeaccess.core.model.TextEntryResult
+import eyeaccess.feature.keyboard.OpenKeyboard
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,14 +19,18 @@ import kotlinx.coroutines.flow.getAndUpdate
  * cancel a request made from the caller's composition. A request whose caller is cancelled ends
  * at once, and the keyboard closes.
  *
- * Nothing typed is kept here after the request ends: [Pending] holds the request (with its
- * initial text) only while the keyboard is open (ADR-015).
+ * [Pending] holds the request and its keyboard, with what is typed so far, so that a half-typed
+ * text is still there after the phone was turned. It is in memory only, and nothing typed is kept
+ * here after the request ends (ADR-015). Closing the app ends the request.
  */
 class TextEntryCoordinator : TextEntryRequester {
 
     /** A request waiting for the keyboard's result. Identity matters: each request is a new one. */
     class Pending internal constructor(val request: TextEntryRequest) {
         internal val result = CompletableDeferred<TextEntryResult>()
+
+        /** The keyboard outlives the screen that shows it, but not the request. */
+        val keyboard = OpenKeyboard()
 
         override fun toString(): String = "Pending($request)"
     }
@@ -52,7 +57,7 @@ class TextEntryCoordinator : TextEntryRequester {
         pending.compareAndSet(request, null)
     }
 
-    /** Cancels the open request, if any; used when the keyboard screen has nothing to show. */
+    /** Cancels the open request, if any: the keyboard screen has nothing to show, or the app is closed. */
     fun cancelCurrent() {
         pending.value?.let { finish(it, TextEntryResult.Cancelled) }
     }

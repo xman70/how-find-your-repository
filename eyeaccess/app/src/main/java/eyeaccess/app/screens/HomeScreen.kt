@@ -2,11 +2,11 @@ package eyeaccess.app.screens
 
 import eyeaccess.feature.calibration.CalibrationMode
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import eyeaccess.app.R
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.EyeAccessScreen
@@ -46,7 +46,7 @@ fun HomeScreen(
                 body = stringResource(R.string.home_settings_reset_body),
             ) {
                 DwellButton(onClick = onAcknowledgeReset, gazeId = "home.reset.ok", modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.home_settings_reset_ok))
+                    ButtonLabel(stringResource(R.string.home_settings_reset_ok))
                 }
             }
         }
@@ -59,40 +59,40 @@ fun HomeScreen(
         }
         if (quickAnswers) {
             DwellButton(onClick = onOpenQuickAnswers, gazeId = "home.quickAnswers", modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.home_quick_answers))
+                ButtonLabel(stringResource(R.string.home_quick_answers))
             }
         }
         DwellButton(onClick = onOpenCameraSetup, gazeId = "home.cameraSetup", modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.home_camera_setup))
+            ButtonLabel(stringResource(R.string.home_camera_setup))
         }
         DwellButton(onClick = { onOpenCalibration(CalibrationMode.FULL) }, gazeId = "home.calibrate", modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.home_calibrate))
+            ButtonLabel(stringResource(R.string.home_calibrate))
         }
         if (hasCalibration) {
             DwellButton(onClick = { onOpenCalibration(CalibrationMode.QUICK) }, gazeId = "home.quickCalibrate", modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.home_quick_calibrate))
+                ButtonLabel(stringResource(R.string.home_quick_calibrate))
             }
             DwellButton(onClick = { onOpenCalibration(CalibrationMode.CHECK) }, gazeId = "home.checkAccuracy", modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.home_check_accuracy))
+                ButtonLabel(stringResource(R.string.home_check_accuracy))
             }
         }
         // The selection test needs a pointer: an eye-gaze calibration, or head control.
         if (hasCalibration || headControl) {
             DwellButton(onClick = onOpenSelectionTest, gazeId = "home.selectionTest", modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.home_selection_test))
+                ButtonLabel(stringResource(R.string.home_selection_test))
             }
         }
         DwellButton(onClick = onOpenKeyboardPractice, gazeId = "home.keyboardPractice", modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.home_keyboard_practice))
+            ButtonLabel(stringResource(R.string.home_keyboard_practice))
         }
         DwellButton(onClick = onOpenTypingTest, gazeId = "home.typingTest", modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.home_typing_test))
+            ButtonLabel(stringResource(R.string.home_typing_test))
         }
         DwellButton(onClick = onOpenBrowser, gazeId = "home.browser", modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.home_browser))
+            ButtonLabel(stringResource(R.string.home_browser))
         }
         DwellButton(onClick = onOpenSettings, gazeId = "home.settings", modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.home_settings))
+            ButtonLabel(stringResource(R.string.home_settings))
         }
         DwellButton(
             onClick = onOpenPrivacy,
@@ -100,7 +100,7 @@ fun HomeScreen(
             modifier = Modifier.fillMaxWidth(),
             style = DwellButtonStyle.Secondary,
         ) {
-            Text(stringResource(R.string.home_privacy))
+            ButtonLabel(stringResource(R.string.home_privacy))
         }
         DwellButton(
             onClick = onOpenAbout,
@@ -108,7 +108,7 @@ fun HomeScreen(
             modifier = Modifier.fillMaxWidth(),
             style = DwellButtonStyle.Secondary,
         ) {
-            Text(stringResource(R.string.home_about))
+            ButtonLabel(stringResource(R.string.home_about))
         }
     }
 }

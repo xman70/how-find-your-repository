@@ -3,6 +3,7 @@ package eyeaccess.app
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.semantics.SemanticsActions
 import android.content.Context
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
@@ -14,16 +15,26 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.printToString
 
 /**
  * Finds and operates screen elements by their text, waiting for each one as AppNavigationTest
  * does: content can appear a moment after an action, and every screen scrolls. A failure
  * message includes the semantics tree of every window.
+ *
+ * @param context has the texts of the language that the screens are shown in.
+ * @param byTouch whether a control is touched, or selected as an accessibility service does it: in
+ *   the largest type a control can be higher than the room that shows it, and a touch would miss it.
  */
-internal class ScreenDriver(private val compose: ComposeTestRule, private val context: Context) {
+internal class ScreenDriver(private val compose: ComposeTestRule, private val context: Context, private val byTouch: Boolean = true) {
 
     fun text(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args)
+
+    fun quantityText(@PluralsRes id: Int, quantity: Int, vararg args: Any): String = context.resources.getQuantityString(id, quantity, *args)
+
+    /** The language of the screens, such as "el". */
+    val language: String get() = context.resources.configuration.locales[0].language
 
     /** The semantics tree of every window, for failure messages. */
     fun screen(): String =
@@ -56,7 +67,8 @@ internal class ScreenDriver(private val compose: ComposeTestRule, private val co
     fun click(label: String) {
         val matcher = hasText(label) and hasClickAction()
         awaitNode(matcher, "Control \"$label\"")
-        compose.onNode(matcher).scrollToIfScrollable().performClick()
+        val control = compose.onNode(matcher).scrollToIfScrollable()
+        if (byTouch) control.performClick() else control.performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
     }
 

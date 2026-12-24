@@ -88,13 +88,14 @@ The gaze pilot's labelling applies here too: the results are **non-representativ
 ### 6.2 Set-up
 
 - As §2: a mount, eyes 30 to 40 cm from the screen, ordinary indoor light, portrait, rotation locked.
-- **App version 0.7.0-phase7 or later, and the same version for every participant.** In earlier versions the keyboard's keys moved while the typed text grew (corrected in Phase 7, PROJECT_PLAN §8.8), so their results must not be mixed in. The same holds for the browsing pilot (§7), which uses this keyboard.
+- **App version 0.8.0-phase8 or later, and the same version for every participant.** In earlier versions the keyboard's keys moved while the typed text grew (corrected in Phase 7, PROJECT_PLAN §8.8), and on small phones the words on some keys were broken (corrected in Phase 8, §8.9), so their results must not be mixed in. The same holds for the browsing pilot (§7), which uses this keyboard.
 - Eye control is on (*Settings*, *Use eye control*), and the phone has a calibration made in the same session (§6.3). The typing test sizes the keys from it. If the typing test shows *Eye control is not calibrated*, stop and calibrate: results typed by touch are not study results.
 - The participant types **by gaze only**. The experimenter touches the phone only to start a block, and records any other touch.
 - For each session, record:
   - the calibration report's median error (cm) and recommended target size;
   - whether the keyboard shows each letter on its own key (Level A) or letters in groups such as *abc* (Level B);
-  - whether it shows the notice that the screen is too small for the recommended key size.
+  - whether it shows the notice that the screen is too small for the recommended key size;
+  - whether the participant can read every key, suggested words included, from where they sit (ADR-008).
 
 ### 6.3 Procedure
 

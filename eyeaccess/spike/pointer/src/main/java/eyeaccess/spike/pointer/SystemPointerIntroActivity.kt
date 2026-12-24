@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.EyeAccessScreen
@@ -51,10 +52,10 @@ class SystemPointerIntroActivity : ComponentActivity() {
                     NoticeCard(stringResource(R.string.pointer_intro_stop_title), stringResource(R.string.pointer_intro_stop))
                     if (!agreed) {
                         DwellButton(onClick = { consent.give(); agreed = true }, gazeId = "pointer.agree") {
-                            Text(stringResource(R.string.pointer_intro_agree))
+                            ButtonLabel(stringResource(R.string.pointer_intro_agree))
                         }
                         DwellButton(onClick = ::finish, gazeId = "pointer.notNow", style = DwellButtonStyle.Secondary) {
-                            Text(stringResource(R.string.pointer_intro_not_now))
+                            ButtonLabel(stringResource(R.string.pointer_intro_not_now))
                         }
                     } else {
                         Text(
@@ -63,14 +64,14 @@ class SystemPointerIntroActivity : ComponentActivity() {
                             color = MaterialTheme.colorScheme.onBackground,
                         )
                         DwellButton(onClick = ::openAccessibilitySettings, gazeId = "pointer.openSettings") {
-                            Text(stringResource(R.string.pointer_intro_open_settings))
+                            ButtonLabel(stringResource(R.string.pointer_intro_open_settings))
                         }
                         // Withdrawing turns a running pointer off at once: the service listens for it.
                         DwellButton(onClick = { consent.withdraw(); agreed = false }, gazeId = "pointer.withdraw", style = DwellButtonStyle.Secondary) {
-                            Text(stringResource(R.string.pointer_intro_withdraw))
+                            ButtonLabel(stringResource(R.string.pointer_intro_withdraw))
                         }
                         DwellButton(onClick = ::finish, gazeId = "pointer.close", style = DwellButtonStyle.Secondary) {
-                            Text(stringResource(R.string.pointer_intro_close))
+                            ButtonLabel(stringResource(R.string.pointer_intro_close))
                         }
                     }
                 }

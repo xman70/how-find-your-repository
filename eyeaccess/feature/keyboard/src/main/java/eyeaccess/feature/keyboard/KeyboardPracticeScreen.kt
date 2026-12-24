@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import eyeaccess.core.model.TextEntryRequest
 import eyeaccess.core.model.TextFieldKind
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.EyeAccessScreen
@@ -58,8 +59,8 @@ fun KeyboardPracticeScreen(
                 style = DwellButtonStyle.Secondary,
             ) {
                 Column {
-                    Text(label, style = MaterialTheme.typography.titleMedium)
-                    Text(value, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    ButtonLabel(label, style = MaterialTheme.typography.titleMedium)
+                    ButtonLabel(value, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

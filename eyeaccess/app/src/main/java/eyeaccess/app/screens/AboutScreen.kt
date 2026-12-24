@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import eyeaccess.app.R
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.EyeAccessScreen
@@ -54,7 +55,7 @@ fun AboutScreen(
             body = stringResource(R.string.about_licences_body),
         ) {
             DwellButton(onClick = onOpenNotices, gazeId = "about.notices", style = DwellButtonStyle.Secondary) {
-                Text(stringResource(R.string.notices_title))
+                ButtonLabel(stringResource(R.string.notices_title))
             }
         }
     }

@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import eyeaccess.app.R
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 
 /**
@@ -37,7 +38,7 @@ fun RestReminderBanner(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
             Text(text = stringResource(R.string.rest_reminder_title), style = MaterialTheme.typography.titleMedium)
             Text(text = stringResource(R.string.rest_reminder_body), style = MaterialTheme.typography.bodyLarge)
             DwellButton(onClick = onDismiss, gazeId = "rest.ok") {
-                Text(stringResource(R.string.rest_reminder_ok))
+                ButtonLabel(stringResource(R.string.rest_reminder_ok))
             }
         }
     }

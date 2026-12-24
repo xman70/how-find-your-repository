@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** TEST_PLAN TP-UNIT-18 (speech): only installed voices that need no network are ever used (ADR-041). */
+/** TEST_PLAN TP-UNIT-17 (speech): only installed voices that need no network are ever used (ADR-041). */
 class VoiceChoiceTest {
 
     private fun voice(name: String, language: String, network: Boolean = false, installed: Boolean = true, quality: Int = 300) =

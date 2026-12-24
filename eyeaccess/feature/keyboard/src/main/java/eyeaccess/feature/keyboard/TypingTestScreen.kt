@@ -23,10 +23,12 @@ import eyeaccess.core.engine.keyboard.TypingTrial
 import eyeaccess.core.model.KeyboardLanguage
 import eyeaccess.core.model.ScreenGeometry
 import eyeaccess.core.model.TextFieldKind
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.DwellOption
 import eyeaccess.core.ui.components.EyeAccessScreen
+import eyeaccess.core.ui.components.startHalf
 import java.util.Locale
 
 /**
@@ -93,13 +95,16 @@ fun TypingTestScreen(
                 pitchCm = pitchCm,
                 onKey = { key -> if (session.select(key, System.nanoTime())) stage = TypingStage.Results(session) },
                 modifier = modifier,
-            ) {
+                // The phrase to copy has to be seen whole.
+                sideShare = MAX_SIDE_SHARE,
+            ) { besideKeys ->
                 DwellButton(
                     onClick = { stage = TypingStage.Confirm(session) },
                     gazeId = "typing.end",
+                    modifier = if (besideKeys) Modifier else Modifier.startHalf(),
                     style = DwellButtonStyle.Secondary,
                 ) {
-                    Text(stringResource(R.string.typing_end))
+                    ButtonLabel(stringResource(R.string.typing_end))
                 }
                 Text(
                     text = stringResource(R.string.typing_progress, session.index + 1, session.phrases.size) +
@@ -128,7 +133,7 @@ fun TypingTestScreen(
                     gazeId = "typing.confirm.end",
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(stringResource(R.string.typing_end))
+                    ButtonLabel(stringResource(R.string.typing_end))
                 }
                 DwellButton(
                     onClick = resume,
@@ -136,7 +141,7 @@ fun TypingTestScreen(
                     modifier = Modifier.fillMaxWidth(),
                     style = DwellButtonStyle.Secondary,
                 ) {
-                    Text(stringResource(R.string.typing_continue))
+                    ButtonLabel(stringResource(R.string.typing_continue))
                 }
             }
         }
@@ -183,7 +188,7 @@ private fun TypingMenu(
         TypingPhrases.Block.entries.forEach { block ->
             val count = TypingPhrases.phrases(language, block).size
             DwellButton(onClick = { onStart(block) }, gazeId = "typing.block.${block.name}", modifier = Modifier.fillMaxWidth()) {
-                Text(
+                ButtonLabel(
                     if (block == TypingPhrases.Block.PRACTICE) {
                         pluralStringResource(R.plurals.typing_practice, count, count)
                     } else {
@@ -228,7 +233,7 @@ private fun TypingResults(results: List<TrialResult>, onMenu: () -> Unit, modifi
             )
         }
         DwellButton(onClick = onMenu, gazeId = "typing.results.menu", modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.typing_back_to_menu))
+            ButtonLabel(stringResource(R.string.typing_back_to_menu))
         }
     }
 }

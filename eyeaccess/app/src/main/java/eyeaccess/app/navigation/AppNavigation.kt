@@ -234,6 +234,7 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                             pitchCm = gazePitchCm(),
                             onResult = { result -> container.textEntry.finish(pending, result) },
                             speech = speech,
+                            keyboard = pending.keyboard,
                         )
                     }
                 }

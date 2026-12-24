@@ -30,6 +30,7 @@ import eyeaccess.core.engine.browser.PageElement
 import eyeaccess.core.engine.browser.PageFieldKind
 import eyeaccess.core.model.Bookmark
 import eyeaccess.core.model.StoredBookmarks
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.DwellOption
@@ -84,39 +85,39 @@ private fun MenuPanel(
             modifier = Modifier.fillMaxWidth(),
             enabled = state?.canGoForward == true,
             style = DwellButtonStyle.Secondary,
-        ) { Text(stringResource(R.string.browser_forward)) }
+        ) { ButtonLabel(stringResource(R.string.browser_forward)) }
         DwellButton(
             onClick = controller::reloadOrStop,
             gazeId = "browser.menu.reload",
             modifier = Modifier.fillMaxWidth(),
             enabled = state?.url != null,
             style = DwellButtonStyle.Secondary,
-        ) { Text(stringResource(if (state?.loading == true) R.string.browser_stop else R.string.browser_reload)) }
+        ) { ButtonLabel(stringResource(if (state?.loading == true) R.string.browser_stop else R.string.browser_reload)) }
         DwellButton(
             onClick = { controller.openPanel(BrowserPanel.Tabs) },
             gazeId = "browser.menu.tabs",
             modifier = Modifier.fillMaxWidth(),
             style = DwellButtonStyle.Secondary,
-        ) { Text(stringResource(R.string.browser_tabs, tabCount, BrowserSession.MAX_TABS)) }
+        ) { ButtonLabel(stringResource(R.string.browser_tabs, tabCount, BrowserSession.MAX_TABS)) }
         DwellButton(
             onClick = { controller.openPanel(BrowserPanel.Bookmarks) },
             gazeId = "browser.menu.bookmarks",
             modifier = Modifier.fillMaxWidth(),
             style = DwellButtonStyle.Secondary,
-        ) { Text(stringResource(R.string.browser_bookmarks)) }
+        ) { ButtonLabel(stringResource(R.string.browser_bookmarks)) }
         DwellButton(
             onClick = controller::bookmarkPage,
             gazeId = "browser.menu.addBookmark",
             modifier = Modifier.fillMaxWidth(),
             enabled = state?.url != null,
             style = DwellButtonStyle.Secondary,
-        ) { Text(stringResource(R.string.browser_add_bookmark)) }
+        ) { ButtonLabel(stringResource(R.string.browser_add_bookmark)) }
         DwellButton(
             onClick = { controller.openPanel(BrowserPanel.ClearData) },
             gazeId = "browser.menu.clearData",
             modifier = Modifier.fillMaxWidth(),
             style = DwellButtonStyle.Secondary,
-        ) { Text(stringResource(R.string.browser_clear_data)) }
+        ) { ButtonLabel(stringResource(R.string.browser_clear_data)) }
         Text(
             text = stringResource(if (safeBrowsing) R.string.browser_safe_browsing_on else R.string.browser_safe_browsing_off),
             style = MaterialTheme.typography.bodyLarge,
@@ -125,7 +126,7 @@ private fun MenuPanel(
             onClick = onClose,
             gazeId = "browser.menu.closeBrowser",
             modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.browser_close_browser)) }
+        ) { ButtonLabel(stringResource(R.string.browser_close_browser)) }
     }
 }
 
@@ -144,7 +145,7 @@ private fun TabsPanel(controller: BrowserController, tabs: List<BrowserTab>, cur
                         modifier = Modifier.weight(1f),
                         style = if (tab.id == currentId) DwellButtonStyle.Primary else DwellButtonStyle.Secondary,
                     ) {
-                        Text(
+                        ButtonLabel(
                             text = if (tab.id == currentId) stringResource(R.string.browser_tab_current, name) else name,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -155,7 +156,7 @@ private fun TabsPanel(controller: BrowserController, tabs: List<BrowserTab>, cur
                         gazeId = "browser.tab.close.${tab.id}",
                         style = DwellButtonStyle.Secondary,
                     ) {
-                        Text(
+                        ButtonLabel(
                             text = stringResource(R.string.browser_tab_close),
                             modifier = Modifier.semantics { contentDescription = closeDescription },
                         )
@@ -168,7 +169,7 @@ private fun TabsPanel(controller: BrowserController, tabs: List<BrowserTab>, cur
                 onClick = controller::newTab,
                 gazeId = "browser.tab.new",
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.browser_tab_new)) }
+            ) { ButtonLabel(stringResource(R.string.browser_tab_new)) }
         } else {
             Text(
                 text = pluralStringResource(R.plurals.browser_tabs_full, BrowserSession.MAX_TABS, BrowserSession.MAX_TABS),
@@ -211,14 +212,14 @@ private fun BookmarkRow(index: Int, bookmark: Bookmark, onOpen: (Bookmark) -> Un
             gazeId = if (onRemove == null) "browser.start.bookmark.$index" else "browser.bookmark.$index",
             modifier = Modifier.weight(1f),
             style = DwellButtonStyle.Secondary,
-        ) { Text(bookmark.title, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        ) { ButtonLabel(bookmark.title, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         if (onRemove != null) {
             DwellButton(
                 onClick = { onRemove(bookmark) },
                 gazeId = "browser.bookmark.remove.$index",
                 style = DwellButtonStyle.Secondary,
             ) {
-                Text(
+                ButtonLabel(
                     text = stringResource(R.string.browser_bookmark_remove),
                     modifier = Modifier.semantics { contentDescription = removeDescription },
                 )
@@ -235,13 +236,13 @@ private fun ClearDataPanel(controller: BrowserController) {
             onClick = controller::clearBrowsingData,
             gazeId = "browser.clearData.confirm",
             modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.browser_clear_data_confirm)) }
+        ) { ButtonLabel(stringResource(R.string.browser_clear_data_confirm)) }
         DwellButton(
             onClick = controller::closePanel,
             gazeId = "browser.clearData.cancel",
             modifier = Modifier.fillMaxWidth(),
             style = DwellButtonStyle.Secondary,
-        ) { Text(stringResource(R.string.browser_cancel)) }
+        ) { ButtonLabel(stringResource(R.string.browser_cancel)) }
     }
 }
 
@@ -281,7 +282,7 @@ private fun ElementsPanel(controller: BrowserController, panel: BrowserPanel.Ele
                             gazeId = "browser.element.$offset",
                             modifier = Modifier.fillMaxWidth(),
                             style = DwellButtonStyle.Secondary,
-                        ) { Text(elementLabel(element), maxLines = 3, overflow = TextOverflow.Ellipsis) }
+                        ) { ButtonLabel(elementLabel(element), maxLines = 3, overflow = TextOverflow.Ellipsis) }
                     }
                 }
                 PageButtons(
@@ -349,13 +350,13 @@ private fun PageButtons(page: Int, hasMore: Boolean, onPage: (Int) -> Unit) {
             modifier = Modifier.weight(1f),
             enabled = page > 0,
             style = DwellButtonStyle.Secondary,
-        ) { Text(stringResource(R.string.browser_links_previous)) }
+        ) { ButtonLabel(stringResource(R.string.browser_links_previous)) }
         DwellButton(
             onClick = { onPage(page + 1) },
             gazeId = "browser.list.next",
             modifier = Modifier.weight(1f),
             enabled = hasMore,
-        ) { Text(stringResource(R.string.browser_links_next)) }
+        ) { ButtonLabel(stringResource(R.string.browser_links_next)) }
     }
 }
 
@@ -406,7 +407,7 @@ internal fun StartPage(
                     gazeId = "browser.notice.close",
                     modifier = Modifier.fillMaxWidth(),
                     style = DwellButtonStyle.Secondary,
-                ) { Text(stringResource(R.string.browser_notice_dismiss)) }
+                ) { ButtonLabel(stringResource(R.string.browser_notice_dismiss)) }
             }
         }
         Text(

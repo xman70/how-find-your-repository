@@ -24,8 +24,9 @@ class BrowserTest : ReleaseTest() {
         Screenshots.save("en-19-browser-page")
         app.click(app.texts["browser_links"])
         app.awaitHeading(app.texts["browser_links_title"])
-        Screenshots.save("en-20-browser-links")
+        inspect("20-browser-links")
         back()
+        assertAccessible()
     }
 
     /** An expired certificate: the page stays closed and there is no way on (TP-SEC-01). */
@@ -34,10 +35,18 @@ class BrowserTest : ReleaseTest() {
         openBrowser()
         typeAddress("expired.badssl.com")
         val refused = app.texts["browser_certificate_title"]
-        app.awaitCondition("an answer from the website", PAGE_TIMEOUT_MILLIS) {
-            app.shows(refused) || app.shows(app.texts["browser_load_failed_title"]) || showsPage("expired")
+        val failed = app.texts["browser_load_failed_title"]
+        fun awaitAnswer() = app.awaitCondition("an answer from the website", PAGE_TIMEOUT_MILLIS) {
+            app.shows(refused) || app.shows(failed) || showsPage("expired")
         }
-        assumeTrue("The test website could not be reached:\n${app.screen()}", !app.shows(app.texts["browser_load_failed_title"]))
+        awaitAnswer()
+        repeat(RELOADS) {
+            if (!app.shows(failed)) return@repeat
+            app.click(app.texts["browser_notice_reload"])
+            app.awaitCondition("the page loading again") { !app.shows(failed) }
+            awaitAnswer()
+        }
+        assumeTrue("The test website could not be reached:\n${app.screen()}", !app.shows(failed))
         assertFalse("A page with an expired certificate was opened", showsPage("expired"))
         app.find("the explanation that there is no way to continue") {
             // It is the second paragraph of the message.
@@ -114,6 +123,9 @@ class BrowserTest : ReleaseTest() {
 
     private companion object {
         const val PAGE_TIMEOUT_MILLIS = 90_000L
+
+        /** How often a website that does not answer is asked again. */
+        const val RELOADS = 2
         const val SECONDS_ON_PAGE = 60L
         const val SECONDS_AFTER_CLEARING = 300L
     }

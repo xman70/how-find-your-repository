@@ -47,6 +47,7 @@ import eyeaccess.core.model.SpeechOutput
 import eyeaccess.core.model.BookmarkRepository
 import eyeaccess.core.model.StoredBookmarks
 import eyeaccess.core.model.TextEntryRequester
+import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.NoticeCard
@@ -230,14 +231,14 @@ private fun NoticeOverlay(notice: BrowserNotice, tab: BrowserTab?) {
                         onClick = { tab?.reload() },
                         gazeId = "browser.notice.reload",
                         modifier = Modifier.weight(1f),
-                    ) { Text(stringResource(R.string.browser_notice_reload)) }
+                    ) { ButtonLabel(stringResource(R.string.browser_notice_reload)) }
                 }
                 DwellButton(
                     onClick = { tab?.dismissNotice() },
                     gazeId = "browser.notice.close",
                     modifier = Modifier.weight(1f),
                     style = DwellButtonStyle.Secondary,
-                ) { Text(stringResource(R.string.browser_notice_dismiss)) }
+                ) { ButtonLabel(stringResource(R.string.browser_notice_dismiss)) }
             }
         }
     }
@@ -266,7 +267,7 @@ private fun DialogOverlay(dialog: PageDialog, controller: BrowserController) {
                     onClick = { controller.typeDialogAnswer(dialog) },
                     gazeId = "browser.dialog.answer",
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.browser_dialog_answer)) }
+                ) { ButtonLabel(stringResource(R.string.browser_dialog_answer)) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 DwellButton(
@@ -274,14 +275,14 @@ private fun DialogOverlay(dialog: PageDialog, controller: BrowserController) {
                     gazeId = "browser.dialog.ok",
                     modifier = Modifier.weight(1f),
                     style = if (dialog.kind == PageDialog.Kind.PROMPT) DwellButtonStyle.Secondary else DwellButtonStyle.Primary,
-                ) { Text(stringResource(if (leave) R.string.browser_dialog_leave else R.string.browser_dialog_ok)) }
+                ) { ButtonLabel(stringResource(if (leave) R.string.browser_dialog_leave else R.string.browser_dialog_ok)) }
                 if (dialog.kind != PageDialog.Kind.ALERT) {
                     DwellButton(
                         onClick = { controller.answerDialog(confirm = false) },
                         gazeId = "browser.dialog.cancel",
                         modifier = Modifier.weight(1f),
                         style = DwellButtonStyle.Secondary,
-                    ) { Text(stringResource(if (leave) R.string.browser_dialog_stay else R.string.browser_dialog_cancel)) }
+                    ) { ButtonLabel(stringResource(if (leave) R.string.browser_dialog_stay else R.string.browser_dialog_cancel)) }
                 }
             }
         }
@@ -323,7 +324,7 @@ private fun AreaGrid(onSelect: (ViewRect) -> Unit) {
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             style = DwellButtonStyle.Secondary,
                         ) {
-                            Text(
+                            ButtonLabel(
                                 text = stringResource(R.string.browser_area_cell, index + 1),
                                 modifier = Modifier
                                     .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.small)
@@ -350,7 +351,7 @@ private fun AreaBar(shown: Boolean, onCancel: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             enabled = shown,
             style = DwellButtonStyle.Secondary,
-        ) { Text(stringResource(R.string.browser_cancel)) }
+        ) { ButtonLabel(stringResource(R.string.browser_cancel)) }
     }
 }
 
@@ -370,7 +371,7 @@ private fun Toolbar(
     val hasPage = state?.url != null
     val address = state?.url?.let { DisplayText.clean(it, ADDRESS_SHOWN_CHARS) }
     val addressDescription = if (address == null) {
-        stringResource(R.string.browser_address_empty)
+        stringResource(R.string.browser_address_empty_description)
     } else {
         stringResource(R.string.browser_address_description, address)
     }
@@ -392,7 +393,7 @@ private fun Toolbar(
                 style = DwellButtonStyle.Secondary,
                 contentPadding = Compact,
             ) {
-                Text(stringResource(R.string.browser_back))
+                ButtonLabel(stringResource(R.string.browser_back))
             }
             DwellButton(
                 onClick = onAddress,
@@ -416,34 +417,29 @@ private fun Toolbar(
                 style = DwellButtonStyle.Secondary,
                 contentPadding = Compact,
             ) {
-                Text(stringResource(R.string.browser_menu))
+                ButtonLabel(stringResource(R.string.browser_menu))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val scrollUp = stringResource(R.string.browser_scroll_up_description)
             val scrollDown = stringResource(R.string.browser_scroll_down_description)
             val area = stringResource(R.string.browser_select_area_description)
-            DwellButton(onClick = onUp, gazeId = "browser.up", modifier = Modifier.weight(1f), enabled = shown && hasPage, contentPadding = Compact) {
-                Text(stringResource(R.string.browser_scroll_up), Modifier.semantics { contentDescription = scrollUp })
+            DwellButton(onClick = onUp, gazeId = "browser.up", modifier = Modifier.weight(1f), enabled = shown && hasPage, contentPadding = Narrow) {
+                ButtonLabel(stringResource(R.string.browser_scroll_up), Modifier.semantics { contentDescription = scrollUp })
             }
-            DwellButton(onClick = onLinks, gazeId = "browser.links", modifier = Modifier.weight(1f), enabled = shown && hasPage, contentPadding = Compact) {
-                Text(stringResource(R.string.browser_links))
+            DwellButton(onClick = onLinks, gazeId = "browser.links", modifier = Modifier.weight(1f), enabled = shown && hasPage, contentPadding = Narrow) {
+                ButtonLabel(stringResource(R.string.browser_links))
             }
-            DwellButton(onClick = onArea, gazeId = "browser.area", modifier = Modifier.weight(1f), enabled = shown && hasPage, contentPadding = Compact) {
-                Text(stringResource(R.string.browser_select_area), Modifier.semantics { contentDescription = area })
+            DwellButton(onClick = onArea, gazeId = "browser.area", modifier = Modifier.weight(1f), enabled = shown && hasPage, contentPadding = Narrow) {
+                ButtonLabel(stringResource(R.string.browser_select_area), Modifier.semantics { contentDescription = area })
             }
-            DwellButton(onClick = onDown, gazeId = "browser.down", modifier = Modifier.weight(1f), enabled = shown && hasPage, contentPadding = Compact) {
-                Text(stringResource(R.string.browser_scroll_down), Modifier.semantics { contentDescription = scrollDown })
+            DwellButton(onClick = onDown, gazeId = "browser.down", modifier = Modifier.weight(1f), enabled = shown && hasPage, contentPadding = Narrow) {
+                ButtonLabel(stringResource(R.string.browser_scroll_down), Modifier.semantics { contentDescription = scrollDown })
             }
         }
     }
 }
 
-/**
- * Keeps the element's place in the layout when it is not [shown], but draws nothing and leaves it
- * out of the semantics tree, so TalkBack does not offer it. Its buttons must also be disabled, so
- * that neither a touch nor a dwell selects them.
- */
 /**
  * Lays out every child and takes the size of the largest, but places only the child at [shown]
  * (none when null). Unplaced children are neither drawn nor touched.
@@ -460,6 +456,11 @@ private fun OneOfSameSize(shown: Int?, modifier: Modifier = Modifier, content: @
     }
 }
 
+/**
+ * Keeps the element's place in the layout when it is not [shown], but draws nothing and leaves it
+ * out of the semantics tree, so TalkBack does not offer it. Its buttons must also be disabled, so
+ * that neither a touch nor a dwell selects them.
+ */
 private fun Modifier.shownOnlyIf(shown: Boolean): Modifier =
     if (shown) this else this.alpha(0f).clearAndSetSemantics { }
 
@@ -474,6 +475,9 @@ internal fun Modifier.blockTouches(): Modifier = pointerInput(Unit) {
 }
 
 private val Compact = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+
+/** Four buttons share the screen's width: more room for their words ("Σύνδεσμοι"). */
+private val Narrow = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
 
 private const val AREA_ROWS = 3
 private const val AREA_COLUMNS = 2

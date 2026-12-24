@@ -1,9 +1,10 @@
 package eyeaccess.core.engine.interaction
 
 /**
- * The type size of a label in a control whose size is fixed, such as a key of the gaze keyboard:
- * as large as allowed, but never so large that a word would have to be broken or cut. Words may go
- * on another line; "Spac" above "e" is hard to recognise at a glance.
+ * The type size of a label: as large as allowed, but never so large that a word would have to be
+ * broken or cut. Words may go on another line; "Spac" above "e" is hard to recognise at a glance.
+ * [typeSize] is for a control whose size is fixed, such as a key of the gaze keyboard, and
+ * [wholeWordShare] for a button that grows with its text.
  *
  * Until Phase 8 the keyboard estimated the width from the number of letters, and on a small phone
  * words broke (TEST_PLAN §3.8). Here the widths are measured.
@@ -32,6 +33,15 @@ object LabelFit {
             minOf(maxSize, USABLE * width / widestLine(wordWidths, lines), USABLE * height / (lines * LINE_HEIGHT))
         }.coerceAtLeast(0f)
     }
+
+    /**
+     * For a control that grows with its text, such as a button in half a phone's width: the share
+     * of its normal type size, at most 1, at which its longest word fits in [width] whole.
+     *
+     * @param longestWord the width of the longest word in type of the normal size.
+     */
+    fun wholeWordShare(longestWord: Float, width: Float): Float =
+        if (longestWord <= USABLE * width || longestWord <= 0f) 1f else (USABLE * width / longestWord).coerceAtLeast(0f)
 
     /** The width of the widest line when the words are divided over [lines] lines as evenly as possible. */
     private fun widestLine(words: List<Float>, lines: Int): Float {

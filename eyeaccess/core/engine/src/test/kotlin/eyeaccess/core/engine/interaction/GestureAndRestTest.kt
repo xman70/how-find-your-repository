@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * TP-UNIT-17 (facial-gesture switch, ADR-040) and TP-UNIT-18 (rest reminders, ADR-039; speech
+ * TP-UNIT-15 (facial-gesture switch, ADR-040) and TP-UNIT-16 (rest reminders, ADR-039; speech
  * chunks, ADR-041; Phase 6 setting limits).
  */
 class GestureAndRestTest {
