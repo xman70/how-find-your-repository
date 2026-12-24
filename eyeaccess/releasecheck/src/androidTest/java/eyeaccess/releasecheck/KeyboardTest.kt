@@ -39,6 +39,30 @@ class KeyboardTest : ReleaseTest() {
         app.find("the typed text in its field") { app.shown(typed) }
     }
 
+    /** Android builds the screen anew when the phone is turned. What was typed so far has to stay (ADR-027). */
+    @Test
+    fun aHalfTypedTextStaysWhenTheDeviceIsTurned() {
+        openPracticeField("practice_field_message")
+        keyboard.type("Hel")
+        try {
+            app.turn(sideways = true)
+            app.awaitHeading(app.texts["practice_field_message"])
+            keyboard.awaitKeys()
+            keyboard.awaitText("Hel")
+            Screenshots.save("en-16-keyboard-sideways")
+            keyboard.type("p")
+            app.turn(sideways = false)
+            app.awaitHeading(app.texts["practice_field_message"])
+            keyboard.awaitKeys()
+            keyboard.awaitText("Help")
+        } finally {
+            app.device.unfreezeRotation()
+        }
+        keyboard.select("keyboard_key_done")
+        app.awaitHeading(app.texts["practice_title"])
+        app.find("the typed text in its field") { app.shown("Help") }
+    }
+
     /**
      * Only the output of `am instrument`, which is not the device log, tells the script what was
      * typed. If this test fails, its message can show the canary, and the log then has it too: the

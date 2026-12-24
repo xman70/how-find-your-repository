@@ -101,6 +101,18 @@ internal class AppDriver(var texts: AppTexts) {
     fun showsHeading(text: String): Boolean =
         attempt { all(By.text(text)).firstOrNull { it.accessibilityNodeInfo.isHeading } } != null
 
+    /**
+     * Turns the device and waits until the app's window has its new shape. UI Automator itself waits
+     * only for the display; for a moment the app's old window still answers, with everything on it.
+     */
+    fun turn(sideways: Boolean) {
+        if (sideways) device.setOrientationLandscape() else device.setOrientationNatural()
+        awaitCondition("the app's window on the turned device") {
+            val window = device.findObject(By.pkg(APP_ID).depth(0))?.visibleBounds
+            window != null && if (sideways) window.width() > window.height() else window.height() > window.width()
+        }
+    }
+
     /** The visible node with this text, if there is one. */
     fun shown(text: String): UiObject2? = attempt { all(By.text(text)).firstOrNull() }
 

@@ -40,9 +40,9 @@ class SettingsTest : ReleaseTest() {
         startAtHome()
         openFromHome("home_settings", "settings_title")
         try {
-            app.device.setOrientationLandscape()
+            app.turn(sideways = true)
             app.awaitHeading(app.texts["settings_title"])
-            app.device.setOrientationNatural()
+            app.turn(sideways = false)
             app.awaitHeading(app.texts["settings_title"])
         } finally {
             app.device.unfreezeRotation()
