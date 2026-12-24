@@ -31,6 +31,10 @@ object NavigationPolicy {
     /** Longest host accepted: 253 characters, the DNS limit for a name in text form. */
     const val MAX_HOST_LENGTH: Int = 253
 
+    /** They fit on the browser's address button in its normal type, on a small phone too. */
+    private const val SITE_SHOWN_CHARS = 24
+    private const val NAMES_KEPT = 3
+
     /** Schemes that ask Android to open another app. Unknown schemes are treated the same way. */
     private val APP_SCHEMES = setOf(
         "intent", "android-app", "market", "mailto", "tel", "sms", "smsto", "mms", "mmsto", "geo",
@@ -88,11 +92,32 @@ object NavigationPolicy {
     }
 
     /** The host of an address the policy allowed, for display and comparison; null otherwise. */
-    fun hostOf(allowedUrl: String): String? {
+    fun hostOf(allowedUrl: String): String? = siteOf(allowedUrl)?.first
+
+    /**
+     * The website of an address, as the browser shows it: the host, and the port if the address
+     * names one. Without "https://", because the policy allows nothing else, and without the page.
+     *
+     * The end of a host says whose website it is; its front is the owner's free choice, so
+     * "www.example.com.another-site.org" belongs to another-site.org. A host longer than
+     * [maxChars] therefore loses names at its front, whole ones only, and always keeps the last
+     * [NAMES_KEPT]: in "example.co.uk" the owner's name is the third from the end (ADR-030).
+     */
+    fun shownSite(url: String, maxChars: Int = SITE_SHOWN_CHARS): String {
+        val (host, port) = siteOf(url) ?: return DisplayText.clean(url, maxChars)
+        val names = host.split('.')
+        val dropped = (0..maxOf(0, names.size - NAMES_KEPT)).let { choices ->
+            choices.firstOrNull { names.drop(it).joinToString(".").length <= maxChars } ?: choices.last
+        }
+        val shown = if (dropped == 0) host else "\u2026." + names.drop(dropped).joinToString(".")
+        return if (port == null) shown else "$shown:$port"
+    }
+
+    private fun siteOf(allowedUrl: String): Pair<String, Int?>? {
         val decision = forNavigation(allowedUrl, isMainFrame = true)
         if (decision !is NavigationDecision.Allow) return null
-        val authority = authorityOf(decision.url) ?: return null
-        return splitHostAndPort(authority)?.first?.lowercase()
+        val (host, port) = authorityOf(decision.url)?.let(::splitHostAndPort) ?: return null
+        return host.lowercase() to port
     }
 
     /**

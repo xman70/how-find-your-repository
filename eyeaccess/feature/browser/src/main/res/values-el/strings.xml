@@ -40,9 +40,9 @@
     <string name="browser_safe_browsing_on">Η Ασφαλής περιήγηση Google είναι ενεργή: οι επικίνδυνες σελίδες αποκλείονται.</string>
 
     <string name="browser_tabs_title">Καρτέλες</string>
-    <string name="browser_tab_new">Νέα καρτέλα</string>
+    <string name="browser_tab_new">Άνοιγμα νέας καρτέλας</string>
     <string name="browser_tab_untitled">Νέα καρτέλα</string>
-    <string name="browser_tab_current">%1$s (τρέχουσα)</string>
+    <string name="browser_tab_current">Τρέχουσα</string>
     <string name="browser_tab_close">Κλείσιμο</string>
     <string name="browser_tab_close_description">Κλείσιμο καρτέλας: %1$s</string>
     <plurals name="browser_tabs_full">

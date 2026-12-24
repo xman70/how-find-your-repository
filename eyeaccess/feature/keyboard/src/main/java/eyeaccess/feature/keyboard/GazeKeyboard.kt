@@ -106,13 +106,14 @@ internal fun TextPreview(snapshot: KeyboardSnapshot, modifier: Modifier = Modifi
 }
 
 /**
- * One line of state in words: language, capitals, a waiting accent, length, or the open question.
- * It stays on one line, so that the keys below stay in place while it changes: where it does not
- * fit, its end is cut, and what matters most comes first. Accessibility services read all of it.
- * Only a question may take more lines, because its keys replace the others anyway.
+ * The state in words: language, capitals, a waiting accent, length, or the open question.
+ * Above the keys it stays on one line, so that they stay in place while it changes: where it does
+ * not fit, its end is cut, and what matters most comes first. Accessibility services read all of
+ * it. Beside the keys it may take [lines] lines. Only a question may take more, because its keys
+ * replace the others anyway.
  */
 @Composable
-internal fun KeyboardStatus(snapshot: KeyboardSnapshot, modifier: Modifier = Modifier) {
+internal fun KeyboardStatus(snapshot: KeyboardSnapshot, modifier: Modifier = Modifier, lines: Int = 1) {
     val question = snapshot.confirmingClear || snapshot.confirmingCancel
     val parts = buildList {
         when {
@@ -140,7 +141,7 @@ internal fun KeyboardStatus(snapshot: KeyboardSnapshot, modifier: Modifier = Mod
         modifier = modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onBackground,
-        maxLines = if (question) Int.MAX_VALUE else 1,
+        maxLines = if (question) Int.MAX_VALUE else lines,
         overflow = TextOverflow.Ellipsis,
     )
 }

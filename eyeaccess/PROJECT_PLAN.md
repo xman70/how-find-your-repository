@@ -1,7 +1,9 @@
 # EyeAccess: Project Plan
 
-**Status:** Phase 7 finished; every required CI check passes (run 51128375353; §8.8). Gate G7 is decided: neither system-wide option goes into the Phase 8 release; the system pointer may be developed further under conditions, and the keyboard only together with it. Gates G2 to G6 are **not assessed**, for want of device, pilot and study data (§8.7, §8.6, §8.5, §8.4, §8.1), so **the MVP is built but not complete**, and no part of EyeAccess has been tried by a person with their eyes. Phase 1 is complete; Gate G1 passed (§8.2).
-**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026; Phase 5 update 16 December 2026; Phase 6 update 20 December 2026; Phase 7 update 22 December 2026
+> **Results pending, 24 December 2026.** Phase 8's last CI run is still running. A name in double braces stands for a value that it will give; until then, no sentence with such a name says that the run has passed.
+
+**Status:** Phase 8 is done as far as it can be without a phone, a Google Play account and the owner's decisions (§8.9); CI run {{RUN}} passes every check, and for the first time the release build itself is tested, on four emulators. **Gate G8 is not passed.** Gates G2 to G6 are **not assessed**, for want of device, pilot and study data, so **the MVP is built but not complete**, and no part of EyeAccess has been tried by a person with their eyes. Gate G7 is decided: neither system-wide option is in the release (§8.8). Phase 1 is complete; Gate G1 passed (§8.2).
+**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026; Phase 5 update 16 December 2026; Phase 6 update 20 December 2026; Phase 7 update 22 December 2026; Phase 8 update 24 December 2026
 **Related:** [Feasibility report](docs/FEASIBILITY_REPORT.md) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Test plan](TEST_PLAN.md)
 **Citations** (author, year) refer to the [feasibility report's reference list](docs/FEASIBILITY_REPORT.md#references).
 
@@ -236,7 +238,7 @@ No dates are given, because staffing and access to participants are unknown.
 
 **Exit: Gate G7.**
 
-### Phase 8: Testing and release (effort M)
+### Phase 8: Testing and release (effort M) ⏳ Prepared; Gate G8 needs phones, an account and the owner (§8.9)
 
 **Objective.** A release candidate in closed testing.
 
@@ -339,13 +341,13 @@ The gates are **binding**. A failed gate triggers the stated response. It is nev
 | # | Needed for | Decision or resource | Status |
 |---|---|---|---|
 | D1 | Phase 1 | **Build verification route:** approve a GitHub Actions workflow on this repository, or build locally in Android Studio, or allowlist `dl.google.com` for the session environment (ADR-017) | **Assumed: option A** (the Phase 1 reply was "Continue"). The owner can revoke it by disabling the workflow. |
-| D2 | Before Phase 8 | Code licence (Apache-2.0 proposed) and application ID (ADR-018) | Open |
+| D2 | Before the first upload | Code licence (Apache-2.0 proposed), application ID and name (ADR-018). The ID is fixed for ever by the first upload, and every website sees it (ADR-051) | Open |
 | D3 | Before public release (Phase 8) | Legal review of the Greek and English lexicon licences (ADR-016) | **Engineering review done in Phase 4** ([docs/LEXICON_LICENCES.md](docs/LEXICON_LICENCES.md)); the legal confirmation is open. |
 | D4 | Phase 3 | Pilot participants (n ≥ 10) and a consent procedure | Open |
-| D5 | Before the Phase 6 study | **Ethics approval and clinical partners** (occupational therapists or speech and language therapists) for studies with intended users | **Open.** The study protocol is ready for the ethics application ([docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md), draft 0.3); its sponsor, chief investigator, clinical partners, committee and data protection officer are to be named. |
+| D5 | Before the Phase 6 study | **Ethics approval and clinical partners** (occupational therapists or speech and language therapists) for studies with intended users | **Open.** The study protocol is ready for the ethics application ([docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md), draft 0.4); its sponsor, chief investigator, clinical partners, committee and data protection officer are to be named. |
 | D6 | Phase 2 onwards | Test devices: low-end Android 9–10, mid-range Android 13–15, Android 16/17 flagship, a 10-inch or larger tablet, and a stable mount. **Gate G2 cannot be assessed without at least one physical device.** | **Open.** Phase 2 was built without devices (the Phase 2 reply was "Continue"). Its device criteria wait for the procedures in [docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md) (§8.1). |
 | D7 | Before the Phase 6 study (regulatory status of the study); Phase 8 (the release) | Medical-device regulatory advice for the intended markets (feasibility report §5.4) | **Open.** Moved forward in Phase 6: a written opinion on whether the study is a clinical investigation under the MDR or national law is a precondition of the first session (STUDY_PROTOCOL §1, item 3). |
-| D8 | Phase 8 | **Google Play developer account** with a verified identity: personal or organisation; who keeps the signing key; the closed test's testers; where the privacy policy is published. The pilots and device checks do not need it: an app installed with `adb` needs no registration (Android Developers, 2026al) | Open (added in Phase 7) |
+| D8 | Phase 8 | **Google Play developer account** with a verified identity: personal or organisation; the developer's name and a contact address, both shown publicly; who keeps the signing key; the closed test's testers; where the privacy policy is published. Step by step: [docs/RELEASE_GUIDE.md](docs/RELEASE_GUIDE.md). The pilots and device checks do not need it: an app installed with `adb` needs no registration (Android Developers, 2026al) | Open (added in Phase 7) |
 
 ---
 
@@ -370,7 +372,7 @@ The gates are **binding**. A failed gate triggers the stated response. It is nev
 | R2 | Users cannot keep a suitable position (no mount; lying down) | High | High | HCI | Data loss > 10 % in pilots | Mount guidance and positioning UI; recommend tablets and mounts; test postures | Open |
 | R3 | Able-bodied pilot results do not transfer to intended users | High | High | CLIN | First Phase 6 sessions | Early clinician involvement; ethics-approved studies; report pilots as non-representative | Open |
 | R4 | First-run setup cannot be done by gaze | Certain | Medium | PO | n/a | Caregiver flow; full TalkBack, Switch Access and Voice Access operability; documentation | Accepted (mitigated) |
-| R5 | MediaPipe native libraries not 16 KB aligned, or a breaking API change | Low–Medium | High | TL | G2 alignment check | Upgrade; raise an upstream issue; release blocked until fixed | **Mitigated for MediaPipe 1.3.0** (Phase 2): every native library in the debug and release APKs is 16 KB-aligned, and CI checks this on every push (TP-REL-02). **Phase 7:** every test of `:app` and `:feature:browser` passed on the 16 KB emulator (run 51128375353). Stays open for future upgrades and for a 16 KB device. |
+| R5 | MediaPipe native libraries not 16 KB aligned, or a breaking API change | Low–Medium | High | TL | G2 alignment check | Upgrade; raise an upstream issue; release blocked until fixed | **Mitigated for MediaPipe 1.3.0** (Phase 2): every native library in the debug and release APKs is 16 KB-aligned, and CI checks this on every push (TP-REL-02). **Phase 7:** every test of `:app` and `:feature:browser` passed on the 16 KB emulator (run 51128375353). **Phase 8:** the release build runs there too (TEST_PLAN §3.8). Stays open for future upgrades and for a 16 KB device. |
 | R6 | Battery drain and thermal throttling | Medium | Medium | TL | G2 soak test | Adaptive frame rate; idle pause; lower resolution | Open. The thermal frame-rate limit is built (Phase 2); the soak test waits for a device (D6). |
 | R7 | Synthetic input into WebView is unreliable (focus, text insertion, Greek characters) | Medium | High | TL | Phase 5 spike | Script-based insertion; links-list fallback; narrower scope | Open |
 | R8 | Greek prediction resources not licence-compatible | Medium | Medium | LEG | Licence review | Build our own frequency list; ship without prediction | **Reduced in Phase 4:** the engineering review cleared the FrequencyWords lists (ADR-016); open until the legal confirmation (D3) |
@@ -378,15 +380,15 @@ The gates are **binding**. A failed gate triggers the stated response. It is nev
 | R10 | No build environment in the research container (no SDK; `dl.google.com` unreachable) | Certain (today) | Medium | PO | Observed in Phase 0 | D1: CI, a local build or an allowlist; never claim "compiles" without a build log | **Mitigated in Phase 1**: GitHub Actions builds, tests and audits every push (ADR-017). Physical-device work still needs the owner (D6). |
 | R13 | Toolchain drift: AndroidX raises the required compileSdk (it rose to 37.1 in Phase 1); pinned versions fall behind (kotlinx-serialization 1.9.0 against 1.13.0); the Kotlin 2.4 line loses support on 3 December 2027 | High | Medium | TL | Lint `NewerVersionAvailable`; AAR-metadata failures in CI | Upgrade deliberately, one change at a time, with CI evidence; the ADR-005 review triggers | Open |
 | R14 | CI tooling and evidence access: the session reads job logs and annotations, but not artifact downloads or GitHub's documentation; the `actions/*@v4` steps warn that Node.js 20 is deprecated | Certain (today) | Low–Medium | TL | A warning turns into an error; evidence needed from an artifact | The audit scripts print their evidence into the log, and the test annotator prints the full text of every failing test, including the semantics tree of the screen, so no artifact download is needed; move to newer action versions once verified | Open |
-| R15 | Evidence comes only from CI emulators. They have no real front camera, the tests make no physical back gesture, and no accessibility service such as TalkBack runs, so problems that appear only on a device stay hidden | High | High | TL | Phase 2 starts without device results; a manual check (TP-A11Y-01, TP-A11Y-02, TP-INST-03) is still not run at a gate | D6 devices from Phase 2; the manual checks run on a device before Gate G3; every gate table says which evidence comes from emulators | **Triggered in Phase 2**: Phase 2 ended without device results, so Gate G2 is only partly assessed (§8.1). |
+| R15 | Evidence comes only from CI emulators. They have no real front camera, the tests make no physical back gesture, and no accessibility service such as TalkBack runs, so problems that appear only on a device stay hidden | High | High | TL | Phase 2 starts without device results; a manual check (TP-A11Y-01, TP-A11Y-02, TP-INST-03) is still not run at a gate | D6 devices from Phase 2; the manual checks run on a device before Gate G3; every gate table says which evidence comes from emulators | **Triggered in Phase 2**: Phase 2 ended without device results, so Gate G2 is only partly assessed (§8.1). **Unchanged in Phase 8:** more is now tested on emulators (the release build, a still face before the camera, Android 17), but still nothing on a phone. |
 | R16 | A dependency sends data off the device that the brief forbids. Found in Phase 2: MediaPipe Tasks reports usage statistics to Google through the data-transport library (ADR-020) | Medium | High | TL | The dependency-facts job or TP-PRIV-02 shows a new transport or telemetry library; the `FaceModelTest` telemetry checks fail | Replace or remove the reporting code at build time, exclude the transport libraries, add them to the deny-list, and test at run time that they are absent; re-check on every upgrade (ADR-020 review triggers) | **Mitigated for MediaPipe 1.3.0** (Phase 2; added in Phase 2) |
-| R17 | App size. MediaPipe ships native libraries for four ABIs: the debug APK is 122,943,815 bytes and the unsigned release APK 81,723,907 bytes (CI run 48288739609), a burden on low-end devices | Certain | Medium | TL | APK size in CI | Distribute an Android App Bundle, so that each device downloads one ABI; or split APKs by ABI for direct installs (Phase 8) | Open (added in Phase 2) |
+| R17 | App size. MediaPipe ships native libraries for four ABIs: the debug APK is 122,943,815 bytes and the unsigned release APK 81,723,907 bytes (CI run 48288739609), a burden on low-end devices | Certain | Medium | TL | APK size in CI | Distribute an Android App Bundle, so that each device downloads one ABI; or split APKs by ABI for direct installs (Phase 8) | **Reduced in Phase 8:** the App Bundle has {{BUNDLE_MB}} MB, and a phone downloads {{DOWNLOAD_RANGE}} MB, depending on its processor (bundletool's estimate). Most of it is MediaPipe |
 | R11 | Over-reliance on a fragile tool for communication | Medium | Critical | CLIN | Study observations | Warnings in onboarding and the README; keep AAC and caregiver routes; never an emergency channel | Open |
 | R12 | Fairness: lower accuracy for some groups (glasses, skin tone, eye shape, age) | Medium | High | HCI | Stratified pilot analysis | Diverse pilots; report by group; per-user target sizing | Open |
 | R18 | Unintended selections from the Phase 6 inputs: a facial gesture made while speaking or smiling, a natural blink taken for the eye-close gesture, a pursuit matched by chance, or a switch key pressed by accident | Medium | High | HCI | D-13 step 3.2 (natural blinks counted); study observations; stop rule of STUDY_PROTOCOL §11 | All off by default; holds, hysteresis and refractory times; the Try it screen; the facial gesture works only in scanning mode; Help calls no one | Open (Phase 6) |
 | R19 | The intended-user study is a clinical investigation of a medical device under the MDR or national law, which would need authorisations the protocol does not plan for | Medium | High | LEG | The regulatory adviser's written opinion (D7) | Precondition of the first session (STUDY_PROTOCOL §1, item 3); no medical claims; the protocol is revised to the adviser's opinion | Open (Phase 6) |
 | R20 | The system pointer (Spike A) taps the wrong control in another app or in one of Android's own dialogs: a call, a purchase, a deletion, a permission. EyeAccess cannot know what is under the pointer without reading the screen | High | High | HCI | D-14; any unintended action in a trial | In no release build (Gate G7); before any wider use, a second step before every tap outside the bar, a pointer that starts paused, and a measured rate of wrong taps | Open (Phase 7; the spike build only) |
-| R21 | The release build differs from the build that the tests run in: R8 removes or renames something that a library needs, and only users meet the fault. **It happened:** until Phase 8 no release build could start the face model (ADR-049) | Medium | High | TL | A `:releasecheck` test fails; an upgrade of AGP, R8, MediaPipe or protobuf | Every CI run operates the release build itself on four emulators, with a face in front of the camera on three of them (TP-REL-03); D-15 on phones | **Reduced in Phase 8** for emulators; open for phones |
+| R21 | The release build differs from the build that the tests run in: R8 removes or renames something that a library needs, and only users meet the fault. **It happened:** until Phase 8 no release build could start the face model (ADR-049) | Medium | High | TL | A `:releasecheck` test fails; an upgrade of AGP, R8, MediaPipe or protobuf | Every CI run operates the release build itself on emulators from Android 9 to Android 17, with a face in front of the camera on two of them (TP-REL-03); D-15 on phones | **Reduced in Phase 8** for emulators; open for phones |
 
 **Review:** the register is reviewed at the end of every phase. New risks get the next free ID.
 
@@ -397,6 +399,8 @@ The gates are **binding**. A failed gate triggers the stated response. It is nev
 **Review at the end of Phase 6** (20 December 2026): R1's responses, head control and scanning, are built but untested with a face; R3 and R11 now have the study protocol's measures (own AAC kept available, stop rules); R13: lint also reports MediaPipe Tasks Vision 1.5.0 and activity-compose 1.13.1, not adopted yet; R15 is unchanged, because no device check has been run; R18 (unintended selections from the new inputs) and R19 (regulatory status of the study) were added; the other risks are unchanged.
 
 **Review at the end of Phase 7** (22 December 2026): R9 is reduced, because the primary policy text has been read; R20 (wrong taps in other apps) was added; R14: Google's help pages can now be read, but artifact downloads and `dl.google.com` still cannot; R15 is unchanged, because no device check has been run, although the camera probe now runs on emulators with a software front camera; R5 has its first complete run on the 16 KB emulator; the other risks are unchanged.
+
+**Review at the end of Phase 8** (24 December 2026): R21 (the release build differs from the tested one) was added, because it had happened; it is reduced for emulators. R17 is reduced by the App Bundle. R16 has a finding: MediaPipe's native library holds a usage logger of its own; the source shows no way in which EyeAccess starts it, the library imports no function that opens a connection, and the release build sent no packet without the browser (ADR-020). R9: the policy pages were read again and had not changed. R13: lint still reports newer library versions, not adopted. R15 is unchanged and is now the largest risk before a closed test. The other risks are unchanged.
 
 ---
 
@@ -428,11 +432,89 @@ PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md are updated in t
 
 Newest first. The section numbers do not change when a checkpoint is added, so references from the other documents stay valid.
 
+### 8.9 End of Phase 8
+
+**Status, 24 December 2026: what Phase 8 can do without a phone, a Google Play account and the owner's decisions is done, and CI run {{RUN}} (commit `{{COMMIT}}`) passed every job. Gate G8 is not passed: of its nine items, one is met, two are met on emulators or in the drafts only, and six need the owner (TEST_PLAN §10). Nothing has been signed with a release key, sent to Google Play or published there. There is no result from a phone, and none from anyone who used it with their eyes.**
+
+**Gates G2 to G6, assessed first,** as the Phase 8 instruction (§9e) asks: no device results (D6), no pilot data (D4) and no study results (D5) have arrived, so G2, G3, G4, G5 and G6 all stay **not assessed**. No gate has failed, so no fallback applies. Their tables in §8.1 and §8.4 to §8.7 are unchanged.
+
+**Assumption.** The Phase 7 report asked whether to run the device checks and pilots first or to start Phase 8 now, and the reply was "Continue". It was taken to mean: start Phase 8 now. Every square bracket of the instruction counts as "none yet" or "not decided", so D2 to D8 stay open and nothing was decided for the owner.
+
+**What was built** (details in ARCHITECTURE §13 and §16, TEST_PLAN §3.8, and ADR-004, ADR-008, ADR-020, ADR-044 and ADR-048 to ADR-051):
+
+- **The release build:** an Android App Bundle, shrunk by R8, with English and Greek in every download; unsigned, because only the owner signs; version 0.8.0-phase8 (versionCode 7). targetSdk stays 36 after the review of Android 17's changes (ADR-004).
+- **Tests of the release build itself** (ADR-049): the module `:releasecheck` and `scripts/release_check.py` install what Google Play would deliver, operate it from outside on API 28, API 36, API 36 with 16 KB pages and API 37 emulators, and measure what it stores, logs and sends. On API 36 and API 37 a still portrait stands before the camera. On API 28 the emulator itself fails when an app starts the camera (its log ends with "Unknown format: 0x18"), so the camera has never run on Android 9.
+- **Privacy:** Android's Content Capture is off (ADR-048); a new audit reads the native libraries (TP-PRIV-02); a new test shows what a website receives (TP-PRIV-08); an error about a damaged file no longer quotes the file; the privacy policy in English and Greek, in the app and as web pages made from the same texts (ADR-051); draft answers for Google Play's forms, each with the code or audit behind it ([docs/PLAY_DECLARATIONS.md](docs/PLAY_DECLARATIONS.md)).
+- **Third-party notices:** *About*, *Licences and notices*: every library with its licence, MediaPipe's whole notice, the face models' terms and the word lists' attribution, compared with the App Bundle on every push (ADR-050, [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md)).
+- **Accessibility:** Google's Accessibility Test Framework on the release build in both languages; every label is whole on a small phone, in both languages (ADR-008); the pause button covers no other control (ADR-023); procedure D-15 for the checks by hand with TalkBack, Switch Access, Voice Access and Accessibility Scanner.
+- **Store listing** in English and Greek with icon and feature graphic{{SCREENSHOTS}} ([docs/store-listing/](docs/store-listing/README.md)), and the owner's step-by-step guide to a closed test ([docs/RELEASE_GUIDE.md](docs/RELEASE_GUIDE.md)).
+
+**The Phase 8 instruction, item by item:**
+
+| Item | Outcome |
+|---|---|
+| Assess what the results allow of Gates G2 to G6 | No results, so all stay not assessed (above) |
+| (1) Read the Google Play pages of ADR-044 again and record changes | Done on 23 December 2026: all 14 pages unchanged, all 45 quotations still there; more pages read for the release (ADR-044) |
+| (2) Target-37 review; raise targetSdk only if review and CI support it | Done (ADR-004). It stays at 36: at 37, Content Capture could no longer be turned off. The release build is tested on Android 17 all the same |
+| (3) Release build: R8, App Bundle, 16 KB check, tests of the release build on the CI emulators; a baseline profile only if measurable | Done (ADR-049). No baseline profile: its effect cannot be measured without a phone |
+| (4) Third-party notices in the app | Done (TP-REL-04; ADR-050) |
+| (5) Privacy review on the release build; policy in both languages; answers for the two forms | Done on emulators; drafts written. Open: publication, and the developer's name and contact (D8) |
+| (6) Accessibility checks on the release build; procedures for TalkBack, Switch Access and Accessibility Scanner | The automated checks pass; the procedures are D-11, D-12 and D-15. **None has been run on a phone** |
+| (7) Store listing in both languages, without medical claims, with the statements and the disclaimer | Written; CI checks the sentences. Whether the disclaimer is right depends on D7 |
+| (8) TEST_PLAN §10 with evidence, and instructions for what only the owner can do | TEST_PLAN §10; [docs/RELEASE_GUIDE.md](docs/RELEASE_GUIDE.md) |
+| No accounts, no real key, no upload, nothing published | Kept. CI signs what it tests, and the release APK for tests on a phone, with keys that it makes and throws away |
+| Both spikes stay out of every release build | Kept; the manifest audit of the release build allows no accessibility service and no input method |
+| Every ADR-015 rule stands; privacy audits passing; CI green | Kept (run {{RUN}}) |
+| Repeat the 16 KB emulator's tests on the release build | Done; the debug build's tests there now run with 4 GB of memory instead of 2 GB |
+
+**Found and fixed in Phase 8.** Items 1 to 13 are faults or gaps of the app, 14 to 16 of the tests.
+
+1. **No release build could track anyone's eyes.** R8 broke MediaPipe in two places, and the app said "Face detection could not start" (run 51413585631). The release build had been built in every phase since Phase 1 and never run. Two rules fix it; both faults were reproduced outside Android, and each rule alone leaves the other fault (ADR-049, `431d4bd`).
+2. **Words were broken on a small phone:** on the keys ("Spac" above "e"), on Quick answers ("Rec" above "alibr", "Βο" above "ήθ"), and in Greek also on buttons and switches. In the largest type a switch left its label room for one letter in a line. The type size is now measured, a switch stands below its label where there is no room beside it, and new tests read the layout of every label on every screen in both languages (ADR-008, `706272f`, `b0aadfc`). Pictures of the screens drawn on a desktop then showed that a word could still break in a very narrow button, because its type got smaller and its letter spacing did not (`{{COMMIT}}`).
+3. **Every website can see the app's identifier**, because Android's WebView sends it with each request. The privacy text had not said so. It does now, and the owner is advised to choose an ID that says nothing about eyes or disability (ADR-051).
+4. **An error about a damaged settings, calibration or bookmark file could quote the file**, for example a bookmark's address (`033470a`).
+5. **The tester panel could name the wrong processor:** it said that the main processor had taken over also when that had failed too (`431d4bd`).
+6. **Typed text and pages were open to Android's own screen-reading features** (Content Capture) on phones that have them. EyeAccess now turns that off (ADR-048, `20e7830`).
+7. **Android's saved state named the open screens by class names that R8 may change in every version**, so a later version could have crashed on a state that an earlier one had saved. Android 16 drops that state when an app is updated. The names are kept now, the build job checks them, and a new test installs the app over itself (ADR-049).
+8. **The gaze pause button covered other controls.** With its long Greek label it lay over most of Back on a small phone, and in every language over two cells of the selection test. It now reads only *Pause*, and nothing that can be selected stands or scrolls under it (ADR-023, `b0aadfc`).
+9. **On a phone held sideways, the keyboard had room for two keys at a time.** The texts now stand beside the keys (ADR-008, `b0aadfc`). The first picture of it showed the line of state cut there; it now takes up to three lines (`{{COMMIT}}`).
+10. **A half-typed text was lost when the phone was turned.** It is kept now, in memory only (ADR-027, `b0aadfc`).
+11. **A page lost its name after Back, Forward or Reload**, in the list of tabs and for a bookmark made then, which was named by the page's address instead. It had been so since Phase 5. The name now comes from WebView's own list of the tab's pages, in memory (ADR-031, `{{COMMIT}}`).
+12. **The address button could hide whose website it is.** A small phone showed the first 21 or so characters of an address, so `accounts.example.com.other-site.org` could pass for a page of example.com. The button now shows the website's name, whole and never cut at its end (ADR-030, `{{COMMIT}}`).
+13. **The list of tabs did not say which tab is open.** "(shown now)" was cut off behind any long title, and only the button's colour told it (run 51620798920). It now stands on a line of its own. *New tab* named both an empty tab and the button that opens one; the button now reads *Open a new tab* (`{{COMMIT}}`).
+14. **Tests on the 16 KB emulator were cut short** by its 2 GB of memory (run 51403496738). They now get an emulator with 4 GB (`033470a`).
+15. **The native-code audit** found address-like texts without a written reason (run 51422292080). Each now has one (`d6f0d5e`).
+16. **The release check's own faults:** a key name that Java refused (run 51408478659); touches on keys and buttons that had just moved; the app's own face model, unpacked into the cache, taken for a stored picture; a text searched for as a whole that is part of a longer one (run 51424965865; `706272f`); a label test that looked for the key *Close* on a page of a letter group where it is not (run 51570818511; `b0aadfc`); and a list of links that was always empty, because the first screen of the test's page, example.com, has no link. The check now follows a link of GOV.UK's help page and reopens the page from its bookmark (`{{COMMIT}}`).
+
+**CI runs in Phase 8:**
+
+| Run | Commit | Result | What it showed |
+|---|---|---|---|
+| 51403496738 | `20e7830` | Cancelled by the next push | Build job and camera probe passed; the 16 KB tests were cut short (item 14) |
+| 51408478659 | `47fc426` | Cancelled by the next push | Build job and camera probe passed; no release check could start (item 16) |
+| 51413585631 | `033470a` | Cancelled by the next push | Build job, 16 KB tests and camera probe passed. **The first release checks that ran: the face model could not start** (item 1) |
+| 51422292080 | `a01a355` | Failed | The stricter native-code audit stopped the build job (item 15). The first run of the build with the R8 rules (`431d4bd` was pushed together with it) |
+| 51424965865 | `d6f0d5e` | Failed (release checks) | Everything else passed: build, instrumented tests on API 28, API 36 and 16 KB, camera probe. The app finds the face in the release build. The failures were the tests' own (item 16) |
+{{RUN_ROWS}}
+
+**Limitations and risks carried forward:**
+
+- **No phone and no living face.** Everything above comes from emulators. Gates G2 to G6 stay not assessed, and D-1 to D-15 have not been run.
+- **The camera has never run on Android 9 to 15.** On the Android 9 emulator the emulator itself fails when an app starts the camera (CI runs 51424965865, 51570818511 and 51620798920). Among the phones of D-15, take one with an older Android version first.
+- **The graphics processor's path of the release build has never run.** Every emulator falls back to the main processor. D-15 (with D-5) must show which one a phone uses.
+- **The checks by hand with TalkBack, Switch Access, Voice Access and Accessibility Scanner** have not been done. The automated checks find only part of what makes an app unusable.
+- **The privacy policy and the declarations are drafts by an engineer, not legal advice.** The questions for an adviser are in the release guide (§2) and in docs/THIRD_PARTY.md (§4).
+- **No packets were seen while the browser was closed, on emulators only.** The recording covers {{PACKET_MINUTES}}. D-8 repeats it on a phone or for longer.
+- **Google can change its pages**; they must be read again before any upload.
+- **A phone held sideways shows little of most screens.** The keyboard and Quick answers are made for it. The other screens scroll, but on a phone 360 dp wide, held sideways, about 82 dp of height are left for a screen's content and about 118 dp for a web page (computed). Mount a phone upright, as both protocols ask. Turning the phone also needs a calibration for that direction (§8.4).
+- **Newer library versions** are reported by lint (R13) and were not adopted.
+- **From Phases 2 to 7:** everything in the lists of §8.8, §8.7, §8.6, §8.5, §8.4 and §8.1 still stands, because no device check, pilot or study has been run since.
+
 ### 8.8 End of Phase 7
 
 **Status, 22 December 2026: Phase 7 is finished; CI run 51128375353 (commit `0b75af1`) passed every required check. Gate G7 is decided: no-go for both options in the Phase 8 release. After it, the system pointer may be developed further under stated conditions, and the keyboard only together with it. Neither spike is ready for users, neither is in the app's debug or release build, neither has been uploaded anywhere, and nobody has used either with a real face.**
 
-**Gates G2 to G6, assessed first,** as the Phase 7 instruction (§9) asks: no device results (D6), no pilot data (D4) and no study results (D5) have arrived since Phase 6, so G2, G3, G4, G5 and G6 all stay **not assessed**, and no gate has failed, so no fallback applies. Their tables in §8.1 and §8.4 to §8.7 are unchanged. Phase 7 supplies none of the evidence they lack (§9).
+**Gates G2 to G6, assessed first,** as the Phase 7 instruction (§9d) asks: no device results (D6), no pilot data (D4) and no study results (D5) have arrived since Phase 6, so G2, G3, G4, G5 and G6 all stay **not assessed**, and no gate has failed, so no fallback applies. Their tables in §8.1 and §8.4 to §8.7 are unchanged. Phase 7 supplies none of the evidence they lack (§9e).
 
 **Assumption.** The Phase 6 report asked whether to run the device checks and pilots first or to start Phase 7 now, and the reply was "Continue". It was taken to mean: start Phase 7 now, without device, pilot or study data. The reply did not include the Google Play policy text, and did not say that the build session could reach `support.google.com`.
 
@@ -985,7 +1067,19 @@ Newest first. The section numbers do not change when a checkpoint is added, so r
 
 **Next step (at the time):** Phase 1 (Foundation). Phase 1 is now complete (§8.2).
 
-## 9. Exact instruction to start Phase 8
+## 9. Exact instruction to finish Gate G8
+
+All phases of the brief (0 to 8) have now been worked through. **What is missing is no longer code, but evidence and decisions that only the owner can supply.** The most useful next step is one phone: D-15 shows whether eye control works at all on real hardware, supplies part of what Gates G2 and G8 need, and comes before any tester is invited. Before sending the message below, if you can:
+
+1. Run D-15 in docs/DEVICE_TESTS.md on at least one phone. It includes D-1, D-2, D-5, D-11 and D-12.
+2. Make the decisions in docs/RELEASE_GUIDE.md §2: licence, application ID and name (D2), word lists (D3), regulatory and legal advice (D7), developer account, name, contact and policy address (D8).
+3. For Gates G2 to G6: the other device procedures (D6), the pilots in docs/PILOT_PROTOCOL.md (D4), and the ethics application with docs/STUDY_PROTOCOL.md (D5).
+
+Then replace the square brackets, writing "none yet" or "not decided" where that is the case, and send:
+
+> Here are my phone results [paste one results block per phone from docs/DEVICE_TESTS.md §6, or "none yet"], my pilot results for gaze, typing and browsing [paste the TP-ACC, TP-UX-01, TP-UX-02 and TP-UX-03 tables, or "none yet"], with pseudonymous IDs only, and the status of ethics approval and clinical partners [approved / applied / not started]. My decisions: code licence [Apache-2.0 / another / not decided], application ID [ID / not decided], the app's name [name / not decided], word lists [confirmed / requested / not started], regulatory and legal advice [summary / requested / not started], developer name [name / not decided], contact address for privacy questions [address / not decided], web address of the privacy policy [address / not decided], Google Play developer account [none yet / personal, created on DATE / organisation], pre-launch report [paste / none yet]. First assess whatever these results allow of Gates G2 to G6 in `eyeaccess/PROJECT_PLAN.md` §4, and record the outcome in PROJECT_PLAN §8, TEST_PLAN §3 and DECISIONS.md; if a gate fails, apply its fallback exactly as written there and stop with a report. Otherwise **finish Gate G8** for EyeAccess (PROJECT_PLAN §4 and §8.9; TEST_PLAN §10) on the working branch, in this order: (1) read the Google Play pages of ADR-044 and docs/RELEASE_GUIDE.md again and record any change, quoted with its source and date; (2) put my decisions into `config/publisher.json`, the app, the store texts, the policy pages and a licence file, in English and Greek, and leave what I have not decided marked as open; (3) fix what the phone checks and the pre-launch report found, with a test for each fault where one is possible, and tell me which checks to repeat on the phone; (4) update the store listing with the phones on which the app was tested and what works there; (5) set the version for the first upload, and let `release_readiness.py --strict` and the whole of CI pass on exactly the build that I will sign; (6) update TEST_PLAN §10 item by item with the evidence, and tell me what is still missing before a closed test. Do not create accounts, sign with a real key, upload or publish anything, and never ask me to paste a key or a password into the chat or the repository. Both system-wide spikes stay out of every release build (Gate G7). Every ADR-015 rule stands: no camera image, typed text or browsing activity is stored, logged or sent, and nothing is collected for analytics. Do not describe the app as ready for people with disabilities, and do not call Gate G8 passed unless every item of the checklist is met and I have signed off. At the end, report the objective, files, implementation, build commands and output, test results, limitations and the status of each gate; update PROJECT_PLAN.md, ARCHITECTURE.md, DECISIONS.md and TEST_PLAN.md; commit and push.
+
+## 9e. Instruction proposed for Phase 8 (kept for the record)
 
 Phase 8 prepares a release candidate and a closed test (§3, Phase 8; Gate G8). Several of its items need decisions and accounts that only the owner has. **A release candidate is not evidence that EyeAccess works for anyone.** Gates G2 to G6 still wait for devices, pilots and the study, so the most useful next step is still the device checks and the pilots, and the app must not be described as ready for people with disabilities before they pass. Before sending the message below, if you can:
 

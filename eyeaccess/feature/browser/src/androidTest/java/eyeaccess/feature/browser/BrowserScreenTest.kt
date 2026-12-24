@@ -200,7 +200,8 @@ class BrowserScreenTest {
 
         // Cancel in the keyboard leaves the page as it was; the keyboard started from its address.
         keyboard.willCancel()
-        click(secure)
+        assertShown(hasText(secure.removePrefix("https://").removeSuffix("/")) and hasClickAction(), "The website on the address button")
+        click(addressButton(secure), "The address button")
         awaitCondition("the fourth address request") { keyboard.requests.size == 4 }
         assertEquals(secure, keyboard.requests.last().initialText)
         assertEquals(secure, tab.state.value.url)
@@ -294,6 +295,7 @@ class BrowserScreenTest {
         awaitPage("first")
         openTabs(count = 1)
         assertActionsLabelled("Tabs")
+        assertShown(hasText("first") and hasText(text(R.string.browser_tab_current)), "The mark of the tab that is shown now")
         click(text(R.string.browser_tab_new))
         awaitCondition("a second tab") { session.tabs.value.size == 2 }
         assertShown(hasText(text(R.string.browser_start_title)) and isHeading(), "The second tab's start page")
@@ -349,6 +351,40 @@ class BrowserScreenTest {
         logResult("TP-INST-09 bookmarks: saved, opened from a new tab, removed")
     }
 
+    /**
+     * WebView reports a page's title only when it changes, so not after Back, Forward or Reload.
+     * The tab needs it then too: it names the tab, and the bookmark made from it.
+     */
+    @Test
+    fun aPageKeepsItsNameAfterBackForwardAndReload() {
+        typeAddress(server.url("/"))
+        awaitPage("first")
+        typeAddress(server.url("/second"))
+        awaitPage("second")
+
+        click(text(R.string.browser_back))
+        awaitPage("first")
+        awaitCondition("the first page's name after Back") { tab.state.value.title == "first" }
+        click(text(R.string.browser_menu))
+        click(text(R.string.browser_add_bookmark))
+        assertShown(hasText(text(R.string.browser_bookmark_added)), "The bookmark-saved notice")
+        assertEquals(listOf(Bookmark(server.url("/"), "first")), bookmarks.items)
+        click(text(R.string.browser_notice_dismiss))
+
+        click(text(R.string.browser_menu))
+        click(text(R.string.browser_forward))
+        awaitPage("second")
+        awaitCondition("the second page's name after Forward") { tab.state.value.title == "second" }
+
+        evaluate("window.loadedBefore = true")
+        click(text(R.string.browser_menu))
+        click(text(R.string.browser_reload))
+        awaitCondition("the second page to be loaded again") { evaluateOrNull("window.loadedBefore === undefined") == "true" }
+        awaitPage("second")
+        awaitCondition("the second page's name after Reload") { tab.state.value.title == "second" }
+        logResult("TP-INST-09 names: kept after Back, Forward and Reload")
+    }
+
     @Test
     fun clearBrowsingDataAsksFirstThenClosesEveryTab() {
         typeAddress(server.url("/cookie"))
@@ -383,9 +419,12 @@ class BrowserScreenTest {
     /** Chooses the address field, and the keyboard returns [address] as if it had been typed. */
     private fun typeAddress(address: String) {
         keyboard.willType(address)
-        val shown = session.currentTab?.state?.value?.url
-        click(shown ?: text(R.string.browser_address_empty))
+        click(addressButton(session.currentTab?.state?.value?.url), "The address button")
     }
+
+    /** It shows the website and tells a screen reader the whole address. */
+    private fun addressButton(url: String?): SemanticsMatcher =
+        if (url == null) hasText(text(R.string.browser_address_empty)) else hasContentDescription(text(R.string.browser_address_description, url))
 
     /** Menu, then Tabs, while [count] tabs are open. */
     private fun openTabs(count: Int) {

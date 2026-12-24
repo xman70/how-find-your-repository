@@ -539,8 +539,10 @@ class ReleaseCheck:
         minutes = (time.time() - started) / 60
         self.attempt(SILENCE, self.check_silence, counters, minutes)
 
-        self.instrument("BrowserTest#aTypedAddressOpensItsSecurePage")
+        self.instrument("BrowserTest#aPageOpensItsLinkIsFollowedAndItsBookmarkIsKept")
         self.instrument("BrowserTest#anExpiredCertificateIsRefused")
+        if self.args.print_store_pictures:
+            self.instrument("BrowserTest#aPageForTheStoreListing", storePicture="true")
         self.attempt(f"{SILENCE}: its control", self.check_counter_works, counters)
         audit = self.attempt("TP-PRIV-04 (b) the browsing session", self.audit_session) if self.args.network_audit else None
         self.attempt("No crash or hang of the app", self.check_faults, "No crash or hang of the app")

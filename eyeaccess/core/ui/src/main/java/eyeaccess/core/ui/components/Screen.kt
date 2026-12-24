@@ -3,7 +3,9 @@ package eyeaccess.core.ui.components
 import androidx.compose.foundation.ScrollState
 import kotlinx.coroutines.launch
 import eyeaccess.core.ui.theme.LocalReducedMotion
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import kotlin.math.roundToInt
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
@@ -130,6 +132,16 @@ fun Modifier.startHalf(): Modifier = fillMaxWidth(0.5f).wrapContentWidth(Alignme
 
 /** At most the right half of the width: for the gaze pause button, at the top right of every screen. */
 fun Modifier.endHalf(): Modifier = fillMaxWidth(0.5f).wrapContentWidth(Alignment.End)
+
+/**
+ * At most this [share] of the width that is free: for the smaller of two controls side by side, such
+ * as Close beside the name of a tab, which in the largest type left the name hardly any room.
+ */
+fun Modifier.widthAtMost(share: Float): Modifier = layout { measurable, constraints ->
+    val most = if (constraints.hasBoundedWidth) (constraints.maxWidth * share).roundToInt() else constraints.maxWidth
+    val control = measurable.measure(constraints.copy(minWidth = minOf(constraints.minWidth, most), maxWidth = most))
+    layout(control.width, control.height) { control.placeRelative(0, 0) }
+}
 
 /** Scrolls by [distance] pixels, without animation when the user asked for reduced motion. */
 private suspend fun ScrollState.page(distance: Float, reducedMotion: Boolean) {

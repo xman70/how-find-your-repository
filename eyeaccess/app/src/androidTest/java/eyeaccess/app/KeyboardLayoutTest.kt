@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -135,6 +137,12 @@ class KeyboardLayoutTest {
                 show(LONG_TEXT.take(length), window = window)
                 assertEquals("The keys moved for a text of $length characters on $window", places, keyPlaces())
             }
+            show(LONG_TEXT.take(1), window = window)
+            val state = stateLine()
+            assertFalse(
+                "The line of state is cut on $window: \"${state.layoutInput.text}\" in ${state.lineCount} lines",
+                state.isLineEllipsized(state.lineCount - 1),
+            )
         }
     }
 
@@ -198,6 +206,15 @@ class KeyboardLayoutTest {
         screens.awaitNode(preview(text), "The preview of a text of ${text.length} characters")
         screens.awaitNode(isKey(), "The keys")
         compose.waitForIdle()
+    }
+
+    /** The line under the typed text: the language and the number of characters. */
+    private fun stateLine(): TextLayoutResult {
+        val language = hasText(screens.text(KeyboardR.string.keyboard_status_language_english), substring = true)
+        val node = compose.onNode(language and SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)).fetchSemanticsNode()
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.runOnUiThread { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) }
+        return layouts.single()
     }
 
     /** Where each key is, in the order of the grid. */

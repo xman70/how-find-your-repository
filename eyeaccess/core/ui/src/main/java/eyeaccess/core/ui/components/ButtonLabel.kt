@@ -44,6 +44,9 @@ fun ButtonLabel(
             text = text,
             modifier = modifier,
             fontSize = style.fontSize.shrunk(share, density),
+            letterSpacing = style.letterSpacing.shrunk(share, density),
+            // Centred in a button, also when the label has a style of its own.
+            textAlign = LocalTextStyle.current.textAlign,
             lineHeight = style.lineHeight.shrunk(share, density),
             maxLines = maxLines,
             overflow = overflow,
@@ -53,8 +56,9 @@ fun ButtonLabel(
 }
 
 /**
- * This size times [share]; unspecified for the whole size, which leaves the style as it is. By way
- * of pixels, because Android 14 and later enlarge small type more than large type.
+ * This size times [share]. Unspecified, which leaves the style as it is, for the whole size and for
+ * a size that is not in sp (a spacing in em follows the type by itself). By way of pixels, because
+ * Android 14 and later enlarge small type more than large type.
  */
 private fun TextUnit.shrunk(share: Float, density: Density): TextUnit =
-    if (share >= 1f) TextUnit.Unspecified else with(density) { (toPx() * share).toSp() }
+    if (share >= 1f || !isSp) TextUnit.Unspecified else with(density) { (toPx() * share).toSp() }

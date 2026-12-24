@@ -614,7 +614,7 @@ The plan above holds, with these refinements (ADR-026 to ADR-028).
 - Without a calibration, the keys have the smallest size, 1.2 cm, and the screen says so.
 - **The keys stay in place while the user types** (Phase 7; TP-INST-12). The typed text always takes the height of two lines and the status line one line, whatever they show: a longer text loses its first lines, so its end stays in view, and a status that does not fit loses its end. Before, both grew with their content, and the keys below them moved.
 - **Every label is whole** (Phase 8; ADR-008, TP-INST-13). `FittedLabel` (`:core:ui`) measures the words of a label and `LabelFit` (`:core:engine`, pure) chooses the largest type at which no word is broken or cut, on one or two lines; only a long suggested word may be shortened, in its middle. Quick answers uses it too. Buttons, switches and choices, which grow with their text, use `ButtonLabel`: the phone's type size, smaller only where one word is wider than the control.
-- **On a phone held sideways** (a window lower than 480 dp and wider than high; Phase 8), the texts stand in a column at the left and the keys beside them, below the pause button. Everything keeps its place there too while the user types; a header that is too high for the column scrolls, by touch (ADR-008, TP-INST-12).
+- **On a phone held sideways** (a window lower than 480 dp and wider than high; Phase 8), the texts stand in a column at the left and the keys beside them, below the pause button. Everything keeps its place there too while the user types; the line of state may take three lines there, and a header that is too high for the column scrolls, by touch (ADR-008, TP-INST-12).
 - A **compact form** (`KeyboardScreen(compact = true)`) serves the keyboard spike (§20.2): no header, one line of typed text, and only the height that the grouped keys need to fit on one page.
 - Clear asks first; Cancel asks only when the text changed.
 
@@ -646,14 +646,16 @@ The plan above holds, with these refinements (ADR-026 to ADR-028).
 
 **Screen layout.** The page fills the screen above a toolbar of large dwell targets in two rows:
 
-- **Back**, **Address** (shows the address; choosing it opens the gaze keyboard) and **Menu**;
+- **Back**, **Address** (shows the page's website; choosing it opens the gaze keyboard) and **Menu**;
 - **Up**, **Links**, **Area** and **Down**.
+
+The address button names the website, not the whole address, and never cuts the end of the name, which says whose website it is (`NavigationPolicy.shownSite`, `SiteLabel`; ADR-030). Screen readers get the whole address. Back and Menu take at most 30% of the width each, so that the name has room in the largest type too.
 
 While a panel (menu, tabs, bookmarks, the list of links) or Area selection is shown, the toolbar keeps its space, hidden, and a loading line keeps its place too, so the page never changes size: what was listed stays where it was, and content fixed to the bottom of a page stays in the area the user chose. An early build removed the toolbar instead; this was found while the browser screen test (TP-INST-09) was written, and its Area test checks the fix.
 
 The menu holds Forward, Reload or Stop, Tabs ("Tabs: 2 of 4"), Bookmarks, Bookmark this page, Clear browsing data, the Safe Browsing state and Close the browser. The app-wide Pause stays in the gaze overlay (ADR-023). **Deviation from the Phase 0 plan:** there are no separate scroll zones and no Page up/Page down; Up and Down move the page by half a screen (`SCROLL_FRACTION` 0.5), so the same two targets serve both.
 
-**Tabs.** Up to 4, each with its own `WebView`, owned by `BrowserSession` for the life of the app process (ADR-031) and destroyed when the tab closes. A new tab shows a start page with up to 3 bookmarks and the "experimental" notice.
+**Tabs.** Up to 4, each with its own `WebView`, owned by `BrowserSession` for the life of the app process (ADR-031) and destroyed when the tab closes. A new tab shows a start page with up to 3 bookmarks and the "experimental" notice. The list of tabs names each one by its page's title, or by its website while there is none, and says *Shown now* below the name of the open one. After Back, Forward or Reload the title comes from WebView's own list of the tab's pages, in memory (ADR-031).
 
 **Selecting things in a page.** Page elements are never dwell targets themselves: they are usually too small and too close together for front-camera gaze (§9). **Deviation:** the "direct dwell on large elements" planned in Phase 0 was not built.
 
@@ -778,7 +780,7 @@ Settings has a **Control methods** screen (`ControlSettingsScreen` in `:feature:
 | Typed text | Memory: the keyboard while it is open, then the requesting screen's field (Phase 4: the practice screen, which clears its texts when it closes); from Phase 5 the page or address bar | Until the requesting screen closes | Phase 4: **never**. From Phase 5, only to the website the user is typing into | Cancel; Clear; password masking and `FLAG_SECURE` |
 | Typing-test measures (counts and times per phrase) | Memory, typing test screen | Until the results screen closes | **Never** | Leave the screen |
 | Web cookies, cache, web storage | WebView's app-private data directory | Until cleared | To the websites themselves | "Clear browsing data"; delete all data |
-| What a browser sends to websites: requests, the internet address, the phone's model and Android version, and the app's identifier in the header `X-Requested-With` (ADR-051) | Sent by Android System WebView | EyeAccess keeps no list of visited pages | To the websites that the user opens, and to the servers that their pages load things from | The user chooses the pages. The header cannot be turned off without breaking pages (ADR-051) |
+| What a browser sends to websites: requests, the internet address, the phone's model and Android version, and the app's identifier in the header `X-Requested-With` (ADR-051) | Sent by Android System WebView | EyeAccess saves no list of visited pages | To the websites that the user opens, and to the servers that their pages load things from | The user chooses the pages. The header cannot be turned off without breaking pages (ADR-051) |
 | Web addresses for Google Safe Browsing | Sent by Android System WebView, only when Safe Browsing is on | Not by EyeAccess | To Google | Off (the default) |
 | Performance counters (fps, latency, data loss, thermal status, battery level) | Memory | Session | **Never** | Tester panel on the Camera setup screen (numbers only) |
 | Selection-test results (counts and times) | Memory, selection test screen | Until the results screen closes | **Never** | Leave the screen |
@@ -954,12 +956,12 @@ eyeaccess/
 
 **Continuous integration (ADR-017).** `.github/workflows/eyeaccess-android.yml`, at the repository root, builds `eyeaccess/` on every push that touches it. The build job runs the Gate G1 command with `--continue`, turns compiler diagnostics, test results and lint findings into GitHub annotations, runs the privacy audits and builds the release version, and uploads the reports. Since Phase 8 the release build is required and has checks of its own (below). The instrumented job runs the Compose and navigation tests on Gradle-managed API 28 and API 36 emulators, with `--continue`, so that one module's failures do not hide another's results. Before that, it installs the API 28 system image and accepts that package's SDK licence, which the runner image had not accepted (ADR-017). It writes the full text of every failing test to the job log, because the session cannot download artifacts.
 
-**CI for the release build (Phase 8, ADR-049).** The build job makes the App Bundle with R8 and checks its manifest, libraries, native code, notices, 16 KB alignment and contents. Then the job "Release build on …" runs on four emulators: API 28, API 36, API 36 with 16 KB pages, and API 37. On each, `scripts/release_check.py`:
+**CI for the release build (Phase 8, ADR-049).** The build job makes the App Bundle with R8 and checks its manifest, libraries, native code, notices, 16 KB alignment and contents. Then the job "Release build on …" runs on emulators with API 28, API 36, API 36 with 16 KB pages, and API 37, and as trials, which do not fail the run, with API 30 and API 33. On each, `scripts/release_check.py`:
 
 1. lets bundletool make the APKs that Google Play would make and installs them, signed with a key that exists only for this run;
 2. checks the installed app: not debuggable, its version, its permissions, 16 KB alignment;
 3. runs the `:releasecheck` tests, which operate the app in English and Greek and inspect every screen with the Accessibility Test Framework;
-4. runs a camera session, on three of the four with a still portrait in front of the emulator's camera, and compares the app's files before and after (TP-PRIV-03);
+4. runs a camera session, on API 36 and API 37 with a still portrait in front of the emulator's camera, and compares the app's files before and after (TP-PRIV-03). On API 28 the emulator itself fails when an app starts the camera, so nothing can be measured there;
 5. counts the packets that the app sends, and on API 36 records and analyses all traffic of a browsing session (TP-PRIV-04).
 
 With `--serial` the script is meant to work on a connected phone too, where the checks that need root (4 and 5) are reported as not measured. So far it has run only on emulators.

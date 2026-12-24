@@ -24,8 +24,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import eyeaccess.core.engine.browser.DisplayText
 import eyeaccess.core.engine.browser.ElementKind
+import eyeaccess.core.engine.browser.NavigationPolicy
 import eyeaccess.core.engine.browser.PageElement
 import eyeaccess.core.engine.browser.PageFieldKind
 import eyeaccess.core.model.Bookmark
@@ -37,6 +37,7 @@ import eyeaccess.core.ui.components.DwellOption
 import eyeaccess.core.ui.components.DwellToggle
 import eyeaccess.core.ui.components.EyeAccessScreen
 import eyeaccess.core.ui.components.NoticeCard
+import eyeaccess.core.ui.components.widthAtMost
 import eyeaccess.core.ui.theme.targetHeight
 import eyeaccess.core.model.SpeechOutput
 import eyeaccess.core.ui.components.SpeakButton
@@ -144,16 +145,11 @@ private fun TabsPanel(controller: BrowserController, tabs: List<BrowserTab>, cur
                         gazeId = "browser.tab.${tab.id}",
                         modifier = Modifier.weight(1f),
                         style = if (tab.id == currentId) DwellButtonStyle.Primary else DwellButtonStyle.Secondary,
-                    ) {
-                        ButtonLabel(
-                            text = if (tab.id == currentId) stringResource(R.string.browser_tab_current, name) else name,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    ) { TabLabel(name, shownNow = tab.id == currentId) }
                     DwellButton(
                         onClick = { controller.closeTab(tab.id) },
                         gazeId = "browser.tab.close.${tab.id}",
+                        modifier = Modifier.widthAtMost(BESIDE_A_NAME),
                         style = DwellButtonStyle.Secondary,
                     ) {
                         ButtonLabel(
@@ -179,10 +175,22 @@ private fun TabsPanel(controller: BrowserController, tabs: List<BrowserTab>, cur
     }
 }
 
+/**
+ * A tab's name and, for the tab on the screen, that it is shown now. That has a line of its own:
+ * behind the name it was cut off by any long title, and then only the button's colour told it.
+ */
+@Composable
+private fun TabLabel(name: String, shownNow: Boolean) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        ButtonLabel(name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (shownNow) ButtonLabel(stringResource(R.string.browser_tab_current), style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
 @Composable
 private fun tabName(state: TabState): String = when {
     state.title.isNotBlank() -> state.title
-    state.url != null -> DisplayText.clean(state.url, TAB_ADDRESS_CHARS)
+    state.url != null -> NavigationPolicy.shownSite(state.url)
     else -> stringResource(R.string.browser_tab_untitled)
 }
 
@@ -217,6 +225,7 @@ private fun BookmarkRow(index: Int, bookmark: Bookmark, onOpen: (Bookmark) -> Un
             DwellButton(
                 onClick = { onRemove(bookmark) },
                 gazeId = "browser.bookmark.remove.$index",
+                modifier = Modifier.widthAtMost(BESIDE_A_NAME),
                 style = DwellButtonStyle.Secondary,
             ) {
                 ButtonLabel(
@@ -432,8 +441,8 @@ internal fun StartPage(
     }
 }
 
+/** The most of the width that Close and Remove take beside the name of a tab or a bookmark. */
+private const val BESIDE_A_NAME = 0.45f
+
 /** How many bookmarks a new tab offers; the rest are under Menu, Bookmarks. */
 private const val START_BOOKMARKS = 3
-
-/** Tabs without a title are named by their address, shortened. */
-private const val TAB_ADDRESS_CHARS = 120

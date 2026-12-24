@@ -116,7 +116,7 @@ What this choice requires (n.d.i, n.d.k), and where it is met:
 > EyeAccess needs no account or sign-in. Every screen works by touch.
 >
 > 1. Open the app and tap Continue.
-> 2. Web browser: tap "Web browser (experimental)", tap "Type an address" at the bottom and type one with the on-screen keyboard, for example example.com.
+> 2. Web browser: tap "Web browser (experimental)", tap "Type an address" at the bottom and type one with the on-screen keyboard, for example www.gov.uk. Tap "Links" to choose one of the page's links from a list.
 > 3. Keyboard: tap "Try the keyboard".
 > 4. Eye control needs a front camera and a face in view: tap "Camera setup", read why the camera is used, allow it, then tap "Calibrate eye control" and follow the points. It cannot work on a device without a face in front of the camera.
 > 5. Scanning, which needs no camera: Settings, then Control methods, then Scanning. Select with Space or Enter on a keyboard, or by tapping the Select bar.

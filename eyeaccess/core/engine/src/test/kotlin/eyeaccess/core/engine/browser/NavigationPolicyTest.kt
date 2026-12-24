@@ -209,6 +209,33 @@ class NavigationPolicyTest {
         assertNull(NavigationPolicy.hostOf("javascript:alert(1)"))
     }
 
+    @Test
+    fun theShownSiteIsTheHostWithoutThePage() {
+        assertEquals("www.example.com", NavigationPolicy.shownSite("https://WWW.Example.com/help?from=/other.example#top"))
+        assertEquals("localhost:8443", NavigationPolicy.shownSite("https://localhost:8443/"))
+        assertEquals("[2001:db8::1]:8443", NavigationPolicy.shownSite("https://[2001:DB8::1]:8443/a"))
+        // What the policy refuses is never a page; were it shown all the same, it would be shown as it is.
+        assertEquals("http://example.com/a", NavigationPolicy.shownSite("http://example.com/a"))
+    }
+
+    /** Anyone can put another website's name in front of their own, so the end is never cut off. */
+    @Test
+    fun aLongSiteLosesNamesAtItsFrontAndNeverItsEnd() {
+        assertEquals(
+            "\u2026.sign-in.other-site.org",
+            NavigationPolicy.shownSite("https://accounts.example.com.sign-in.other-site.org/accounts.example.com"),
+        )
+        assertEquals(
+            "\u2026.example.other-site.co.uk:8443",
+            NavigationPolicy.shownSite("https://www.accounts.bank.example.other-site.co.uk:8443/"),
+        )
+        // The last three names stay, and stay whole, however long they are.
+        val owner = "not-really-the-website-that-it-says-it-is"
+        assertEquals("\u2026.$owner.co.uk", NavigationPolicy.shownSite("https://www.$owner.co.uk/"))
+        assertEquals("$owner.org", NavigationPolicy.shownSite("https://$owner.org/"))
+        assertEquals("www.$owner.org", NavigationPolicy.shownSite("https://www.$owner.org/"))
+    }
+
     /**
      * Fuzzing with generated strings (a fixed seed, so a failure can be reproduced): the policy
      * never throws, allows nothing but https addresses with a clean host, and every typed address

@@ -684,20 +684,33 @@ jobs:
   # signed with a key that is made there and thrown away; then the tests of :releasecheck operate
   # the app from outside, and the script checks what the app stores, logs and sends.
   release-check:
-    name: Release build on ${{ matrix.label }}
+    name: Release build on ${{ matrix.label }}${{ matrix.trial && ' (trial)' || '' }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    # A trial tells what it finds, but it does not fail the run.
+    continue-on-error: ${{ matrix.trial == true }}
     strategy:
       fail-fast: false
       matrix:
         include:
           # With --portrait, a still portrait in the public domain is the emulator's front camera, and
-          # the app must find its face (scripts/face_picture.py). On API 28 the emulator itself
-          # stopped when the camera was opened (CI run 51413585631), so the camera comes last there.
+          # the app must find its face (scripts/face_picture.py). On API 28 the emulator itself fails
+          # when an app starts the camera ("FATAL | Unknown format: 0x18" in its own log), so the
+          # camera comes last there, and what it cannot measure does not count as a failure.
           - label: API 28
             image: "system-images;android-28;google_apis;x86"
             options: "--portrait --camera-last"
+          # Android 11 and 13: the camera of the app on versions older than Android 16. It is not
+          # known yet whether the emulator's camera works on these images, hence trials.
+          - label: API 30
+            image: "system-images;android-30;google_apis;x86_64"
+            options: "--camera-last"
+            trial: true
+          - label: API 33
+            image: "system-images;android-33;google_apis;x86_64"
+            options: "--camera-last"
+            trial: true
           # The 10-minute camera session of TP-PRIV-03 and the browsing session of TP-PRIV-04 (b).
           - label: API 36
             image: "system-images;android-36;google_apis;x86_64"

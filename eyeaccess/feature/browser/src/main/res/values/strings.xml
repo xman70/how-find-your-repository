@@ -43,9 +43,9 @@
 
     <!-- The tabs panel -->
     <string name="browser_tabs_title">Tabs</string>
-    <string name="browser_tab_new">New tab</string>
+    <string name="browser_tab_new">Open a new tab</string>
     <string name="browser_tab_untitled">New tab</string>
-    <string name="browser_tab_current">%1$s (shown now)</string>
+    <string name="browser_tab_current">Shown now</string>
     <string name="browser_tab_close">Close</string>
     <string name="browser_tab_close_description">Close tab: %1$s</string>
     <plurals name="browser_tabs_full">

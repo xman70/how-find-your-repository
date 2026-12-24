@@ -12,12 +12,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,10 +41,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eyeaccess.core.engine.browser.DisplayText
+import eyeaccess.core.engine.browser.NavigationPolicy
 import eyeaccess.core.engine.browser.ViewRect
 import eyeaccess.core.model.SpeechOutput
 import eyeaccess.core.model.BookmarkRepository
@@ -50,6 +53,7 @@ import eyeaccess.core.model.TextEntryRequester
 import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
+import eyeaccess.core.ui.components.FittedLabel
 import eyeaccess.core.ui.components.NoticeCard
 import eyeaccess.core.ui.theme.targetHeight
 import eyeaccess.feature.browser.R
@@ -369,7 +373,7 @@ private fun Toolbar(
     onDown: () -> Unit,
 ) {
     val hasPage = state?.url != null
-    val address = state?.url?.let { DisplayText.clean(it, ADDRESS_SHOWN_CHARS) }
+    val address = state?.url?.let { DisplayText.clean(it, ADDRESS_SPOKEN_CHARS) }
     val addressDescription = if (address == null) {
         stringResource(R.string.browser_address_empty_description)
     } else {
@@ -385,39 +389,51 @@ private fun Toolbar(
             text = if (state != null && state.loading && hasPage) stringResource(R.string.browser_loading, state.progress) else "",
             style = MaterialTheme.typography.bodyMedium,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            DwellButton(
-                onClick = onBack,
-                gazeId = "browser.back",
-                enabled = shown,
-                style = DwellButtonStyle.Secondary,
-                contentPadding = Compact,
-            ) {
-                ButtonLabel(stringResource(R.string.browser_back))
-            }
-            DwellButton(
-                onClick = onAddress,
-                gazeId = "browser.address",
-                modifier = Modifier.weight(1f),
-                enabled = shown,
-                style = DwellButtonStyle.Secondary,
-                contentPadding = Compact,
-            ) {
-                Text(
-                    text = address ?: stringResource(R.string.browser_address_empty),
-                    modifier = Modifier.semantics { contentDescription = addressDescription },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            DwellButton(
-                onClick = onMenu,
-                gazeId = "browser.menu",
-                enabled = shown,
-                style = DwellButtonStyle.Secondary,
-                contentPadding = Compact,
-            ) {
-                ButtonLabel(stringResource(R.string.browser_menu))
+        // In the largest type, Back and Menu would leave the address too little room for one word.
+        BoxWithConstraints {
+            val atMostItsShare = Modifier.widthIn(max = maxWidth * BACK_AND_MENU_SHARE)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                DwellButton(
+                    onClick = onBack,
+                    gazeId = "browser.back",
+                    modifier = atMostItsShare,
+                    enabled = shown,
+                    style = DwellButtonStyle.Secondary,
+                    contentPadding = Compact,
+                ) {
+                    ButtonLabel(stringResource(R.string.browser_back))
+                }
+                DwellButton(
+                    onClick = onAddress,
+                    gazeId = "browser.address",
+                    modifier = Modifier.weight(1f),
+                    enabled = shown,
+                    style = DwellButtonStyle.Secondary,
+                    contentPadding = Compact,
+                ) {
+                    // The website, not the whole address: of a long address only the beginning fitted, and
+                    // that can name another website than the one it belongs to (ADR-030).
+                    val label = Modifier
+                        .height(targetHeight() - COMPACT_ABOVE * 2)
+                        .semantics { contentDescription = addressDescription }
+                    val url = state?.url
+                    if (url == null) {
+                        val size = with(LocalDensity.current) { LocalTextStyle.current.fontSize.toDp() }
+                        FittedLabel(stringResource(R.string.browser_address_empty), maxSize = size, modifier = label)
+                    } else {
+                        SiteLabel(NavigationPolicy.shownSite(url), modifier = label)
+                    }
+                }
+                DwellButton(
+                    onClick = onMenu,
+                    gazeId = "browser.menu",
+                    modifier = atMostItsShare,
+                    enabled = shown,
+                    style = DwellButtonStyle.Secondary,
+                    contentPadding = Compact,
+                ) {
+                    ButtonLabel(stringResource(R.string.browser_menu))
+                }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -474,7 +490,11 @@ internal fun Modifier.blockTouches(): Modifier = pointerInput(Unit) {
     }
 }
 
-private val Compact = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+/** The most that each of Back and Menu takes of the toolbar's width. */
+private const val BACK_AND_MENU_SHARE = 0.3f
+
+private val COMPACT_ABOVE = 8.dp
+private val Compact = PaddingValues(horizontal = 12.dp, vertical = COMPACT_ABOVE)
 
 /** Four buttons share the screen's width: more room for their words ("Σύνδεσμοι"). */
 private val Narrow = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
@@ -482,5 +502,5 @@ private val Narrow = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
 private const val AREA_ROWS = 3
 private const val AREA_COLUMNS = 2
 
-/** The address is shown on one line; longer addresses end with an ellipsis. */
-private const val ADDRESS_SHOWN_CHARS = 300
+/** What a screen reader says of an address; the button shows its website. */
+private const val ADDRESS_SPOKEN_CHARS = 300

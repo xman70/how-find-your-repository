@@ -187,7 +187,7 @@ The study lead then does a **dry run** on the study phone, by gaze. A task that 
 
 About 45 minutes: briefing and consent (5 min); positioning and calibration (5 min, recorded as in §4 with the condition "browsing"); introduction (5 min); the ten tasks (about 20 to 25 min); debrief (5 min).
 
-**Introduction.** The experimenter opens Home, *Web browser (experimental)* and shows, on `example.com`: the toolbar (Back, the address, Menu, Up, Links, Area, Down); *Links*, the list of links and controls on the visible part of the page, five at a time; *Area*, a choice of one of six parts of the page, which lists what is in it; the menu (Forward, Reload, Tabs, Bookmarks, *Bookmark this page*, *Clear browsing data*, *Close the browser*); and how the keyboard opens for an address or a page's field. Then *Menu*, *Clear browsing data*, *Clear*. The participant tries Up and Down once.
+**Introduction.** The experimenter opens Home, *Web browser (experimental)* and shows, on a page that no task uses and whose first screen has links (for example `www.gov.uk`; the first screen of `example.com` has none any more): the toolbar (Back, the address, Menu, Up, Links, Area, Down); *Links*, the list of links and controls on the visible part of the page, five at a time; *Area*, a choice of one of six parts of the page, which lists what is in it; the menu (Forward, Reload, Tabs, Bookmarks, *Bookmark this page*, *Clear browsing data*, *Close the browser*); and how the keyboard opens for an address or a page's field. Then *Menu*, *Clear browsing data*, *Clear*. The participant tries Up and Down once.
 
 **Tasks.** For each task, the experimenter reads the task aloud from the sheet, then starts a stopwatch. The task is **completed** when the screen shows its end state below. Do not coach. If the participant asks for help, or has made no progress for 60 seconds, the experimenter may give **one hint**, naming the control to use (for example, "use Links"); record it. A task not completed within its limit (5 minutes for tasks 1 and 2, 3 minutes for the others) is ended: the experimenter brings the browser to its end state by touch, which counts against that task only, and the next task starts from there.
 
@@ -199,9 +199,9 @@ About 45 minutes: briefing and consent (5 min); positioning and calibration (5 m
 | 4 | (2) follow a named link | "Follow the link L1, using Area." | Up to the top if needed; Area; the part of the page with L1; *Link*: L1 | The article of L1 is shown |
 | 5 | (4) go back | "Go back to article A." | Back | Article A is shown |
 | 6 | (7) add a bookmark | "Bookmark this page." | Menu; *Bookmark this page* | *Bookmark saved.* is shown |
-| 7 | (5) open a new tab | "Open a new tab." | Menu; Tabs; *New tab* | The new tab's start page is shown |
+| 7 | (5) open a new tab | "Open a new tab." | Menu; Tabs; *Open a new tab* | The new tab's start page is shown |
 | 8 | (8) open a bookmark | "In the new tab, open your bookmark." | Article A in the start page's bookmarks, or Menu; Bookmarks; article A | Article A is shown in the second tab |
-| 9 | (6) switch tabs | "Go back to the first tab." | Menu; Tabs; the first tab | The first tab is shown; Tabs lists it as *(shown now)* |
+| 9 | (6) switch tabs | "Go back to the first tab." | Menu; Tabs; the first tab | The first tab is shown; Tabs lists it with *Shown now* below its name |
 | 10 | (10) use the links list to open a link | "Using Links, open the link L2." | Links; *More* until L2 shows, or Down first; *Link*: L2 | The article of L2 is shown |
 
 **Recording.** For each task: completed without touch (yes or no), time in seconds, errors, hint (yes or no), and any touch and by whom. An **error** is a selection that does not lead towards the end state by the expected steps or another route to it, as the experimenter observes: for example a wrong list item, or a page opened by mistake and left with Back. Starting a route again counts once.

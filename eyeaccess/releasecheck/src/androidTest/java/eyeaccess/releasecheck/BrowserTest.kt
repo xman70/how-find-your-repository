@@ -16,17 +16,57 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class BrowserTest : ReleaseTest() {
 
+    /**
+     * A typed address opens its secure page, the list names the page's links, a touch follows one
+     * and Back returns; the page's bookmark opens it again after a restart. To list and follow a
+     * link, the browser runs its own script in the page and touches the page, so only a real page
+     * with links shows that this works in the release build.
+     */
     @Test
-    fun aTypedAddressOpensItsSecurePage() {
+    fun aPageOpensItsLinkIsFollowedAndItsBookmarkIsKept() {
         openBrowser()
         inspect("18-browser-new-tab")
+        // Every link on this page leads away from it, the website's name at the top too.
+        openPage("www.gov.uk/help", "GOV.UK")
+        Screenshots.save("en-19-browser-website")
+        val first = shownAddress()
+        val link = awaitLink()
+        inspect("20-browser-links")
+        app.click(link)
+        app.awaitCondition("the page of the link", PAGE_TIMEOUT_MILLIS) { shownAddress() != first }
+        report("link", "$link, from $first to ${shownAddress()}")
+        app.click(app.texts["browser_back"])
+        app.awaitCondition("the first page again", PAGE_TIMEOUT_MILLIS) { shownAddress() == first }
+
+        // A page that is still loading cannot be bookmarked yet.
+        val loading = app.texts.beginning("browser_loading")
+        app.awaitCondition("the whole page", PAGE_TIMEOUT_MILLIS) { app.textStarting(loading) == null }
+        app.click(app.texts["browser_menu"])
+        app.awaitHeading(app.texts["browser_menu_title"])
+        app.click(app.texts["browser_add_bookmark"])
+        app.awaitCondition("the bookmark saved") { app.shows(app.texts["browser_bookmark_added"]) }
+        app.stop()
+        app.start()
+        awaitHome()
+        openNewTab()
+        val bookmark = app.await("the bookmark after a restart") { app.all(By.textContains("GOV.UK")).firstOrNull()?.text }
+        inspect("22-browser-bookmark")
+        app.click(bookmark)
+        app.awaitCondition("the bookmarked page", PAGE_TIMEOUT_MILLIS) { shownAddress() == first }
+        assertAccessible()
+    }
+
+    /**
+     * The store listing's picture of a web page. example.com may be shown in documents without
+     * permission, and it asks not to be relied on for tests, so only this picture needs it. It is
+     * taken only when the script asks for it.
+     */
+    @Test
+    fun aPageForTheStoreListing() {
+        assumeTrue("Only for the store listing", InstrumentationRegistry.getArguments().getString("storePicture") == "true")
+        openBrowser()
         openPage("example.com", "Example Domain")
         Screenshots.save("en-19-browser-page")
-        app.click(app.texts["browser_links"])
-        app.awaitHeading(app.texts["browser_links_title"])
-        inspect("20-browser-links")
-        back()
-        assertAccessible()
     }
 
     /** An expired certificate: the page stays closed and there is no way on (TP-SEC-01). */
@@ -57,7 +97,7 @@ class BrowserTest : ReleaseTest() {
     }
 
     /**
-     * TP-PRIV-04 b, as in DEVICE_TESTS D-8: three websites, the list of links once on each, a minute
+     * TP-PRIV-04 b, as in DEVICE_TESTS D-8: two websites, the list of links once on each, a minute
      * on each page; then Clear browsing data and five minutes on Home. The script records the
      * app's own packets meanwhile. It runs only when the script asks for it.
      */
@@ -65,10 +105,9 @@ class BrowserTest : ReleaseTest() {
     fun theNetworkAuditSession() {
         assumeTrue("Only for the network audit", InstrumentationRegistry.getArguments().getString("networkAudit") == "true")
         openBrowser()
-        for ((address, content) in listOf("example.com" to "Example Domain", "en.wikipedia.org" to "Wikipedia", "www.gov.uk" to "GOV.UK")) {
+        for ((address, content) in listOf("en.wikipedia.org" to "Wikipedia", "www.gov.uk" to "GOV.UK")) {
             openPage(address, content)
-            app.click(app.texts["browser_links"])
-            app.awaitHeading(app.texts["browser_links_title"])
+            openLinks()
             back()
             rest(SECONDS_ON_PAGE)
             report("audit", "visited $address")
@@ -86,6 +125,11 @@ class BrowserTest : ReleaseTest() {
 
     private fun openBrowser() {
         startAtHome()
+        openNewTab()
+    }
+
+    /** Opens the browser from Home. It starts with a new tab, because the app keeps no open pages. */
+    private fun openNewTab() {
         app.click(app.texts["home_browser"])
         app.awaitHeading(app.texts["browser_start_title"], AppDriver.START_TIMEOUT_MILLIS)
     }
@@ -105,6 +149,34 @@ class BrowserTest : ReleaseTest() {
 
     private fun showsPage(content: String): Boolean =
         app.attempt { app.all(By.clazz("android.webkit.WebView")).firstOrNull { it.hasObject(By.textContains(content)) || content in it.text.orEmpty() } } != null
+
+    /** The page's address, as the toolbar tells it to accessibility services. */
+    private fun shownAddress(): String {
+        val (before, after) = app.texts["browser_address_description"].split("%1\$s")
+        return app.await("the address in the toolbar") { app.textStarting(before) }.removeSurrounding(before, after)
+    }
+
+    private fun openLinks() {
+        if (app.showsHeading(app.texts["browser_links_title"])) return
+        app.click(app.texts["browser_links"])
+        app.awaitHeading(app.texts["browser_links_title"])
+        app.awaitCondition("the list of links") { !app.shows(app.texts["browser_links_loading"]) }
+    }
+
+    /**
+     * Opens the list and returns the first link in it. A page that is still loading may have none
+     * yet; then the list is closed and opened again, as a person would.
+     */
+    private fun awaitLink(): String {
+        val beginning = app.texts["browser_element", app.texts["browser_kind_link"], ""]
+        return app.await("a link in the list", PAGE_TIMEOUT_MILLIS) {
+            openLinks()
+            var link = app.textStarting(beginning)
+            while (link == null && app.pageDown()) link = app.textStarting(beginning)
+            if (link == null) back()
+            link
+        }
+    }
 
     private fun typeAddress(address: String) {
         val current = app.texts.beginning("browser_address_description")

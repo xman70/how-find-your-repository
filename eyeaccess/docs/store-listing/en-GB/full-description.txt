@@ -26,4 +26,4 @@ Not a medical device
 EyeAccess is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. For medical advice, diagnosis or treatment, ask a healthcare professional.
 
 Your privacy
-EyeAccess uses the camera to find your face and eyes. The pictures are examined on your phone and are never saved or sent. There are no user accounts, no advertising and no analytics. The websites you open receive what any browser sends. The privacy policy, in the app and on the web, describes all of this.
+EyeAccess uses the camera to find your face and eyes. The pictures are examined on your phone and are never saved or sent. There are no user accounts, no advertising and no analytics. The websites you open receive what any browser sends, and they can tell that you use this app. The privacy policy, in the app and on the web, describes all of this.

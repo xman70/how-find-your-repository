@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eyeaccess.core.engine.keyboard.Key
 import eyeaccess.core.engine.keyboard.KeyboardLayouts
@@ -226,8 +227,10 @@ internal fun KeyboardPanel(
             if (maxHeight < LOW_WINDOW && maxWidth > maxHeight) {
                 val share = (sideShare * LocalDensity.current.fontScale).coerceIn(sideShare, MAX_SIDE_SHARE)
                 val type = MaterialTheme.typography
-                val textAndStatus = with(LocalDensity.current) { type.headlineSmall.lineHeight.toDp() + type.titleMedium.lineHeight.toDp() }
-                val headerHeight = (maxHeight - textAndStatus - PREVIEW_PADDING * 2 - GAP * 2).coerceAtLeast(0.dp)
+                val lineOfText = with(LocalDensity.current) { type.headlineSmall.lineHeight.toDp() } + PREVIEW_PADDING * 2 + GAP
+                val lineOfStatus = with(LocalDensity.current) { type.titleMedium.lineHeight.toDp() } + GAP
+                val headerHeight = (maxHeight - lineOfText - lineOfStatus).coerceAtLeast(0.dp)
+                val question = state.snapshot.confirmingClear || state.snapshot.confirmingCancel
                 Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(modifier = Modifier.weight(share).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(GAP)) {
                         Column(
@@ -238,7 +241,11 @@ internal fun KeyboardPanel(
                             note()
                         }
                         TextPreview(state.snapshot, Modifier.weight(1f), lines = null)
-                        KeyboardStatus(state.snapshot)
+                        KeyboardStatus(
+                            state.snapshot,
+                            modifier = if (question) Modifier else Modifier.leavingRoom(lineOfText),
+                            lines = SIDE_STATUS_LINES,
+                        )
                     }
                     keys(Modifier.weight(1f - share).fillMaxHeight().padding(top = targetHeight() + GAP))
                 }
@@ -270,6 +277,13 @@ private fun Modifier.groupedKeysHeight(pitchPx: Double): Modifier = layout { mea
     layout(keys.width, keys.height) { keys.place(0, 0) }
 }
 
+/** Takes at most what [height] leaves of the room, for what the column measures after it. */
+private fun Modifier.leavingRoom(height: Dp): Modifier = layout { measurable, constraints ->
+    val most = (constraints.maxHeight - height.roundToPx()).coerceAtLeast(constraints.minHeight)
+    val placeable = measurable.measure(constraints.copy(maxHeight = most))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+}
+
 /** Marks the window secure while this is shown (WindowManager.LayoutParams.FLAG_SECURE). */
 @Composable
 internal fun SecureWindow() {
@@ -298,3 +312,6 @@ internal const val MAX_SIDE_SHARE = 0.45f
 /** Lines for the name of the text field, which a web page can make long. */
 private const val LABEL_LINES = 4
 private const val LABEL_LINES_BESIDE = 2
+
+/** Beside the keys the line of state is narrow, but may be longer than a line. */
+private const val SIDE_STATUS_LINES = 3

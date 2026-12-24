@@ -22,6 +22,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -36,8 +37,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import eyeaccess.core.engine.interaction.TargetId
 import eyeaccess.core.engine.interaction.TargetRole
@@ -54,6 +57,7 @@ enum class DwellButtonStyle { Primary, Secondary }
 private val ProgressStrokeWidth = 5.dp
 private val OutlineWidth = 2.dp
 private val DefaultContentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+private val CentredLines = TextStyle(textAlign = TextAlign.Center)
 
 /** The width of Material's switch. */
 private val SwitchWidth = 52.dp
@@ -65,6 +69,8 @@ private const val MIN_LABEL_EMS = 7.5f
  * A button that can be selected by touch, by accessibility services and, once a gaze source
  * exists (Phase 3), by dwelling on it. It is a normal Material button, so TalkBack, Switch
  * Access and Voice Access work with it without extra code.
+ *
+ * Every line of its label is centred: the middle of the button is where the eyes should rest.
  *
  * @param gazeId unique among the gaze targets on screen.
  * @param contentPadding the space around the label; toolbars with several buttons in a row
@@ -98,6 +104,7 @@ fun DwellButton(
             color = if (style == DwellButtonStyle.Primary) colors.onPrimary else colors.primary,
             shape = shape,
         )
+    val centred: @Composable RowScope.() -> Unit = { ProvideTextStyle(CentredLines) { content() } }
     when (style) {
         DwellButtonStyle.Primary -> Button(
             onClick = onClick,
@@ -105,7 +112,7 @@ fun DwellButton(
             enabled = enabled,
             shape = shape,
             contentPadding = padding,
-            content = content,
+            content = centred,
         )
         DwellButtonStyle.Secondary -> OutlinedButton(
             onClick = onClick,
@@ -115,7 +122,7 @@ fun DwellButton(
             border = BorderStroke(OutlineWidth, if (enabled) colors.outline else colors.outlineVariant),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface),
             contentPadding = padding,
-            content = content,
+            content = centred,
         )
     }
 }

@@ -259,7 +259,7 @@ internal class BrowserTab(
     }
 
     override fun onTitle(title: String?) {
-        mutableState.update { it.copy(title = DisplayText.clean(title.orEmpty(), MAX_TITLE_CHARS)) }
+        mutableState.update { it.copy(title = shownTitle(title)) }
     }
 
     override fun onPermissionRefused() {
@@ -292,10 +292,27 @@ internal class BrowserTab(
         mutableState.update { it.copy(notice = null) }
     }
 
+    /**
+     * Takes the page's address and title, and whether a page comes before or after it, from the
+     * WebView, which keeps its history in memory only. WebView reports a title only when it
+     * changes, so not again after Back, Forward or Reload; its history has every page's title.
+     */
     private fun refreshHistory() {
         val view = webView ?: return
-        mutableState.update { it.copy(canGoBack = view.canGoBack(), canGoForward = view.canGoForward(), url = view.url ?: it.url) }
+        val url = view.url
+        val page = view.copyBackForwardList().currentItem?.takeIf { it.url == url }
+        mutableState.update {
+            it.copy(
+                canGoBack = view.canGoBack(),
+                canGoForward = view.canGoForward(),
+                url = url ?: it.url,
+                title = if (page != null) shownTitle(page.title) else it.title,
+            )
+        }
     }
+
+    /** A page's title as plain text, shortened. */
+    private fun shownTitle(title: String?): String = DisplayText.clean(title.orEmpty(), MAX_TITLE_CHARS)
 
     private fun showUnavailable() {
         showNotice(BrowserNotice.WebViewUnavailable)

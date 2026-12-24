@@ -188,7 +188,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 
    Wait 10 minutes, then close the emulator.
 2. **(a) EyeAccess without the browser, 10 minutes.** Start the emulator again with `-tcpdump no-browsing.cap` and the same other options, and install the app. Open EyeAccess, finish onboarding, open Settings, Privacy and About, Camera setup (the emulator's camera) and *Try the keyboard*, and type a few words. Keep using these screens for 10 minutes, then close the emulator.
-3. **(b) Browsing.** Start the emulator with `-tcpdump browsing.cap` and install the app. Open EyeAccess, finish onboarding and open the browser. Type these addresses one after the other, and on each page choose *Links* once and wait one minute: `example.com`, `en.wikipedia.org`, `www.gov.uk`. Then choose *Menu*, *Clear browsing data*, *Clear*, which closes every tab; **note the time**; go to Home and wait 5 minutes. Close the emulator.
+3. **(b) Browsing.** Start the emulator with `-tcpdump browsing.cap` and install the app. Open EyeAccess, finish onboarding and open the browser. Type these addresses one after the other, and on each page choose *Links* once and wait one minute: `en.wikipedia.org`, `www.gov.uk`. Then choose *Menu*, *Clear browsing data*, *Clear*, which closes every tab; **note the time**; go to Home and wait 5 minutes. Close the emulator.
 4. **List the host names** that each recording asked the DNS server for, and the server names of its TLS connections:
 
    ```bash
@@ -229,7 +229,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 
 **Set-up.** A device with Android 12 or later and Google Play services, with the debug build installed by `adb install` (§3). Copy the script from the guide, unchanged, into a file `test_d2d.sh` and make it executable.
 
-1. Open EyeAccess, finish onboarding and change two settings: note them. In the browser, open `example.com`, then *Menu*, *Bookmark this page*. If the device has a front camera, calibrate eye control too.
+1. Open EyeAccess, finish onboarding and change two settings: note them. In the browser, open `www.gov.uk`, then *Menu*, *Bookmark this page*. If the device has a front camera, calibrate eye control too.
 2. Run the script:
 
    ```bash
@@ -273,12 +273,12 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
    - *Quick answers* (turn it on under *Control methods*);
    - the keyboard: *Try the keyboard*, a text field, then the password field (letters, then *More*);
    - *Typing test (pilot)*: a practice phrase, then the results;
-   - the browser with `example.com` open: the toolbar, *Links*, *Area*, *Menu*, *Tabs*, *Bookmarks*;
+   - the browser with `www.gov.uk` open: the toolbar, *Links*, *Area*, *Menu*, *Tabs*, *Bookmarks*;
    - the scanning **Select** bar and the paused bar (*Control methods*, *Scanning*).
    For each finding, record the screen, the control, the type (content label, touch target, contrast, other) and the suggestion. Findings on the web page's own content belong to the site; record them separately.
 2. **TalkBack.** Turn on TalkBack (*Settings*, *Accessibility*, *TalkBack*). Turn eye control off first (*Settings*, *Use eye control*) so that only TalkBack acts. Then:
    - swipe through every screen of step 1 (except those that need the camera) and *Home*, *Settings*, *Control methods*, *Privacy policy*, *About*, *Licences and notices* and one licence text: every control is reached by swiping, in a sensible order, and its spoken label says what it does, briefly;
-   - complete these workflows: onboarding to *Home* (after *Delete all data*); change the dwell time; open *Settings*, *Privacy policy*, read it to the end and go back, then choose *Delete all data* and cancel; type `hello` on *Try the keyboard* and select *Done*; in the browser, type `example.com`, open *Links*, follow the link, go *Back*;
+   - complete these workflows: onboarding to *Home* (after *Delete all data*); change the dwell time; open *Settings*, *Privacy policy*, read it to the end and go back, then choose *Delete all data* and cancel; type `hello` on *Try the keyboard* and select *Done*; in the browser, type `www.gov.uk`, open *Links* (if it finds nothing, choose *Down* and open it again), follow a link, go *Back*;
    - check that notices are read aloud: the confirmation of *Delete all data*, and the rest reminder (set *Rest reminders* to 10 minutes and keep eye control on for 10 minutes, with TalkBack on, in a separate run).
 3. **Largest text.** On Android 14 or later: *Settings*, *Accessibility*, *Display size and text*, *Font size*, to the largest. Open every screen of steps 1 and 2. Text is not cut off or overlapped, every control can still be reached (by scrolling if needed), and the keyboard's keys still show their letters.
 4. **Contrast in use.** With eye control on, look at the gaze pointer, the dwell progress ring and the scanning highlight on light and dark parts of the screens (including a web page). Note any place where they are hard to see.
@@ -300,7 +300,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 | F3 Camera permission | Open *Camera setup*; allow the camera in Android's dialog; back | *Home* |
 | F4 Calibration route | Open *Calibrate eye control*; start; leave with *Back* | *Home* |
 | F5 Typing | *Try the keyboard*: type `hi` in English, then switch to Greek and type `γεια`; delete one letter; *Done* | Text shown on the practice screen |
-| F6 Browser | *Web browser (experimental)*: type `example.com`; *Links*; follow the link; *Back*; *Menu*, *Clear browsing data*, *Clear* | The cleared browser |
+| F6 Browser | *Web browser (experimental)*: type `www.gov.uk`; *Links*; follow a link; *Back*; *Menu*, *Clear browsing data*, *Clear* | The cleared browser |
 | F7 Control methods | *Settings*, *Control methods*: set *Rest reminders* to 10 minutes and back to *Off*; open *Head control* and close it with *Done* | *Control methods* |
 | F8 Privacy | *Settings*, *Privacy policy*, back; *Delete all data*; cancel | *Settings* |
 | F9 Licences | *About*, *Licences and notices*; open one licence text; back twice | *About* |
@@ -401,7 +401,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 - **With your own upload key:** in Android Studio, *Build*, *Generate Signed Bundle/APK*, *APK*, your key, *release*; then `adb install app-release.apk`.
 
 1. **First start without internet.** Turn on airplane mode and open the app. Read the welcome screen, open *Home*, *Privacy policy*, then *About*, *Licences and notices* and the MediaPipe notice. All of it opens without the internet. The privacy policy names the developer and a contact (not "This is a test version that has not been published").
-2. **Language.** On Android 13 or later: *Settings*, *Language*, *Ελληνικά*. Every screen is in Greek even when the phone is set to English. This shows that Google Play delivered both languages.
+2. **Language and typing.** On Android 13 or later: *Settings*, *Language*, *Ελληνικά*. Every screen is in Greek even when the phone is set to English. This shows that Google Play delivered both languages. Then open *Try the keyboard*, type a few letters, turn the phone sideways and back: the letters are still there, and in both positions no word is broken and no key is cut.
 3. **Camera and eye control.** Run D-1 (permission), D-2 (camera only while visible) and D-5 (speed). Then calibrate, look at five buttons on *Home* one after another and write down how many were selected as you meant. This is a check that it works, not a measurement (that is TP-ACC-01).
 4. **Accessibility.** Run D-11 (Accessibility Scanner, TalkBack, largest text) and D-12 (Switch Access, Voice Access) on this build.
 5. **Network.** Run D-8 (a) if you can. Without a computer: *Settings*, *Apps*, *EyeAccess*, *Mobile data & Wi-Fi* (the name differs between phones) shows how much data the app used. Use everything except the browser for 10 minutes. The figure stays at 0 B.
