@@ -393,6 +393,8 @@ class ReleaseCheck:
             # A slow emulator's own "System UI isn't responding" question would cover the app. The
             # app's own faults are read from Android's records instead (see faults).
             self.device.put_setting("global", "hide_error_dialogs", "1")
+            # A slow step must not end in the dark. HeadControlTest turns this off for a while, to see
+            # that the app itself keeps the screen on (TP-INST-14).
             self.device.shell("svc power stayon true", check=False)
             self.tidy_status_bar()
         self.device.wake()

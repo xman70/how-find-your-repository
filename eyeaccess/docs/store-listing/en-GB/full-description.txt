@@ -14,10 +14,10 @@ The eye pointer, the web browser, head control, scanning, the facial gesture swi
 What you need
 • A phone or tablet with Android 9 or later and a front camera. We do not know yet which models work well.
 • A stand or mount that holds the phone upright and still in front of your face.
-• Someone who can help with the first set-up.
+• Someone who can help with the first set-up, and unlock the phone if it locks.
 
 What it does not do
-EyeAccess controls only its own browser and keyboard. It cannot operate other apps, phone calls or the phone's own screens.
+EyeAccess controls only its own browser and keyboard. It cannot operate other apps, phone calls or the phone's own screens, such as the lock screen.
 
 Not for emergencies
 Do not rely on EyeAccess in an emergency or as your only way to communicate. Always keep another way to call for help.

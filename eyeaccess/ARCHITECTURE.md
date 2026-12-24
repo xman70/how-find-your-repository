@@ -238,7 +238,7 @@ flowchart TD
 | **A. Main app** | `MainActivity`, `AppContainer`, navigation, onboarding (with caregiver guidance), home screen | `:app` | 1 |
 | **B. Eye-tracking engine** | `CameraFrameSource`, `FaceLandmarkerAdapter`, `ObservationMapper`, `FeatureExtractor`, `GazeEstimator` (`RegressionGazeEstimator`; `HeadPointerEstimator`, labelled as head control), `OneEuroFilter2D`, `BlinkGate`, `TrackingQualityMonitor`, `EyeTrackerImpl` | `:core:tracking`, `:core:engine` | 2–3 |
 | **C. Calibration** | `PositioningGuide`, `CalibrationSession`, `RidgeCalibrator`, `ValidationReport`, profile storage | `:feature:calibration`, `:core:engine`, `:core:data` | 3 |
-| **D. Eye interaction and dwell** | `InteractionHost`, `Modifier.gazeTarget`, `TargetResolver`, `FixationDetector`, `DwellStateMachine`, `PauseController`, `GazeCursor` | `:core:ui`, `:core:engine` | 1 (engine and components, unit-tested); 3 (driven by live gaze) |
+| **D. Eye interaction and dwell** | `InteractionHost`, `Modifier.gazeTarget`, `TargetResolver`, `FixationDetector`, `DwellStateMachine`, `PauseController`, `GazePointer` | `:core:ui`, `:core:engine` | 1 (engine and components, unit-tested); 3 (driven by live gaze) |
 | **E. Keyboard** | `KeyboardLayout` (EN, EL), grouped two-step keyboard UI, `TextBuffer`, `GreekRules`, `Predictor` | `:feature:keyboard` | 4 |
 | **F. Browser** | `BrowserScreen`, `TabManager`, `WebViewFactory` (hardening), `NavigationPolicy`, `LinkExtractor`, `ZoomToSelect`, `ScrollController`, bookmarks | `:feature:browser`, `:core:data` | 5 |
 | **G. Accessibility and UX** | Theme (contrast, size), screen-reader semantics on every target, accuracy-adaptive layout, localisation (EN/EL), `ScanningController` (P6), pursuit panel (P6, experimental), text-to-speech (P6, optional) | `:core:ui`, `:core:engine`, all features | 1, 6 |
@@ -416,6 +416,8 @@ fun interface TextEntryRequester {
 
 
 **Background gaze session (Phase 3, ADR-022).** While a calibration profile fits the window (or the calibration screen is shown), the camera permission is granted and the app is at least started, `GazeCameraSession` runs the same tracker with **image analysis only**. `FaceGazeTracker` turns each tracked frame into iris features on `Dispatchers.Default` and, with an active profile, into a pointer sample; the pointer is confined to that one coroutine. `FaceGazeTracker` implements the `GazeTracker` port of `:core:model` in `:core:engine`, not in `:core:tracking` as the Phase 3 instruction said: it needs no Android code, so it is tested on the JVM (`FaceGazeTrackerTest`), and `:core:tracking` supplies its frames through the `FaceTracker` port (`CameraFaceTracker`). While a camera preview is on screen, the background session stops and the preview screen runs the camera instead.
+
+**The screen stays on (Phase 8, ADR-022).** Android counts touches and keys as use of the phone, not selections with the eyes or the head. While the background session may run, the app's root therefore carries Compose's `Modifier.keepScreenOn()`; so does the camera preview of *Camera setup* and of the calibration's first page. Compose counts the places that ask for it, so leaving one of them does not end it for the other. When the last one is gone, Android's own time applies again.
 
 ## 8. Calibration design (Phase 3)
 
@@ -677,7 +679,7 @@ The menu holds Forward, Reload or Stop, Tabs ("Tabs: 2 of 4"), Bookmarks, Bookma
 | `onReceivedSslError` | `handler.cancel()`; **never `proceed()`** (the source audit fails on it). A notice names the problem: the date (WebView reports expired and not-yet-valid certificates as one `SSL_DATE_INVALID` error), another site's certificate, or an untrusted one. The notice comes from this callback, because WebView may report no main-frame error afterwards | TP-SEC-01 | "Unsafe X509TrustManager" / "Unsafe HostnameVerifier" |
 | Mixed content | `MIXED_CONTENT_NEVER_ALLOW` | TP-INST-06; TP-SEC-05 (no request reaches the cleartext server) | Downgrade attacks |
 | Safe Browsing | **Off unless the user turns it on** in Settings (ADR-032); then `WebViewCompat.startSafeBrowsing` once; on `onSafeBrowsingHit`, `backToSafety(false)`: no report | TP-INST-06; TP-SEC-07 with WebView's built-in test address | Phishing and malware |
-| Renderer crash or kill | `onRenderProcessGone`: the tab destroys its WebView, makes a new one and explains; `detail.didCrash()` tells a crash from a kill; Reload opens the page again | TP-SEC-08 (`chrome://crash`, `chrome://kill`; skipped where WebView runs pages in the app's process) | Denial of service, app crash |
+| Renderer crash or kill | `onRenderProcessGone`: the tab destroys its WebView, makes a new one and explains; `detail.didCrash()` tells a crash from a kill; Reload opens the page again, from the notice or, once that is closed, from the menu. A list of the page's links that is open then closes, so that it does not hide the notice (Phase 8) | TP-SEC-08 (`chrome://crash`, `chrome://kill`; skipped where WebView runs pages in the app's process), TP-INST-09 | Denial of service, app crash |
 | Multiple windows | `setSupportMultipleWindows(false)`, `javaScriptCanOpenWindowsAutomatically` false: a new-window link opens in the same tab | TP-INST-06; TP-SEC-09 | Pop-ups |
 | Web permission requests (camera, microphone and others) | `onPermissionRequest` → `deny()`, with a notice | TP-SEC-06 | Privacy |
 | Geolocation | `setGeolocationEnabled(false)`; the prompt is answered "deny, do not remember", with a notice | TP-SEC-06 | Privacy |
@@ -715,13 +717,13 @@ The menu holds Forward, Reload or Stop, Tabs ("Tabs: 2 of 4"), Bookmarks, Bookma
 
   | Pair | Use | HC light | Standard light | HC dark | Standard dark |
   |---|---|---:|---:|---:|---:|
-  | `onPrimary` on `primary` | Label of a filled button | 13.0:1 | 6.8:1 | 16.1:1 | 7.7:1 |
+  | `onPrimary` on `primary` | Label of a filled button | 13.0:1 | 9.6:1 | 16.1:1 | 7.7:1 |
   | `onSurface` on `surface` | Body text | 21.0:1 | 16.4:1 | 21.0:1 | 14.4:1 |
   | `onPrimaryContainer` on `primaryContainer` | Text of a selected option or an "on" switch row | 13.3:1 | 13.3:1 | 13.1:1 | 7.2:1 |
   | `onSurfaceVariant` on `surfaceVariant` | Secondary text | 16.2:1 | 7.2:1 | 15.2:1 | 5.5:1 |
   | `outline` on `surface` | Control borders (non-text) | 21.0:1 | 4.3:1 | 21.0:1 | 7.4:1 |
-  | `primary` on `surface` | Dwell progress line on an outlined button (non-text) | 13.0:1 | 6.6:1 | 16.1:1 | 10.9:1 |
-  | `primary` on `primaryContainer` | Dwell progress line on a selected row (non-text) | 10.1:1 | 5.3:1 | 10.0:1 | 5.5:1 |
+  | `primary` on `surface` | Dwell progress line on an outlined button; the two colours of the pointer and of the scanning highlight (non-text) | 13.0:1 | 9.2:1 | 16.1:1 | 10.9:1 |
+  | `primary` on `primaryContainer` | Dwell progress line on a selected row (non-text) | 10.1:1 | 7.4:1 | 10.0:1 | 5.5:1 |
   | `outline` on `primaryContainer` | Border of a selected row (non-text) | 16.3:1 | 3.5:1 | 13.1:1 | 3.7:1 |
 
   The fill of a selected row alone is not enough to show its state: against the surface it reaches only 1.2:1 to 2.0:1. The state is therefore also shown by:
@@ -729,7 +731,8 @@ The menu holds Forward, Reload or Stop, Tabs ("Tabs: 2 of 4"), Bookmarks, Bookma
   - a border twice as thick;
   - bold text (options) or the visible words "On" and "Off" (switches).
 
-  Computed ratios are not a substitute for checking with users and on real screens. From Phase 6 the Accessibility Test Framework checks contrast on the emulators (below); checks on real screens are device procedure D-11.
+  Computed ratios are not a substitute for checking with users and on real screens. From Phase 6 the Accessibility Test Framework checks contrast on the emulators (below); checks on real screens are device procedure D-11. In Phase 8 the blue of the standard light scheme became darker (`2459A8` to `1A4480`), for the next point.
+- **Over web pages (Phase 8, ADR-052).** A page can have any colour, whatever the phone's mode. What EyeAccess draws over it therefore has two: the pointer (`GazePointer`) and the scanning highlight are a line in `primary` with a border in `surface`, and the frame of an area (`DwellButtonStyle.Frame`) is a line in `onSurface` with a band of `surface` under it. The two colours of each differ by at least 9:1 in all four schemes. Then one of them has 3:1 or more against any single colour, though not against every picture or pattern. Outlined buttons, such as *Pause*, have a ground of their own, so that a page's text does not mix with their words. `OverPagesTest` draws all of this over a white page, a black one and the hardest grey, in the four schemes, and counts the pixels that stand out (TP-A11Y-03).
 - **Size.** The base target height is 64 dp, multiplied by the target-scale setting: 1.0, 1.25 (the default) or 1.5. All text sizes are in sp, so the system font scale applies on top.
 - **Controls.** `DwellButton` (a Material `Button` or `OutlinedButton`), `DwellToggle` (`toggleable` with the switch role) and `DwellOption` (`selectable` with the radio-button role). TalkBack, Switch Access and Voice Access therefore see ordinary controls. Dwell progress is drawn as a line that runs around the inside of the control's outline; it is drawn only while a gaze source is active.
 - **Back.** Every secondary screen has a large on-screen Back target, in addition to the system back gesture.
@@ -759,6 +762,8 @@ Settings has a **Control methods** screen (`ControlSettingsScreen` in `:feature:
 - **Language (ADR-042).** On Android 13 and later, Settings offers the phone's language, English or Ελληνικά through `LocaleManager` (`AppLanguage` in `:app`); Android keeps the choice. The build generates the locale configuration and keeps only English and Greek resources (`localeFilters`).
 
 **Automated accessibility checks (TEST_PLAN TP-A11Y-01).** From Phase 6, `AccessibilityChecksTest` runs the Accessibility Test Framework checks, the checks behind Accessibility Scanner, on every screen the emulators reach, on API 34 and later. Errors fail the test; warnings are written to the test log. In CI run 50335351434 the only error was the empty answer display of Quick answers, now labelled "Chosen answer: none yet". In run 50596638915, on the final Phase 6 code, the framework reported no error on any of the 14 screens it checked, on the API 36 emulator and on the 16 KB emulator. The warnings, the same in both runs, were all low contrast of controls that were disabled at that moment: the Scroll up button at the top of a screen, a calibration button and four browser toolbar buttons with no page open (2.41:1 to 2.49:1). WCAG 2.x sets no contrast requirement for the text of an inactive user interface component (success criterion 1.4.3) and exempts inactive components from non-text contrast (1.4.11), so they are recorded, not changed. The manual checks with TalkBack, Switch Access, Voice Access and Accessibility Scanner are procedures D-11 and D-12 (`docs/DEVICE_TESTS.md`).
+
+From Phase 8 the test visits every screen in all four colour schemes, and too little contrast fails it, except of controls that are inactive and of texts of which only a part is on the screen (ADR-043, ADR-052).
 
 **Text-to-speech engines.** Greek voice availability varies by device and engine (D-13 checks it).
 

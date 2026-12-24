@@ -26,6 +26,9 @@ internal data class TabState(
     val dialog: PageDialog? = null,
     val generation: Int = 0,
 ) {
+    /** There is a page to read and to move: an address is open, and the page's process has not ended. */
+    val hasPage: Boolean get() = url != null && notice !is BrowserNotice.RendererGone
+
     override fun toString(): String =
         "TabState(id=$id, loading=$loading, progress=$progress, notice=$notice, dialog=$dialog, generation=$generation)"
 }

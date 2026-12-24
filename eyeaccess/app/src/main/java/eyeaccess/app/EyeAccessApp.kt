@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
@@ -150,6 +151,7 @@ private class GazeControls(
  *
  * - While paused, only the resume button reacts to gaze; every other sample loses its point
  *   (ADR-023).
+ * - While the camera follows the eyes or the head, also when paused, the screen stays on (ADR-022).
  * - With eye control off (Settings, ADR-022) the camera runs only for screens that ask for it,
  *   the interaction host gets no samples, the cursor and pause button are hidden, and the
  *   calibration is kept.
@@ -190,10 +192,8 @@ private fun GazeRoot(
     val extraDemand by container.extraCameraDemand.collectAsStateWithLifecycle()
     val calibrating = demand > 0
     val eyeControl = settings.eyeControlEnabled
-    GazeCameraSession(
-        container.faceTracker,
-        active = ((eyeControl && pointerReady) || calibrating || extraDemand > 0) && cameraGranted,
-    )
+    val following = ((eyeControl && pointerReady) || calibrating || extraDemand > 0) && cameraGranted
+    GazeCameraSession(container.faceTracker, active = following)
 
     var paused by rememberSaveable { mutableStateOf(false) }
     val currentPaused by rememberUpdatedState(paused)
@@ -255,7 +255,14 @@ private fun GazeRoot(
     }
 
     val controlsShown = eyeControl && pointerReady && !calibrating
-    Box(modifier = Modifier.fillMaxSize().onSizeChanged { windowSize = it }) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .onSizeChanged { windowSize = it }
+            // Android counts only touches and keys as use of the phone. Without this the screen would go
+            // dark after its usual time, and someone who cannot touch it could not get it back.
+            .then(if (following) Modifier.keepScreenOn() else Modifier),
+    ) {
         content(
             GazeControls(
                 samples = samples,

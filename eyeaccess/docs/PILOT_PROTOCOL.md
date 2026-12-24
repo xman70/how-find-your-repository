@@ -25,7 +25,7 @@
 | Mount | Desk mount or stand holding the phone still; portrait unless the test says otherwise |
 | Distance | Tape measure: eyes to screen 30–40 cm for TP-ACC-01, -02, -05 and TP-UX-01 |
 | Light | Ordinary indoor light, no window behind the participant; a lux meter if available (TP-ACC-03) |
-| App state | Fresh install or *Delete all data*; camera permission granted; *Camera setup* shows a good position before calibrating; screen rotation locked in the device settings (unlocked only for the landscape condition), because gaze control turns off in an orientation without a calibration |
+| App state | Fresh install or *Delete all data*; camera permission granted; *Camera setup* shows a good position before calibrating; screen rotation locked in the device settings (unlocked only for the landscape condition), because gaze control turns off in an orientation without a calibration. Version 0.8.0-phase8 as finished in Phase 8, or later: earlier builds let Android turn the screen off in the middle of a task, because nobody touches the phone (ADR-022) |
 
 Phones report their physical pixel density, which the app uses to convert pixels to centimetres. Before the first session on a device, the experimenter measures one on-screen distance with a ruler (for example the width of the calibration report's screen) and records the ratio to the app's value, so that results can be corrected if the device reports its density wrongly.
 

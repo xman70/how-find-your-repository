@@ -31,8 +31,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -52,10 +56,24 @@ import eyeaccess.core.ui.gaze.gazeTarget
 import eyeaccess.core.ui.theme.targetHeight
 
 /** Visual weight of a [DwellButton]. */
-enum class DwellButtonStyle { Primary, Secondary }
+enum class DwellButtonStyle {
+    Primary,
+
+    /** An outline with the surface's fill: the pause button lies over web pages, which can have any colour. */
+    Secondary,
+
+    /**
+     * An outline through which one sees what lies below, to choose a part of it. A band of the
+     * surface's colour lies under the outline and the dwell progress, so both show on any colour.
+     */
+    Frame,
+}
 
 private val ProgressStrokeWidth = 5.dp
 private val OutlineWidth = 2.dp
+
+/** The band of [DwellButtonStyle.Frame]: under the progress line, and a little more. */
+private val FrameBandWidth = ProgressStrokeWidth + 3.dp
 private val DefaultContentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
 private val CentredLines = TextStyle(textAlign = TextAlign.Center)
 
@@ -114,17 +132,32 @@ fun DwellButton(
             contentPadding = padding,
             content = centred,
         )
-        DwellButtonStyle.Secondary -> OutlinedButton(
-            onClick = onClick,
-            modifier = buttonModifier,
-            enabled = enabled,
-            shape = shape,
-            border = BorderStroke(OutlineWidth, if (enabled) colors.outline else colors.outlineVariant),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface),
-            contentPadding = padding,
-            content = centred,
-        )
+        DwellButtonStyle.Secondary, DwellButtonStyle.Frame -> {
+            val frame = style == DwellButtonStyle.Frame
+            val fill = if (frame) Color.Transparent else colors.surface
+            val outline = if (frame) colors.onSurface else colors.outline
+            OutlinedButton(
+                onClick = onClick,
+                modifier = if (frame) buttonModifier.bandBehind(colors.surface, shape) else buttonModifier,
+                enabled = enabled,
+                shape = shape,
+                border = BorderStroke(OutlineWidth, if (enabled) outline else colors.outlineVariant),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = fill,
+                    contentColor = colors.onSurface,
+                    disabledContainerColor = fill,
+                ),
+                contentPadding = padding,
+                content = centred,
+            )
+        }
     }
+}
+
+/** Draws a band of [color] along the inside of the element's outline, under its content. */
+private fun Modifier.bandBehind(color: Color, shape: Shape): Modifier = drawBehind {
+    val width = FrameBandWidth.toPx()
+    inset(width / 2f) { drawOutline(shape.createOutline(size, layoutDirection, this), color, style = Stroke(width)) }
 }
 
 /**

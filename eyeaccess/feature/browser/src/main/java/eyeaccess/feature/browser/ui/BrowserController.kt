@@ -198,6 +198,15 @@ internal class BrowserController(
 
     // Page elements
 
+    /**
+     * The tab shown has a new WebView, because its page's process ended. What was read from that
+     * page is of no use any more, and it would hide the notice that says so.
+     */
+    fun pageEnded() {
+        areaMode = false
+        if (panel is BrowserPanel.Elements || panel is BrowserPanel.Options) closePanel()
+    }
+
     /** Lists the links and controls on the visible part of the page. */
     fun showElements() {
         val current = tab ?: return

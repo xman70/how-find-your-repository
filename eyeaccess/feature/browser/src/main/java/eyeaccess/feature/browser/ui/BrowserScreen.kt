@@ -122,6 +122,7 @@ fun BrowserScreen(
     LaunchedEffect(session, tabs.isEmpty()) {
         if (tabs.isEmpty()) session.openTab()
     }
+    LaunchedEffect(controller, tab, tabState?.generation) { controller.pageEnded() }
     BackHandler {
         if (!controller.back()) onClose()
     }
@@ -136,7 +137,7 @@ fun BrowserScreen(
     fun coverGoesOn(down: Boolean): Boolean =
         cover != null && if (down) coverScroll.canScrollForward else coverScroll.canScrollBackward
     // A page that waits for an answer to its question does not move.
-    fun canScroll(down: Boolean): Boolean = coverGoesOn(down) || (tabState?.url != null && question == null)
+    fun canScroll(down: Boolean): Boolean = coverGoesOn(down) || (tabState?.hasPage == true && question == null)
     fun scroll(down: Boolean) {
         if (coverGoesOn(down)) screenScope.launch { coverScroll.page(down, reducedMotion) } else controller.scroll(down)
     }
@@ -389,7 +390,7 @@ private fun AreaGrid(onSelect: (ViewRect) -> Unit) {
                             onClick = { onSelect(area) },
                             gazeId = "browser.area.$index",
                             modifier = Modifier.weight(1f).fillMaxHeight(),
-                            style = DwellButtonStyle.Secondary,
+                            style = DwellButtonStyle.Frame,
                         ) {
                             ButtonLabel(
                                 text = stringResource(R.string.browser_area_cell, index + 1),
@@ -437,7 +438,7 @@ private fun Toolbar(
     onArea: () -> Unit,
     onDown: () -> Unit,
 ) {
-    val hasPage = state?.url != null
+    val hasPage = state?.hasPage == true
     val address = state?.url?.let { DisplayText.clean(it, ADDRESS_SPOKEN_CHARS) }
     val addressDescription = if (address == null) {
         stringResource(R.string.browser_address_empty_description)

@@ -35,9 +35,9 @@
 5. **Insurance or indemnity** for the sponsor and the investigators, as the sponsor requires.
 6. **Pilots and device checks done first:**
    - the Phase 3 to 5 pilots with adults without motor impairments (owner decision D4; [pilot protocol](PILOT_PROTOCOL.md)), so that the study is not the first use of each task by anyone;
-   - the [device tests](DEVICE_TESTS.md) D-1 to D-3 and D-11 to D-13 on every study phone, with results recorded. A study phone that fails D-1, D-2 or D-13 is not used.
+   - the [device tests](DEVICE_TESTS.md) D-1 to D-3 and D-11 to D-13, and step 3 of D-15 (the screen stays on), on every study phone, with results recorded. A study phone that fails D-1, D-2, D-13 or the screen check is not used.
 7. **Participant materials in each language** (English, Greek or both). Each translation is checked by a bilingual clinician, with back-translation where the committee requires it.
-8. **The study build is fixed and recorded.** It is the Phase 8 build (version 0.8.0-phase8, commit `{{COMMIT}}` or later; the debug or release build, never the `spike` build) or a later one. **No earlier release build may be used: none of them could follow a face** (ADR-049). In this build the selection test (TP-UX-01) also works with head control, key sizes from an eye-gaze calibration are not used with head control (ADR-037), the gaze keyboard's keys stay in place while the typed text grows (PROJECT_PLAN §8.8), and the words on keys and quick answers are never broken (§8.9). Every study phone runs the same build for the whole study.
+8. **The study build is fixed and recorded.** It is the Phase 8 build (version 0.8.0-phase8, commit `{{COMMIT}}` or later; the debug or release build, never the `spike` build) or a later one. **No earlier release build may be used: none of them could follow a face** (ADR-049). In this build the selection test (TP-UX-01) also works with head control, key sizes from an eye-gaze calibration are not used with head control (ADR-037), the gaze keyboard's keys stay in place while the typed text grows (PROJECT_PLAN §8.8), the words on keys and quick answers are never broken (§8.9), and the screen stays on while the app follows the eyes or the head (ADR-022). Every study phone runs the same build for the whole study.
 
 ---
 
@@ -175,6 +175,7 @@
 - EyeAccess is installed **only on the study phones**. Nothing is installed on, or changed in, the participant's own devices.
 - Each participant uses one study phone for all their sessions where possible. Before a phone is given to a new participant, the investigator selects *Settings*, *Delete all data* and confirms. At the end of each participant's last session, the same is done.
 - The app is used in the participant's language: chosen in the app's *Language* setting on Android 13 and later, or in the phone's settings on Android 9 to 12 (ADR-042).
+- EyeAccess cannot unlock a phone. It keeps the screen on while it follows the participant's eyes or head, but a member of the team must be present to unlock the phone if someone presses its power button or if eye control is turned off.
 
 ### 8.2 Mounting and position
 

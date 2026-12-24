@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,13 +22,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -140,7 +139,6 @@ internal fun PermissionRequest(permission: CameraPermissionController) {
  */
 @Composable
 internal fun ColumnScope.PositioningPanel(tracker: FaceTracker, cameraView: CameraView, mirrored: Boolean, testerTools: Boolean = true) {
-    KeepScreenOn()
     val status by tracker.status.collectAsStateWithLifecycle()
     val frame by tracker.frames.collectAsStateWithLifecycle()
     val diagnostics by tracker.diagnostics.collectAsStateWithLifecycle()
@@ -159,6 +157,7 @@ internal fun ColumnScope.PositioningPanel(tracker: FaceTracker, cameraView: Came
             .widthIn(max = 480.dp)
             .fillMaxWidth()
             .aspectRatio(aspect)
+            .keepScreenOn()
             .semantics { contentDescription = previewDescription },
     ) {
         FaceOverlay(frame = current, report = report, mirrored = mirrored, showLandmarks = showTester)
@@ -391,15 +390,4 @@ private fun processorName(delegate: ProcessingDelegate?): Int = when (delegate) 
 @Composable
 private fun BodyText(text: String) {
     Text(text = text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
-}
-
-/** Keeps the display on while the camera screen is shown; the previous setting returns on leaving. */
-@Composable
-private fun KeepScreenOn() {
-    val view = LocalView.current
-    DisposableEffect(view) {
-        val previous = view.keepScreenOn
-        view.keepScreenOn = true
-        onDispose { view.keepScreenOn = previous }
-    }
 }

@@ -91,14 +91,16 @@ internal class BrowserTab(
         }
     }
 
-    /** Reloads the page, or after a renderer crash opens the last address again in the new WebView. */
+    /**
+     * Reloads the page. A WebView without one has nothing to reload: it is new, because the page's
+     * process ended, or its first page was stopped. There the tab's address is opened again.
+     */
     fun reload() {
-        val current = mutableState.value
-        if (current.notice is BrowserNotice.RendererGone) {
-            current.url?.let(::load)
+        val view = webView ?: return showUnavailable()
+        if (view.url == null) {
+            mutableState.value.url?.let(::load)
             return
         }
-        val view = webView ?: return
         startNavigation()
         view.reload()
     }
@@ -138,7 +140,12 @@ internal class BrowserTab(
     }
 
     fun showNotice(notice: BrowserNotice) {
-        mutableState.update { it.copy(notice = notice) }
+        mutableState.update {
+            // Whatever is done on a page fails when its process ends. The notice about that gives the
+            // reason and offers Reload, so it stays.
+            val saysLess = notice == BrowserNotice.ActionFailed || notice == BrowserNotice.TextNotEntered
+            if (saysLess && it.notice is BrowserNotice.RendererGone) it else it.copy(notice = notice)
+        }
     }
 
     fun dismissNotice() {

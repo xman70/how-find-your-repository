@@ -6,27 +6,19 @@ import android.content.pm.PackageManager
 import android.hardware.display.DisplayManager
 import android.view.Display
 import android.view.Surface
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,6 +30,7 @@ import eyeaccess.core.engine.interaction.TargetRole
 import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
+import eyeaccess.core.ui.gaze.GazePointer
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -91,22 +84,11 @@ fun rememberCameraGranted(): Boolean {
     }
 }
 
-/**
- * Draws where the gaze pointer is, so the user can see what the app thinks they look at. The
- * ring is drawn above all content and takes no input. Nothing is drawn without a point.
- */
+/** The pointer's ring at the latest point of [samples]. Nothing is drawn without a point. */
 @Composable
 fun GazeCursor(samples: StateFlow<GazeSample?>, modifier: Modifier = Modifier) {
     val sample by samples.collectAsStateWithLifecycle()
-    val point = sample?.point ?: return
-    val radius = with(LocalDensity.current) { 14.dp.toPx() }
-    val stroke = with(LocalDensity.current) { 3.dp.toPx() }
-    val ring = MaterialTheme.colorScheme.primary
-    Canvas(modifier = modifier.fillMaxSize()) {
-        val centre = Offset(point.x, point.y)
-        drawCircle(Color.White, radius = radius + stroke, center = centre, style = Stroke(stroke))
-        drawCircle(ring, radius = radius, center = centre, style = Stroke(stroke))
-    }
+    sample?.point?.let { GazePointer(it, modifier) }
 }
 
 /**

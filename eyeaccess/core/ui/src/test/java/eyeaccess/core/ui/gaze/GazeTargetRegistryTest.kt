@@ -40,16 +40,37 @@ class GazeTargetRegistryTest {
     }
 
     @Test
-    fun aLaterOwnerOfTheSameIdWinsAndCannotBeRemovedByTheEarlierOne() {
+    fun aLaterOwnerOfTheSameIdCountsHoweverTheEarlierOneMovesAndGoes() {
         val registry = GazeTargetRegistry()
+        val back = TargetId("a")
         var calls = ""
+        fun assertLaterOwnerCounts() {
+            registry.actionFor(back)!!.invoke()
+            assertEquals("B", calls)
+            calls = ""
+            assertEquals(50f, registry.target(back)!!.bounds.left)
+            assertEquals(1, registry.targets().size)
+        }
         registry.put(ownerA, target("a", 0f)) { calls += "A" }
         registry.put(ownerB, target("a", 50f)) { calls += "B" }
+        assertLaterOwnerCounts()
+        registry.put(ownerA, target("a", 5f)) { calls += "A" }
+        assertLaterOwnerCounts()
+        assertTrue(registry.remove(back, ownerA))
+        assertLaterOwnerCounts()
+    }
 
-        assertFalse(registry.remove(TargetId("a"), ownerA))
-        registry.actionFor(TargetId("a"))!!.invoke()
-        assertEquals("B", calls)
-        assertEquals(50f, registry.target(TargetId("a"))!!.bounds.left)
+    @Test
+    fun anEarlierOwnerOfTheSameIdCountsAgainWhenTheLaterOneGoes() {
+        val registry = GazeTargetRegistry()
+        registry.put(ownerA, target("a", 0f)) {}
+        registry.put(ownerB, target("a", 50f)) {}
+        registry.put(ownerA, target("a", 5f)) {}
+
+        assertTrue(registry.remove(TargetId("a"), ownerB))
+        assertEquals(5f, registry.target(TargetId("a"))!!.bounds.left)
+        assertTrue(registry.remove(TargetId("a"), ownerA))
+        assertEquals(0, registry.size)
     }
 
     @Test

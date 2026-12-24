@@ -1,7 +1,7 @@
 # EyeAccess: Device test procedures
 
-**Status:** D-1 to D-7 written in Phase 2 (9 December 2026); D-8 to D-10 added in Phase 5 (11 December 2026); D-11 to D-13 added in Phase 6 (18 December 2026; D-13 step 2.6 added on 20 December); D-14 added in Phase 7 (21 December 2026); D-15 added in Phase 8 (23 December 2026), when D-11 and D-12 also gained the new screens. **None has been run yet**, so no device results exist.
-**Related:** [Test plan](../TEST_PLAN.md) §3.2, §4.3 and §7 · [Project plan](../PROJECT_PLAN.md) Gates G2 and G5 · [Architecture](../ARCHITECTURE.md) §3.4, §11, §13.2 and §18 · [Decisions](../DECISIONS.md) ADR-032, ADR-033, ADR-036 to ADR-042 and ADR-045 to ADR-047 · [Study protocol](STUDY_PROTOCOL.md), which needs D-1 to D-3 and D-11 to D-13 first
+**Status:** D-1 to D-7 written in Phase 2 (9 December 2026); D-8 to D-10 added in Phase 5 (11 December 2026); D-11 to D-13 added in Phase 6 (18 December 2026; D-13 step 2.6 added on 20 December); D-14 added in Phase 7 (21 December 2026); D-15 added in Phase 8 (23 December 2026; the screen check in step 3 on 24 December), when D-11 and D-12 also gained the new screens. **None has been run yet**, so no device results exist.
+**Related:** [Test plan](../TEST_PLAN.md) §3.2, §4.3 and §7 · [Project plan](../PROJECT_PLAN.md) Gates G2 and G5 · [Architecture](../ARCHITECTURE.md) §3.4, §11, §13.2 and §18 · [Decisions](../DECISIONS.md) ADR-032, ADR-033, ADR-036 to ADR-042 and ADR-045 to ADR-047 · [Study protocol](STUDY_PROTOCOL.md), which needs D-1 to D-3, D-11 to D-13 and step 3 of D-15 first
 
 > These procedures are for the development team's own checks of the camera pipeline on real devices. They are not a study with participants. EyeAccess has **not** been tested with people with disabilities and must not be described as ready for them.
 
@@ -87,7 +87,7 @@ Start from a fresh installation: uninstall EyeAccess and install it again.
 
 ### D-2 Camera only while the screen is visible (TP-INST-05, manual)
 
-Android 12 and later shows an indicator in the status bar while any app uses the camera.
+Android 12 and later shows an indicator in the status bar while any app uses the camera. Do this before the first calibration, or with *Use eye control* off in EyeAccess's settings: with a calibration the camera also runs on every other screen of EyeAccess (ADR-022).
 
 1. Open Camera setup. The camera indicator appears.
 2. Press Home. The indicator disappears shortly afterwards.
@@ -283,7 +283,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
    - complete these workflows: onboarding to *Home* (after *Delete all data*); change the dwell time; open *Settings*, *Privacy policy*, read it to the end and go back, then choose *Delete all data* and cancel; type `hello` on *Try the keyboard* and select *Done*; in the browser, type `www.gov.uk`, open *Links* (if it finds nothing, choose *Down* and open it again), follow a link, go *Back*;
    - check that notices are read aloud: the confirmation of *Delete all data*, and the rest reminder (set *Rest reminders* to 10 minutes and keep eye control on for 10 minutes, with TalkBack on, in a separate run).
 3. **Largest text.** On Android 14 or later: *Settings*, *Accessibility*, *Display size and text*, *Font size*, to the largest. Open every screen of steps 1 and 2. Text is not cut off or overlapped, every control can still be reached (by scrolling if needed), and the keyboard's keys still show their letters.
-4. **Contrast in use.** With eye control on, look at the gaze pointer, the dwell progress ring and the scanning highlight on light and dark parts of the screens (including a web page). Note any place where they are hard to see.
+4. **Contrast in use.** With eye control on, look at the gaze pointer, the dwell progress ring and the scanning highlight on light and dark parts of the screens, and on a web page with a white ground and one with photographs. Do it once in the phone's light mode and once in its dark mode, each with *High contrast* on and off. Note any place where they are hard to see.
 
 **Pass:** no Scanner finding of type content label, touch target or contrast on an EyeAccess control remains without either a fix or a recorded reason; every TalkBack workflow is completed and every control is reached and named; no text is cut off at the largest font size. Record every finding even when it passes.
 
@@ -405,7 +405,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 
 1. **First start without internet.** Turn on airplane mode and open the app. Read the welcome screen and choose *Continue*. Further down on *Home*, open *Privacy policy* and read it. Go back and open *About*, *Licences and notices* and there *Read the notice: MediaPipe Tasks*. All of it opens without the internet. On the version from Google Play, the privacy policy names the developer and a contact. On the build that CI signs it says "This is a test version that has not been published", which is right there.
 2. **Language and typing.** On Android 13 or later: *Settings*, *Language*, *Ελληνικά*. Every screen is in Greek even when the phone is set to English. This shows that Google Play delivered both languages. Then open *Try the keyboard*, type a few letters, turn the phone sideways and back: the letters are still there, and in both positions no word is broken and no key is cut.
-3. **Camera and eye control.** Run D-1 (permission), D-2 (camera only while visible) and D-5 (speed). Then calibrate, look at five buttons on *Home* one after another and write down how many were selected as you meant. This is a check that it works, not a measurement (that is TP-ACC-01).
+3. **Camera and eye control.** Run D-1 (permission), D-2 (camera only while visible) and D-5 (speed). Then calibrate, look at five buttons on *Home* one after another and write down how many were selected as you meant. This is a check that it works, not a measurement (that is TP-ACC-01). **Then check that the screen stays on** (TP-INST-14). In the phone's own display settings, set the screen timeout to its shortest value. With EyeAccess open in the mount and the calibration saved, touch nothing for two minutes: the screen stays on. Select *Pause* and wait two minutes again: it stays on. Turn *Use eye control* off in EyeAccess's settings and wait: the screen goes dark after the time you set. Afterwards turn eye control on again and put the phone's timeout back.
 4. **Accessibility.** Run D-11 (Accessibility Scanner, TalkBack, largest text) and D-12 (Switch Access, Voice Access) on this build.
 5. **Network.** Run D-8 (a) if you can. Without a computer: *Settings*, *Apps*, *EyeAccess*, *Mobile data & Wi-Fi* (the name differs between phones) shows how much data the app used. Use everything except the browser for 10 minutes. The figure stays at 0 B.
 6. **16 KB pages (TP-REL-02).** On a phone with the developer option *Boot with 16KB page size* (Pixel 8, 8 Pro, 8a, 9, 9 Pro, 9 Pro XL and 9a, with the updates named in Android's page-size guide): turn it on, let the phone restart, and check that `adb shell getconf PAGE_SIZE` prints `16384`. Then run steps 1 and 3 and open a page in the browser. Turn the option off again afterwards. The guide does not say whether the option erases the phone, so **read what the phone says before you agree, and use a phone without personal data.**
@@ -518,6 +518,7 @@ D-15 RELEASE BUILD ON A PHONE  (from Google Play / own signed APK; version code)
   1 Without internet: all texts opened (yes / no); developer and contact named (yes / no):
   2 Greek on a phone set to English (yes / no):
   3 D-1:  D-2:  D-5 above;  buttons selected as meant (of 5):
+    Screen stayed on for 2 minutes: following (yes / no), paused (yes / no); went dark with eye control off (yes / no):
   4 D-11 and D-12: see above
   5 Data used in 10 minutes without the browser:
   6 16 KB: PAGE_SIZE printed:  app ran (yes / no / not run):  message or crash:

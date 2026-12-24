@@ -386,6 +386,34 @@ class BrowserScreenTest {
         logResult("TP-INST-09 questions: $length px longer than its space, read, answered yes, no and with text")
     }
 
+    /**
+     * The process of a page can end at any time. Then a list of its links, which is of no use any
+     * more, must not hide the notice that says so, and there must be a way back to the page. The tab
+     * is told as WebView tells it (TP-SEC-08 ends the process of a page itself).
+     */
+    @Test
+    fun aPageThatEndsClosesItsListAndCanBeReloaded() {
+        typeAddress(server.url("/"))
+        awaitPage("first")
+        click(text(R.string.browser_links))
+        awaitNode(hasText(element(R.string.browser_kind_link, "Second page")), "The list of links")
+        onMain { tab.onRendererGone(checkNotNull(tab.webView), crashed = true) }
+        assertShown(hasText(text(R.string.browser_renderer_title)), "The notice that the page stopped working")
+        for (id in listOf(R.string.browser_links, R.string.browser_select_area, R.string.browser_scroll_down)) {
+            control(text(id)).assertIsNotEnabled()
+        }
+        // An action that failed because of it says less than that notice.
+        onMain { tab.showNotice(BrowserNotice.ActionFailed) }
+        assertEquals(BrowserNotice.RendererGone(crashed = true), tab.state.value.notice)
+
+        click(text(R.string.browser_notice_dismiss))
+        click(text(R.string.browser_menu))
+        click(text(R.string.browser_reload))
+        awaitPage("first")
+        assertNull(tab.state.value.notice)
+        logResult("TP-INST-09 a page that ended: its list closed for the notice, loaded again from the menu")
+    }
+
     @Test
     fun tabsKeepTheirPagesAndStopAtFour() {
         typeAddress(server.url("/"))

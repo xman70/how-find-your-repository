@@ -94,11 +94,13 @@ private val HighContrastLightColors: ColorScheme = lightColorScheme(
 )
 
 private val StandardLightColors: ColorScheme = lightColorScheme(
-    primary = Color(0xFF2459A8),
+    // 9.2:1 against surface. The pointer and the scanning highlight are drawn in these two colours over
+    // web pages of any colour. From 9:1 on, one of the two has 3:1 or more on every page (W3C, C40).
+    primary = Color(0xFF1A4480),
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFD8E2FF),
     onPrimaryContainer = Color(0xFF001A41),
-    secondary = Color(0xFF2459A8),
+    secondary = Color(0xFF1A4480),
     onSecondary = Color(0xFFFFFFFF),
     secondaryContainer = Color(0xFFD8E2FF),
     onSecondaryContainer = Color(0xFF001A41),

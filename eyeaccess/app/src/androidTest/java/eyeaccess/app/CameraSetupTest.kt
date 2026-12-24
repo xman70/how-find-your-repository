@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.View
+import android.view.ViewGroup
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.hasText
@@ -26,6 +28,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -57,6 +60,7 @@ import eyeaccess.feature.settings.R as SettingsR
  * - Phase 4 (ADR-022): with a calibration, the background session runs the camera on every
  *   screen; turning eye control off in Settings stops it, after a warning, and keeps the
  *   calibration.
+ * - TP-INST-14 (ADR-022): the screen stays on while the camera follows the eyes or the head.
  *
  * Granting the permission cannot be undone inside the test (revoking it ends the app's
  * process, and with it the test), so the steps run in name order and the step without the
@@ -278,6 +282,56 @@ class CameraSetupTest {
         screens.awaitCondition("the background session to start the tracker again") { status.state != TrackingState.STOPPED }
         screens.assertShown(hasText(pause) and hasClickAction(), "The pause button again")
     }
+
+    /**
+     * TEST_PLAN TP-INST-14 (ADR-022). To Android, a selection with the eyes or the head is no use of
+     * the phone, so the app itself must keep the screen on while there is a pointer, also a paused
+     * one. Without a pointer the screen goes dark as in any other app. The release check watches a
+     * screen that nobody touches; this test looks at what the app asks for.
+     */
+    @Test
+    fun step6_theScreenStaysOnWhileThereIsAPointer() {
+        grantCamera()
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        scenario.onActivity { activity = WeakReference(it) }
+        compose.waitForIdle()
+        screens.assertHeading(R.string.onboarding_title)
+        screens.click(screens.text(R.string.onboarding_continue))
+        screens.awaitCondition("the window to be measured") { container.screenGeometry.value != null }
+        assertFalse("The screen is kept on although nothing follows the eyes yet", keepsScreenOn())
+
+        runBlocking { container.calibrationRepository.save(fixtureProfile(container.screenGeometry.value!!)) }
+        screens.awaitCondition("the screen to be kept on while there is a pointer") { keepsScreenOn() }
+
+        // Camera setup keeps it on as well, and leaving it must not end that for the pointer.
+        screens.click(screens.text(R.string.home_camera_setup))
+        screens.assertHeading(CalibrationR.string.camera_setup_title)
+        assertTrue("The screen may go dark during Camera setup", keepsScreenOn())
+        Espresso.pressBack()
+        compose.waitForIdle()
+        val settings = screens.text(R.string.home_settings)
+        screens.assertShown(hasText(settings) and hasClickAction(), "Home control \"$settings\"")
+        assertTrue("The screen may go dark after Camera setup", keepsScreenOn())
+
+        // A paused pointer waits to be resumed without a touch.
+        screens.click(screens.text(R.string.gaze_pause))
+        val resume = screens.text(R.string.gaze_resume)
+        screens.assertShown(hasText(resume) and hasClickAction(), "The resume button")
+        assertTrue("The screen may go dark while the pointer is paused", keepsScreenOn())
+
+        runBlocking { container.settingsRepository.update { it.copy(eyeControlEnabled = false) } }
+        screens.awaitCondition("the screen to be left to Android after eye control was turned off") { !keepsScreenOn() }
+    }
+
+    /** Whether a view of the activity asks Android to keep the screen on, which it does while the window is visible. */
+    private fun keepsScreenOn(): Boolean {
+        var asked = false
+        scenario.onActivity { asked = asksToKeepScreenOn(it.window.decorView) }
+        return asked
+    }
+
+    private fun asksToKeepScreenOn(view: View): Boolean =
+        view.keepScreenOn || (view is ViewGroup && (0 until view.childCount).any { asksToKeepScreenOn(view.getChildAt(it)) })
 
     /**
      * Waits for the tracker to stop and logs how long that took. If it has not stopped within

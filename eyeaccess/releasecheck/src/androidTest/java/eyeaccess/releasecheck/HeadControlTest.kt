@@ -1,5 +1,6 @@
 package eyeaccess.releasecheck
 
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -16,6 +17,10 @@ import org.junit.runner.RunWith
  *
  * It begins with eye control turned off, as someone does for whom eye gaze does not work. Setting up
  * head control must turn it on again, because there is no pointer without it (ADR-022).
+ *
+ * On the way it leaves the phone untouched twice. Without a pointer the screen goes dark, as Android
+ * always does; with one, even paused, it must stay lit, because nobody who cannot touch it could get
+ * it back (TP-INST-14, ADR-022). The first half shows that the second one can fail on this device.
  *
  * This is head control, not eye tracking, and a picture never moves: the pointer rests in the middle
  * of the screen, because that is where head control puts a head that stays as it was when its centre
@@ -34,6 +39,13 @@ class HeadControlTest : ReleaseTest() {
         app.click(eyeControl)
         app.click(app.texts["settings_eye_control_turn_off"])
         app.awaitCondition("eye control to be off") { !app.isOn(eyeControl) }
+        val untouchedFrom = SystemClock.uptimeMillis()
+        untouched {
+            app.awaitCondition("the screen to go dark without a pointer", 4 * SCREEN_TIMEOUT_MILLIS) { !power.isInteractive }
+        }
+        val darkAfter = (SystemClock.uptimeMillis() - untouchedFrom) / 1_000
+        app.awaitHeading(app.texts["settings_title"])
+
         app.click(app.texts["settings_controls"])
         app.awaitHeading(app.texts["controls_title"])
         val eyeControlIsOff = app.texts["controls_eye_control_off_title"]
@@ -64,6 +76,12 @@ class HeadControlTest : ReleaseTest() {
         awaitHome()
 
         app.toTop()
+        untouched {
+            SystemClock.sleep(UNTOUCHED_MILLIS)
+            assertTrue("The screen went dark although there is a pointer", power.isInteractive)
+        }
+        report("screen", "dark within $darkAfter s without a pointer; still lit after ${UNTOUCHED_MILLIS / 1_000} s with a paused one")
+
         app.clickDescription(resume)
         app.settle()
         Screenshots.save("en-23-head-pointer")
@@ -91,7 +109,32 @@ class HeadControlTest : ReleaseTest() {
         throw AssertionError("The pointer opened nothing on any page of Home. The screen shows:\n${app.screen()}")
     }
 
+    private val power = InstrumentationRegistry.getInstrumentation().context.getSystemService(PowerManager::class.java)
+
+    /**
+     * Runs [block] under Android's own rule for a phone that nobody touches: the screen goes dark after
+     * [SCREEN_TIMEOUT_MILLIS]. Otherwise scripts/release_check.py keeps it lit, so that a slow step never
+     * ends in the dark.
+     */
+    private fun untouched(block: () -> Unit) {
+        // A screensaver would count as lit.
+        shell("settings put secure screensaver_enabled 0")
+        shell("settings put system screen_off_timeout $SCREEN_TIMEOUT_MILLIS")
+        shell("svc power stayon false")
+        try {
+            block()
+        } finally {
+            shell("svc power stayon true")
+            shell("input keyevent KEYCODE_WAKEUP")
+            shell("wm dismiss-keyguard")
+        }
+    }
+
     private companion object {
+        /** More than Android's own minimum of 10 seconds. */
+        const val SCREEN_TIMEOUT_MILLIS = 15_000L
+        const val UNTOUCHED_MILLIS = 3 * SCREEN_TIMEOUT_MILLIS
+
         /** Several times the dwell time, for a slow emulator. */
         const val PATIENCE_MILLIS = 8_000L
         const val POLL_MILLIS = 200L

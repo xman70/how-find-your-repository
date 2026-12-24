@@ -38,7 +38,7 @@
 These are part of the architecture and are tested (see [TEST_PLAN.md](TEST_PLAN.md) §7):
 
 - Eye tracking runs **only on the device**. Camera images are processed in memory and are **never saved or uploaded**.
-- The camera runs only while EyeAccess is visible: on Camera setup, during calibration and, once eye control is calibrated and on, on every screen, including while eye control is paused. **Settings → Use eye control** turns it off while keeping the calibration; because eye control cannot then turn itself back on, the app warns first. Android's camera permission can be turned off at any time.
+- The camera runs only while EyeAccess is visible: on Camera setup, during calibration and, once eye control is calibrated and on, on every screen, including while eye control is paused. **Settings → Use eye control** turns it off while keeping the calibration; because eye control cannot then turn itself back on, the app warns first. While the camera follows the eyes or the head, the screen stays on too, because Android counts only touches and keys as use of the phone (ADR-022). Android's camera permission can be turned off at any time.
 - **No analytics, crash-reporting or advertising SDKs.** No recording of user activity, and no collection of typed text: typed text stays in memory, in the keyboard and the field it was typed for, and a canary test checks that it reaches no file or log (TEST_PLAN TP-PRIV-06).
 - Only the settings that are needed are stored: preferences, calibration parameters and bookmarks. **Delete all data** is available in Settings.
 - **Speech**, when the user turns it on, uses the text-to-speech engine installed on the device. EyeAccess offers only voices that the engine reports as installed and not needing the network, and it stores and logs none of the text it speaks. Whether an engine sends anything elsewhere is up to the engine, which the user chooses in Android's settings (ADR-041).
@@ -51,7 +51,7 @@ These are part of the architecture and are tested (see [TEST_PLAN.md](TEST_PLAN.
 |---|---|
 | [docs/FEASIBILITY_REPORT.md](docs/FEASIBILITY_REPORT.md) | Evidence-based feasibility assessment (Harvard references), MVP, risks |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Modules, data flow, interfaces, WebView hardening, privacy architecture, dependency matrix |
-| [DECISIONS.md](DECISIONS.md) | Architecture decision records ADR-001 to ADR-051 (updated in Phases 1 to 8) |
+| [DECISIONS.md](DECISIONS.md) | Architecture decision records ADR-001 to ADR-052 (updated in Phases 1 to 8) |
 | [PROJECT_PLAN.md](PROJECT_PLAN.md) | Roadmap for Phases 0–8, gates G1–G8, risk register, owner decisions, next instruction |
 | [TEST_PLAN.md](TEST_PLAN.md) | Unit, instrumented, accuracy, usability, security and privacy tests; device matrix; release checklist |
 | [docs/DEVICE_TESTS.md](docs/DEVICE_TESTS.md) | Step-by-step procedures and a results template for tests on devices and emulators (Phase 2: permission flow, benchmark, 30-minute soak, storage check; Phase 5: network audit, transfer check, recents screenshot; Phase 6: Accessibility Scanner, TalkBack, Switch Access, Voice Access and the new modes with a real face, D-11 to D-13; Phase 7: the two experiments on a test phone, D-14; Phase 8: the release build on a phone, D-15) |
