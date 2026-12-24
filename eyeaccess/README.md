@@ -42,7 +42,7 @@ These are part of the architecture and are tested (see [TEST_PLAN.md](TEST_PLAN.
 - **No analytics, crash-reporting or advertising SDKs.** No recording of user activity, and no collection of typed text: typed text stays in memory, in the keyboard and the field it was typed for, and a canary test checks that it reaches no file or log (TEST_PLAN TP-PRIV-06).
 - Only the settings that are needed are stored: preferences, calibration parameters and bookmarks. **Delete all data** is available in Settings.
 - **Speech**, when the user turns it on, uses the text-to-speech engine installed on the device. EyeAccess offers only voices that the engine reports as installed and not needing the network, and it stores and logs none of the text it speaks. Whether an engine sends anything elsewhere is up to the engine, which the user chooses in Android's settings (ADR-041).
-- The only network use is the built-in browser, for the sites the user opens and what their pages load. Certificate validation is never disabled. The browser keeps no history; cookies and site data stay until **Clear browsing data** or **Delete all data**. WebView's metrics upload is turned off. From Android 13, the screenshot the system keeps for the recents screen is turned off too.
+- The only network use is the built-in browser, for the sites the user opens and what their pages load. Certificate validation is never disabled. The browser saves no list of visited pages: each tab remembers its pages, for Back and Forward, in memory only. Cookies and site data stay until **Clear browsing data** or **Delete all data**. Every website can see the app's identifier, because Android's browser component sends it with each request (ADR-051). WebView's metrics upload is turned off. From Android 13, the screenshot the system keeps for the recents screen is turned off too.
 - The one optional cloud service is **Google Safe Browsing**, which checks the addresses of pages against Google's lists of dangerous sites. It is off by default; only the user can turn it on, in Settings, where it is explained (ADR-032). Any future cloud feature would likewise be off by default and would need informed consent.
 
 ## Documents
@@ -66,7 +66,7 @@ These are part of the architecture and are tested (see [TEST_PLAN.md](TEST_PLAN.
 
 ## Repository layout
 
-This folder is **self-contained**. The repository root holds an unrelated Python project that EyeAccess does not use or modify (ADR-002). From Phase 1, the Gradle project lives here: `eyeaccess/settings.gradle.kts`, `eyeaccess/app/`, `eyeaccess/core/…` and `eyeaccess/feature/…`. The Phase 7 experiments are in `eyeaccess/spike/…`; the debug and release builds of the app contain none of them. `eyeaccess/releasecheck/` holds the tests of the release build (Phase 8), and `eyeaccess/build-logic/` the project's own build plugins.
+This folder is **self-contained**. The repository root holds an unrelated Python project that EyeAccess does not use or modify (ADR-002). EyeAccess is on the branch `claude/wonderful-rubin-h1p3bi`; the repository's default branch does not have this folder. From Phase 1, the Gradle project lives here: `eyeaccess/settings.gradle.kts`, `eyeaccess/app/`, `eyeaccess/core/…` and `eyeaccess/feature/…`. The Phase 7 experiments are in `eyeaccess/spike/…`; the debug and release builds of the app contain none of them. `eyeaccess/releasecheck/` holds the tests of the release build (Phase 8), and `eyeaccess/build-logic/` the project's own build plugins.
 
 ## Building
 

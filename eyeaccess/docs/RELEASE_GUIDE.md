@@ -14,7 +14,7 @@
 | Step | What | Needed before |
 |---|---|---|
 | 1 | Make the open decisions (§2) | Steps 3 to 10 |
-| 2 | Run the phone checks on the release build (§3). CI offers one that is signed for tests, so this needs no account, no key and no computer. **You can do it now, before step 1** | The closed test |
+| 2 | Run the phone checks on the release build (§3). CI offers one that is signed for tests, so this needs only the phone and your GitHub sign-in: no developer account, no key and no computer. **You can do it now, before step 1** | The closed test |
 | 3 | Open a developer account (§4) | The first upload |
 | 4 | Make your upload key (§5) | The first upload |
 | 5 | Put the decisions into the project (§6) | The build you upload |
@@ -55,9 +55,17 @@ Write down what fails. A failure in D-1, D-2 or D-8 stops the closed test.
 
 ## 5. Your upload key
 
-You sign what you upload with your **upload key**. Google keeps a second key, the app signing key, and signs what users install (Play App Signing). If you lose the upload key, Google can replace it. Do these steps in Android Studio on your own computer (Android Developers, 2026au):
+You sign what you upload with your **upload key**. Google keeps a second key, the app signing key, and signs what users install (Play App Signing). If you lose the upload key, Google can replace it. Do these steps in Android Studio on your own computer (Android Developers, 2026au).
 
-1. Open the folder `eyeaccess` in Android Studio.
+**First get the code.** It is on the branch `claude/wonderful-rubin-h1p3bi`. The repository's default branch holds another project and has no `eyeaccess` folder. This command, which needs Git, puts the right branch into a new folder `how-find-your-repository`:
+
+```bash
+git clone --branch claude/wonderful-rubin-h1p3bi https://github.com/xman70/how-find-your-repository.git
+```
+
+You need Android Studio Rabbit 2 (2026.2.2) or newer; older versions cannot open this project (Android Developers, 2026bf). Then:
+
+1. Open the folder `how-find-your-repository/eyeaccess` in Android Studio. The first time, it downloads what the project needs, which takes a while.
 2. Choose *Build* → *Generate Signed Bundle/APK* → *Android App Bundle* → *Next*.
 3. Below *Key store path*, choose *Create new*.
 4. Save the file, for example `eyeaccess-upload.jks`, **outside the project folder**.
@@ -172,7 +180,7 @@ Send this text with the link, after replacing the words in square brackets.
 > - It is a test version. Eye control may not work well, or not at all, on your phone.
 > - It is not for emergencies and must not be your only way to communicate. Keep your usual phone functions at hand.
 > - It is not a medical device.
-> - It uses the front camera to find your face and eyes. The pictures stay in your phone's memory and are never saved or sent.
+> - It uses the front camera to find your face and eyes. Your phone works on each picture for a moment and then discards it. Pictures are never saved or sent.
 > - Stop whenever you want, and rest your eyes often.
 >
 > How to join: open [link], choose to become a tester, and install the app from Google Play. Please stay in the test for at least 14 days.
@@ -189,7 +197,7 @@ Send this text with the link, after replacing the words in square brackets.
 > - Είναι δοκιμαστική έκδοση. Ο έλεγχος με τα μάτια μπορεί να μη λειτουργεί καλά ή και καθόλου στο τηλέφωνό σας.
 > - Δεν είναι για έκτακτες ανάγκες και δεν πρέπει να είναι ο μοναδικός τρόπος επικοινωνίας σας. Να έχετε διαθέσιμες τις συνηθισμένες λειτουργίες του τηλεφώνου σας.
 > - Δεν είναι ιατρική συσκευή.
-> - Χρησιμοποιεί την μπροστινή κάμερα για να βρίσκει το πρόσωπο και τα μάτια σας. Οι εικόνες μένουν στη μνήμη του τηλεφώνου σας και ποτέ δεν αποθηκεύονται ούτε αποστέλλονται.
+> - Χρησιμοποιεί την μπροστινή κάμερα για να βρίσκει το πρόσωπο και τα μάτια σας. Το τηλέφωνό σας επεξεργάζεται κάθε εικόνα για μια στιγμή και μετά την απορρίπτει. Οι εικόνες ποτέ δεν αποθηκεύονται ούτε αποστέλλονται.
 > - Σταματήστε όποτε θέλετε και ξεκουράζετε συχνά τα μάτια σας.
 >
 > Για να συμμετάσχετε: ανοίξτε τον σύνδεσμο [σύνδεσμος], επιλέξτε να γίνετε δοκιμαστής και εγκαταστήστε την εφαρμογή από το Google Play. Παρακαλούμε μείνετε στη δοκιμή για τουλάχιστον 14 ημέρες.
@@ -200,4 +208,4 @@ Send this text with the link, after replacing the words in square brackets.
 
 ## 13. Sources
 
-Google Play Console Help (n.d.m, n.d.n, n.d.o, n.d.p, n.d.s, n.d.t, n.d.v, n.d.ab, n.d.ad) and Android Developers (2026au): full references in the [feasibility report](FEASIBILITY_REPORT.md), read on 23 December 2026. The names of menus are Google's on that day and may change.
+Google Play Console Help (n.d.m, n.d.n, n.d.o, n.d.p, n.d.s, n.d.t, n.d.v, n.d.ab, n.d.ad) and Android Developers (2026au, 2026bf): full references in the [feasibility report](FEASIBILITY_REPORT.md), read on 23 and 24 December 2026. The names of menus are Google's on that day and may change.

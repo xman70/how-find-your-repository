@@ -161,7 +161,7 @@ The gaze pilot's labelling applies here too: the results are **non-representativ
 
 - §1 applies: ethics review where required, the exclusions and the consent points 1 to 5. The consent also says that:
   6. the participant browses only the pages of the task sheet, signs in nowhere and types nothing personal;
-  7. the websites visited receive the requests as from any browser: the phone's internet address and the pages asked for. EyeAccess itself sends nothing anywhere (ADR-015) and keeps no history; the experimenter clears the browsing data and removes the bookmark after the session.
+  7. the websites visited receive the requests as from any browser: the phone's internet address and the pages asked for. EyeAccess itself sends nothing anywhere (ADR-015) and saves no list of the pages visited (each tab remembers its pages in memory until it closes); the experimenter clears the browsing data and removes the bookmark after the session.
 - Each participant browses in a language they read and write fluently: English (`en.wikipedia.org`) or Greek (`el.wikipedia.org`). The phone's language, and so the app's, is set to the same language.
 - **At least 5 participants.** People from the earlier pilots may take part; record whether they did.
 

@@ -52,6 +52,8 @@ cd eyeaccess
 
 The application ID is `com.example.eyeaccess`, a placeholder until you choose the permanent one (decision D2). Open EyeAccess, finish onboarding and choose **Camera setup** on the home screen.
 
+**In these procedures, *Home* is the screen with the title *EyeAccess*.** It opens after the welcome screen's *Continue*, and later whenever the app starts.
+
 ## 4. Before each measurement session
 
 1. Charge the device to at least 80 %. For the soak test (D-6), unplug the charger.
@@ -397,10 +399,10 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 **Set-up.** Use one of these builds. Remove a debug build of EyeAccess first: it has the same application ID but another signature, so Android refuses to replace it. Removing it deletes its data.
 
 - **Best:** the version from Google Play's internal test ([RELEASE_GUIDE.md](RELEASE_GUIDE.md) §10).
-- **Before you have an account or a key:** the release build that CI signs for tests (§3, "The release build"). It needs no computer. It is the same code as the release, but it is signed with a key that CI makes and throws away, so step 7 cannot be done with it.
+- **Before you have a developer account or a key:** the release build that CI signs for tests (§3, "The release build"). It needs no computer. It is the same code as the release, but it is signed with a key that CI makes and throws away, so step 7 cannot be done with it.
 - **With your own upload key:** in Android Studio, *Build*, *Generate Signed Bundle/APK*, *APK*, your key, *release*; then `adb install app-release.apk`.
 
-1. **First start without internet.** Turn on airplane mode and open the app. Read the welcome screen, open *Home*, *Privacy policy*, then *About*, *Licences and notices* and the MediaPipe notice. All of it opens without the internet. The privacy policy names the developer and a contact (not "This is a test version that has not been published").
+1. **First start without internet.** Turn on airplane mode and open the app. Read the welcome screen and choose *Continue*. Further down on *Home*, open *Privacy policy* and read it. Go back and open *About*, *Licences and notices* and there *Read the notice: MediaPipe Tasks*. All of it opens without the internet. On the version from Google Play, the privacy policy names the developer and a contact. On the build that CI signs it says "This is a test version that has not been published", which is right there.
 2. **Language and typing.** On Android 13 or later: *Settings*, *Language*, *Ελληνικά*. Every screen is in Greek even when the phone is set to English. This shows that Google Play delivered both languages. Then open *Try the keyboard*, type a few letters, turn the phone sideways and back: the letters are still there, and in both positions no word is broken and no key is cut.
 3. **Camera and eye control.** Run D-1 (permission), D-2 (camera only while visible) and D-5 (speed). Then calibrate, look at five buttons on *Home* one after another and write down how many were selected as you meant. This is a check that it works, not a measurement (that is TP-ACC-01).
 4. **Accessibility.** Run D-11 (Accessibility Scanner, TalkBack, largest text) and D-12 (Switch Access, Voice Access) on this build.

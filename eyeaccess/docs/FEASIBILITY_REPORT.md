@@ -616,6 +616,8 @@ Android Developers (2026bd) *apksigner*. Last updated 5 March 2026. Available at
 
 Android Developers (2026be) *Use window size classes*. Last updated 9 December 2026. Available at: https://developer.android.com/develop/ui/compose/layouts/adaptive/use-window-size-classes (Accessed: 24 December 2026). *(Added in Phase 8.)*
 
+Android Developers (2026bf) *About Android Gradle plugin*. Last updated 22 December 2026. Available at: https://developer.android.com/build/releases/about-agp (Accessed: 24 December 2026). *(Added in Phase 8.)*
+
 Arif, A.S. and Stuerzlinger, W. (2009) 'Analysis of text entry performance metrics', in *2009 IEEE Toronto International Conference: Science and Technology for Humanity (TIC-STH)*. IEEE. doi: 10.1109/TIC-STH.2009.5444533. *(Added in Phase 4.)*
 
 Betke, M., Gips, J. and Fleming, P. (2002) 'The Camera Mouse: visual tracking of body features to provide computer access for people with severe disabilities', *IEEE Transactions on Neural Systems and Rehabilitation Engineering*. doi: 10.1109/TNSRE.2002.1021581. *(Added in Phase 6. The SciSpace record names an IEEE EMBS conference as the venue; its publisher field and the DOI are those of the journal named here.)*
