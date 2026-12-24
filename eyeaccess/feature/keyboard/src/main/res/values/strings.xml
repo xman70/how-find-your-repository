@@ -46,6 +46,7 @@
     <string name="keyboard_key_confirm_clear">Clear all</string>
     <string name="keyboard_key_discard">Discard</string>
     <string name="keyboard_key_more">More (%1$d of %2$d)</string>
+    <string name="keyboard_key_more_label">More %1$d/%2$d</string>
     <string name="keyboard_key_keep_text">Keep the text</string>
     <string name="keyboard_key_keep_typing">Keep typing</string>
     <string name="keyboard_key_close">Close</string>

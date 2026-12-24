@@ -10,21 +10,31 @@ internal class TouchTyping(private val app: AppDriver) {
         app.awaitCondition("the keyboard's keys") { isKey(app.texts["keyboard_key_done"]) || moreKey() != null }
     }
 
-    /** Types [text]: a character has a key of its own (Level A), or its group's key comes first (Level B). */
+    /** Types [text] and checks after each character that the keyboard shows it. */
     fun type(text: String) {
+        var expected = preview()
         for (char in text) {
-            if (char == ' ') {
-                select("keyboard_key_space")
-                continue
-            }
-            val key = char.toString()
-            turnPagesTo("a key for the next character") { isKey(key) || groupWith(char) != null }
-            if (!isKey(key)) {
-                app.clickDescription(checkNotNull(groupWith(char)) { "The group of the next character has gone" })
-                turnPagesTo("the next character in its group") { isKey(key) }
-            }
-            app.clickDescription(key)
+            typeCharacter(char)
+            expected += char
+            awaitText(expected)
         }
+    }
+
+    /** Waits until the keyboard shows exactly [text]. */
+    fun awaitText(text: String) = app.awaitCondition("\"$text\" as the typed text") { preview() == text }
+
+    /** A character has a key of its own (Level A), or its group's key comes first (Level B). */
+    private fun typeCharacter(char: Char) {
+        if (char == ' ') return select("keyboard_key_space")
+        val key = char.toString()
+        turnPagesTo("a key for the next character") { isKey(key) || groupWith(char) != null }
+        if (isKey(key)) return app.clickDescription(key)
+        app.clickDescription(checkNotNull(groupWith(char)) { "The group of the next character has gone" })
+        turnPagesTo("the next character in its group") { isKey(key) }
+        app.clickDescription(key)
+        // A group closes after one character, and accessibility services have to notice it: whoever
+        // relies on them would otherwise hear the name of a key that is no longer there.
+        app.awaitCondition("the group of keys closed") { !isKey(app.texts["keyboard_key_close"]) }
     }
 
     /** Selects the key described by the text called [name]. */
@@ -51,11 +61,15 @@ internal class TouchTyping(private val app: AppDriver) {
         }
     }
 
-    /** The suggested words shown now; waits until there is one. */
+    /** The suggested words, once there is one and two looks in a row see the same words. */
     fun suggestions(): List<String> {
         val beginning = app.texts.beginning("keyboard_key_suggestion_description")
-        return app.await("a suggested word") {
-            app.all(By.descStartsWith(beginning)).map { it.contentDescription.removePrefix(beginning) }.distinct().ifEmpty { null }
+        var before = emptyList<String>()
+        return app.await("suggested words") {
+            val now = app.all(By.descStartsWith(beginning)).map { it.contentDescription.removePrefix(beginning) }.distinct()
+            val same = now.isNotEmpty() && now == before
+            before = now
+            now.takeIf { same }
         }
     }
 

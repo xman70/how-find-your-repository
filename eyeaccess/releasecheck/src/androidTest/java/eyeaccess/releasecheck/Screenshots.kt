@@ -1,6 +1,7 @@
 package eyeaccess.releasecheck
 
 import android.graphics.Bitmap
+import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.io.FileOutputStream
@@ -23,6 +24,18 @@ internal object Screenshots {
         return screen.copy(Bitmap.Config.ARGB_8888, false)?.apply { setHasAlpha(false) }
     }
 
+    /** As [capture], once two pictures in a row are the same, or the last one of a screen that always moves. */
+    fun captureStill(): Bitmap? {
+        var picture = capture() ?: return null
+        repeat(MAX_TRIES) {
+            SystemClock.sleep(PAUSE_MILLIS)
+            val next = capture() ?: return picture
+            if (next.sameAs(picture)) return next
+            picture = next
+        }
+        return picture
+    }
+
     fun save(name: String, screen: Bitmap? = capture()) {
         if (screen == null) return
         write(File(folder, "$name.png"), screen, Bitmap.CompressFormat.PNG, 100)
@@ -35,6 +48,8 @@ internal object Screenshots {
         FileOutputStream(file).use { check(bitmap.compress(format, quality, it)) { "Could not write ${file.name}" } }
     }
 
+    private const val MAX_TRIES = 5
+    private const val PAUSE_MILLIS = 150L
     private const val SMALL_DIVISOR = 3
     private const val SMALL_QUALITY = 60
 }

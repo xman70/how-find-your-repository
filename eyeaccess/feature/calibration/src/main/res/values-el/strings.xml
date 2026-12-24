@@ -187,9 +187,9 @@
     <!-- Quick answers, the pursuit panel (Phase 6, ADR-040) -->
     <string name="quick_title">Γρήγορες απαντήσεις</string>
     <string name="quick_back">Πίσω</string>
-    <string name="quick_help_moving">Πειραματικό. Για να επιλέξετε μια απάντηση, ακολουθήστε την με τα μάτια καθώς κινείται. Μπορείτε επίσης να την κοιτάξετε μέχρι να επιλεγεί ή να την πατήσετε.</string>
-    <string name="quick_help_still">Η μειωμένη κίνηση είναι ενεργή, οπότε οι απαντήσεις μένουν ακίνητες. Κοιτάξτε μια απάντηση μέχρι να επιλεγεί ή πατήστε την.</string>
-    <string name="quick_help_note">Το «Βοήθεια» δείχνει και εκφωνεί τη λέξη. Δεν καλεί κανέναν.</string>
+    <string name="quick_help_moving">Πειραματικό: ακολουθήστε μια απάντηση με τα μάτια ή πατήστε την.</string>
+    <string name="quick_help_still">Μειωμένη κίνηση: κοιτάξτε μια απάντηση ή πατήστε την.</string>
+    <string name="quick_help_note">Η «Βοήθεια» δεν καλεί κανέναν.</string>
     <string name="quick_answer_none">Επιλεγμένη απάντηση: καμία ακόμη</string>
     <string name="quick_yes">Ναι</string>
     <string name="quick_no">Όχι</string>

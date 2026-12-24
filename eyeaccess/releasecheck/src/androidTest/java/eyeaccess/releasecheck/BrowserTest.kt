@@ -40,7 +40,8 @@ class BrowserTest : ReleaseTest() {
         assumeTrue("The test website could not be reached:\n${app.screen()}", !app.shows(app.texts["browser_load_failed_title"]))
         assertFalse("A page with an expired certificate was opened", showsPage("expired"))
         app.find("the explanation that there is no way to continue") {
-            app.all(By.text(app.texts["browser_certificate_no_way_on"])).firstOrNull()
+            // It is the second paragraph of the message.
+            app.all(By.textContains(app.texts["browser_certificate_no_way_on"])).firstOrNull()
         }
         Screenshots.save("en-21-browser-certificate")
         report("certificate", "expired.badssl.com was refused")
@@ -101,7 +102,7 @@ class BrowserTest : ReleaseTest() {
         val field = app.await("the address target") {
             app.all(By.text(app.texts["browser_address_empty"])).firstOrNull() ?: app.all(By.descStartsWith(current)).firstOrNull()
         }
-        field.click()
+        app.touch(field)
         app.awaitHeading(app.texts["browser_address_label"])
         with(TouchTyping(app)) {
             awaitKeys()

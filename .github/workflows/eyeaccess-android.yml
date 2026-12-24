@@ -423,10 +423,10 @@ jobs:
 
       # Phase 7: the spike tests' own lines (TP-SPIKE-02 and later), by device.
       # The Choreographer lines say how smoothly an emulator ran: a dwell needs regular samples.
-      - name: Keyboard-layout and spike measurements from the emulator tests
+      - name: Keyboard-layout, label and spike measurements from the emulator tests
         if: ${{ !cancelled() }}
         run: |
-          find . -path '*androidTest-results*' \( -name 'logcat-eyeaccess.spike.*.txt' -o -name 'logcat-eyeaccess.app.KeyboardLayoutTest-*.txt' \) -print0 \
+          find . -path '*androidTest-results*' \( -name 'logcat-eyeaccess.spike.*.txt' -o -name 'logcat-eyeaccess.app.KeyboardLayoutTest-*.txt' -o -name 'logcat-eyeaccess.app.LabelsTest-*.txt' \) -print0 \
             | sort -z | xargs -0 -r grep -H -E "EyeAccessTest|Choreographer: Skipped" | sed 's#^.*/androidTest-results/#| #' | head -300 || true
 
       # An app crash ends the instrumentation run before the reports can say why; the crash's own

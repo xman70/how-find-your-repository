@@ -42,25 +42,33 @@ abstract class ReleaseTest {
     /**
      * Saves a picture of the screen in front and runs the accessibility checks on each of its pages,
      * or on the first [maxPages]. Everything found is reported, with the texts of the elements it is
-     * about; errors are kept for [assertAccessible].
+     * about; errors are kept for [assertAccessible]. An element that the edge of a page cuts is
+     * judged on the page that shows more of it: half a line of text has no contrast to measure.
      */
     internal fun inspect(name: String, maxPages: Int = AppDriver.MAX_PAGES) {
-        val warnings = mutableMapOf<String, MutableSet<String>>()
-        val inactive = mutableSetOf<String>()
+        val findings = mutableListOf<Pair<Int, AccessibilityScan.Finding>>()
+        val heights = mutableMapOf<AccessibilityScan.Element, Int>()
         var pages = 0
         do {
             pages++
-            val picture = Screenshots.capture()
+            val picture = Screenshots.captureStill()
             Screenshots.save("${app.texts.language}-$name" + if (pages == 1) "" else "-$pages", picture)
-            for (finding in scan.run(picture)) {
-                when {
-                    finding.error -> accessibilityErrors += "$name (${app.texts.language}), page $pages: $finding"
-                    finding.inactive -> inactive += finding.label
-                    else -> warnings.getOrPut("${finding.check}: ${finding.message}") { mutableSetOf() } += finding.label
-                }
-            }
+            val page = scan.run(picture)
+            page.findings.mapTo(findings) { pages to it }
+            for ((element, height) in page.heights) heights.merge(element, height, ::maxOf)
             val more = app.pageDown()
         } while (more && pages < maxPages)
+
+        val warnings = mutableMapOf<String, MutableSet<String>>()
+        val inactive = mutableSetOf<String>()
+        for ((page, finding) in findings) {
+            if (finding.atEdge && finding.height < (heights[finding.element] ?: 0)) continue
+            when {
+                finding.error -> accessibilityErrors += "$name (${app.texts.language}), page $page: $finding"
+                finding.inactive -> inactive += finding.element.label
+                else -> warnings.getOrPut("${finding.check}: ${finding.message}") { mutableSetOf() } += finding.element.label
+            }
+        }
         val found = warnings.entries.map { (warning, labels) -> "$warning (${labels.joinToString()})" }.toMutableList()
         if (inactive.isNotEmpty()) found += "only while the control is inactive: ${inactive.joinToString()}"
         report("accessibility", "$name (${app.texts.language}), pages: $pages, ${found.joinToString("; ").ifEmpty { "no warnings" }}")

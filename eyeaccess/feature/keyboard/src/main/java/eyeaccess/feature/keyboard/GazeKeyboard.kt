@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -38,7 +37,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -52,6 +50,7 @@ import eyeaccess.core.engine.keyboard.ShiftState
 import eyeaccess.core.engine.keyboard.isSelectable
 import eyeaccess.core.model.KeyboardLanguage
 import eyeaccess.core.model.TextFieldKind
+import eyeaccess.core.ui.components.FittedLabel
 import eyeaccess.core.ui.gaze.LocalInteractionHost
 import eyeaccess.core.ui.gaze.dwellProgressOutline
 import eyeaccess.core.ui.gaze.gazeTarget
@@ -218,7 +217,7 @@ private fun KeyCell(key: Key, index: Int, snapshot: KeyboardSnapshot, onSelect: 
         else -> colors.onSurface
     }
     val stateText = if (text.active) stringResource(R.string.keyboard_key_state_on) else null
-    BoxWithConstraints(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .padding(KEY_GAP)
@@ -245,26 +244,24 @@ private fun KeyCell(key: Key, index: Int, snapshot: KeyboardSnapshot, onSelect: 
             },
         contentAlignment = Alignment.Center,
     ) {
-        // The label fills the key: about 40 % of its height for one character, less for words.
-        val characters = text.label.length.coerceAtLeast(1)
-        val sizeDp = minOf(maxHeight.value * 0.4f, maxWidth.value * 1.6f / characters).coerceIn(12f, 56f)
-        val fontSize = with(LocalDensity.current) { sizeDp.dp.toSp() }
-        Text(
+        // Hidden from accessibility services, which read the key's description instead.
+        FittedLabel(
             text = text.label,
+            maxSize = LARGEST_LABEL,
+            maxHeightShare = LABEL_HEIGHT_SHARE,
             modifier = Modifier.padding(4.dp).clearAndSetSemantics { },
             color = content,
-            fontSize = fontSize,
-            lineHeight = fontSize * 1.1f,
             fontWeight = if (look == KeyLook.PRIMARY) FontWeight.Bold else FontWeight.Medium,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
 private val KEY_GAP = 3.dp
 private val PROGRESS_WIDTH = 5.dp
+
+/** One character fills this share of its key's height; words are smaller where they need to be. */
+private const val LABEL_HEIGHT_SHARE = 0.45f
+private val LARGEST_LABEL = 56.dp
 
 /** Upper bounds for very large screens: beyond these the keys simply grow. */
 internal const val MAX_COLUMNS = 10

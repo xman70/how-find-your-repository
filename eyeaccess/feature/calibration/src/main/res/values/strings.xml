@@ -187,9 +187,9 @@
     <!-- Quick answers, the pursuit panel (Phase 6, ADR-040) -->
     <string name="quick_title">Quick answers</string>
     <string name="quick_back">Back</string>
-    <string name="quick_help_moving">Experimental. To choose an answer, follow it with your eyes as it moves. You can also look at it until it is selected, or tap it.</string>
-    <string name="quick_help_still">Reduced motion is on, so the answers stand still. Look at an answer until it is selected, or tap it.</string>
-    <string name="quick_help_note">Help shows and speaks the word. It does not call anyone.</string>
+    <string name="quick_help_moving">Experimental: follow an answer with your eyes, or tap it.</string>
+    <string name="quick_help_still">Reduced motion is on: look at an answer, or tap it.</string>
+    <string name="quick_help_note">Help does not call anyone.</string>
     <string name="quick_answer_none">Chosen answer: none yet</string>
     <string name="quick_yes">Yes</string>
     <string name="quick_no">No</string>

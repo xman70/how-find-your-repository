@@ -85,7 +85,10 @@ internal fun keyText(key: Key, snapshot: KeyboardSnapshot): KeyText = when (key)
     Key.ConfirmClear -> stringResource(R.string.keyboard_key_confirm_clear).let { KeyText(it, it) }
     Key.Cancel -> stringResource(R.string.keyboard_cancel).let { KeyText(it, it) }
     Key.Discard -> stringResource(R.string.keyboard_key_discard).let { KeyText(it, it) }
-    Key.More -> stringResource(R.string.keyboard_key_more, snapshot.page + 1, snapshot.pageCount).let { KeyText(it, it) }
+    Key.More -> KeyText(
+        label = stringResource(R.string.keyboard_key_more_label, snapshot.page + 1, snapshot.pageCount),
+        description = stringResource(R.string.keyboard_key_more, snapshot.page + 1, snapshot.pageCount),
+    )
     Key.Close -> when {
         snapshot.confirmingClear -> stringResource(R.string.keyboard_key_keep_text)
         snapshot.confirmingCancel -> stringResource(R.string.keyboard_key_keep_typing)

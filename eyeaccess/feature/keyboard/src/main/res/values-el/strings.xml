@@ -35,11 +35,12 @@
     <string name="keyboard_key_accent">Τόνος</string>
     <string name="keyboard_key_language_to_greek">Αλλαγή σε ελληνικά</string>
     <string name="keyboard_key_language_to_english">Αλλαγή σε αγγλικά</string>
-    <string name="keyboard_key_clear">Καθαρισμός</string>
+    <string name="keyboard_key_clear">Σβήσιμο όλων</string>
     <string name="keyboard_key_clear_description">Σβήσιμο όλου του κειμένου</string>
     <string name="keyboard_key_confirm_clear">Σβήσιμο όλων</string>
     <string name="keyboard_key_discard">Απόρριψη</string>
-    <string name="keyboard_key_more">Περισσότερα (%1$d από %2$d)</string>
+    <string name="keyboard_key_more">Άλλα πλήκτρα (%1$d από %2$d)</string>
+    <string name="keyboard_key_more_label">Άλλα %1$d/%2$d</string>
     <string name="keyboard_key_keep_text">Κράτησε το κείμενο</string>
     <string name="keyboard_key_keep_typing">Συνέχισε</string>
     <string name="keyboard_key_close">Κλείσιμο</string>

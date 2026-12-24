@@ -33,8 +33,7 @@ class CameraTest : ReleaseTest() {
         app.click(app.texts["permission_allow"])
         val allow = app.await("Android's permission question") { app.device.findObject(By.res(ALLOW_BUTTON)) }
         Screenshots.save("en-16-permission")
-        allow.click()
-        app.settle()
+        app.touch(allow)
 
         app.awaitCondition("the app using the camera", CAMERA_TIMEOUT_MILLIS) { APP_ID in cameraClients() }
         val portrait = InstrumentationRegistry.getArguments().getString("portrait") == "true"

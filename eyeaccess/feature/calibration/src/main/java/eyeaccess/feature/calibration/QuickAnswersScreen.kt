@@ -3,13 +3,20 @@ package eyeaccess.feature.calibration
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,6 +50,8 @@ import eyeaccess.core.model.GazeFrame
 import eyeaccess.core.model.SpeechOutput
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
+import eyeaccess.core.ui.components.FittedLabel
+import eyeaccess.core.ui.theme.targetHeight
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlin.math.PI
@@ -55,11 +64,24 @@ enum class QuickAnswer { YES, NO, HELP, RECALIBRATE }
 /** One turn of the circle takes this long (ADR-040). */
 private const val ORBIT_PERIOD_NANOS = 3_000_000_000L
 
-/** The circle's radius as a share of the panel's shorter side. */
-private const val ORBIT_RADIUS_SHARE = 0.3f
+/** The circle's radius as a share of the panel's shorter side; the answers then reach its edge. */
+private const val ORBIT_RADIUS_SHARE = 0.34f
 
-/** The size of each answer as a share of the panel's shorter side. */
-private const val ANSWER_SIZE_SHARE = 0.26f
+/**
+ * The size of each answer as a share of the panel's shorter side. Two neighbours never touch while
+ * they turn: their distance along the wider axis is never less than [ORBIT_RADIUS_SHARE].
+ */
+private const val ANSWER_SIZE_SHARE = 0.32f
+
+/** In portrait the answers get at least this share of the height, unless the screen's width is less. */
+private const val PANEL_HEIGHT_SHARE = 0.52f
+
+private val GAP = 8.dp
+private val LARGEST_ANSWER_LABEL = 36.dp
+
+/** The chosen answer. It does not follow the phone's font size: it is large already, and has to fit. */
+private val CHOSEN_ANSWER_TYPE = 45.dp
+private val CHOSEN_ANSWER_LINE = 52.dp
 
 /**
  * Quick answers (ADR-040): an experimental screen, off by default. Yes, No, Help and Recalibrate
@@ -129,62 +151,94 @@ fun QuickAnswersScreen(
         }
     }
 
-    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            DwellButton(onClick = onBack, gazeId = "quick.back", style = DwellButtonStyle.Secondary) {
-                Text(stringResource(R.string.quick_back))
-            }
-            Text(
-                text = stringResource(R.string.quick_title),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Text(
-                text = stringResource(if (reducedMotion) R.string.quick_help_still else R.string.quick_help_moving) +
-                    " " + stringResource(R.string.quick_help_note),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            // The chosen answer, in large type for the person's communication partner, and a live
-            // region for a screen reader. Before any answer it says so in words, so that a screen
-            // reader never focuses an element with nothing to read (TP-A11Y-01).
-            val answer = shown
-            val noAnswer = stringResource(R.string.quick_answer_none)
-            Text(
-                text = if (answer == null) "" else words.getValue(answer),
-                modifier = Modifier.fillMaxWidth().semantics {
-                    liveRegion = LiveRegionMode.Assertive
-                    if (answer == null) contentDescription = noAnswer
-                },
-                style = MaterialTheme.typography.displayMedium,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Box(modifier = Modifier.weight(1f).fillMaxWidth().onSizeChanged { panel = it }) {
-                val sizePx = ANSWER_SIZE_SHARE * min(panel.width, panel.height)
-                val sizeDp = with(LocalDensity.current) { sizePx.toDp() }
-                orbits.forEachIndexed { index, target ->
-                    val option = QuickAnswer.entries[index]
-                    DwellButton(
-                        onClick = { choose(option) },
-                        gazeId = target.id.value,
-                        modifier = Modifier
-                            .offset {
-                                val point = target.orbit.positionAt(if (reducedMotion) 0L else now)
-                                IntOffset((point.x - sizePx / 2f).roundToInt(), (point.y - sizePx / 2f).roundToInt())
-                            }
-                            .size(sizeDp),
-                        style = if (option == QuickAnswer.RECALIBRATE) DwellButtonStyle.Secondary else DwellButtonStyle.Primary,
-                    ) {
-                        Text(text = words.getValue(option), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-                    }
+    // The note comes first: where the help has to scroll, the note is what everyone must see.
+    val help = stringResource(R.string.quick_help_note) + " " +
+        stringResource(if (reducedMotion) R.string.quick_help_still else R.string.quick_help_moving)
+    val answer = shown?.let { words.getValue(it) }
+    val texts: @Composable (Modifier) -> Unit = { place -> QuickTexts(answer, help, onBack, place) }
+    val answers: @Composable (Modifier) -> Unit = { place ->
+        Box(modifier = place.onSizeChanged { panel = it }) {
+            val sizePx = ANSWER_SIZE_SHARE * min(panel.width, panel.height)
+            val sizeDp = with(LocalDensity.current) { sizePx.toDp() }
+            orbits.forEachIndexed { index, target ->
+                val option = QuickAnswer.entries[index]
+                DwellButton(
+                    onClick = { choose(option) },
+                    gazeId = target.id.value,
+                    modifier = Modifier
+                        .offset {
+                            val point = target.orbit.positionAt(if (reducedMotion) 0L else now)
+                            IntOffset((point.x - sizePx / 2f).roundToInt(), (point.y - sizePx / 2f).roundToInt())
+                        }
+                        .size(sizeDp),
+                    style = if (option == QuickAnswer.RECALIBRATE) DwellButtonStyle.Secondary else DwellButtonStyle.Primary,
+                    contentPadding = PaddingValues(4.dp),
+                ) {
+                    FittedLabel(text = words.getValue(option), maxSize = LARGEST_ANSWER_LABEL)
                 }
             }
         }
+    }
+
+    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = GAP)) {
+            val wide = maxWidth > maxHeight
+            val textsHeight = maxHeight - minOf(maxWidth, maxHeight * PANEL_HEIGHT_SHARE) - GAP
+            if (wide) {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    texts(Modifier.weight(1f))
+                    // The gaze pause button is at the top right.
+                    answers(Modifier.weight(1f).fillMaxHeight().padding(top = targetHeight() + GAP))
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(GAP)) {
+                    texts(Modifier.heightIn(max = textsHeight))
+                    answers(Modifier.weight(1f).fillMaxWidth())
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Back, the title, the help and the chosen answer. The answers beside or below them get their room
+ * first, so on a small screen or with large type the help scrolls, by touch.
+ */
+@Composable
+private fun QuickTexts(answer: String?, help: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val color = MaterialTheme.colorScheme.onBackground
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(GAP)) {
+        DwellButton(onClick = onBack, gazeId = "quick.back", style = DwellButtonStyle.Secondary) {
+            Text(stringResource(R.string.quick_back))
+        }
+        Text(
+            text = stringResource(R.string.quick_title),
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+            color = color,
+        )
+        Text(
+            text = help,
+            modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            style = MaterialTheme.typography.bodyMedium,
+            color = color,
+        )
+        // The chosen answer, in large type for the person's communication partner, and a live
+        // region for a screen reader. Before any answer it says so in words, so that a screen
+        // reader never focuses an element with nothing to read (TP-A11Y-01).
+        val noAnswer = stringResource(R.string.quick_answer_none)
+        Text(
+            text = answer.orEmpty(),
+            modifier = Modifier.fillMaxWidth().semantics {
+                liveRegion = LiveRegionMode.Assertive
+                if (answer == null) contentDescription = noAnswer
+            },
+            fontSize = with(LocalDensity.current) { CHOSEN_ANSWER_TYPE.toSp() },
+            lineHeight = with(LocalDensity.current) { CHOSEN_ANSWER_LINE.toSp() },
+            style = MaterialTheme.typography.displayMedium,
+            textAlign = TextAlign.Center,
+            color = color,
+        )
     }
 }
 

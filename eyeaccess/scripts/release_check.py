@@ -35,6 +35,7 @@ import base64
 import collections
 import dataclasses
 import datetime
+import hashlib
 import io
 import ipaddress
 import json
@@ -99,6 +100,9 @@ EXIT = re.compile(r"(?:process=(\S+) )?\breason=(\d+) \(([^)]*)\)")
 # A line of `logcat -v threadtime`: the process and the priority.
 LOG_LINE = re.compile(r"^\d\d-\d\d \d\d:\d\d:\d\d\.\d+\s+(\d+)\s+\d+ ([VDIWEFS]) ")
 LOG_LINES_SHOWN = 40
+# MediaPipe's native code says why it cannot use the graphics processor; the app shows only that it did not.
+GRAPHICS = re.compile(r"gl_context|gpu_|\bEGL|eglC|OpenGL", re.IGNORECASE)
+GRAPHICS_LINES_SHOWN = 12
 # Of a long screen, only the pictures of the first pages are printed.
 PAGES_PRINTED = 3
 
@@ -220,11 +224,28 @@ def address(text):
     return str(getattr(found, "ipv4_mapped", None) or found)
 
 
-def storage_findings(files):
-    """What TP-PRIV-03 looks for in {name: content}: images, videos and blobs of a frame's size."""
+def contents_of(apks):
+    """{SHA-256: name} of every file inside these APKs."""
+    contents = {}
+    for apk in apks:
+        with zipfile.ZipFile(apk) as archive:
+            for entry in archive.infolist():
+                if entry.file_size:
+                    contents[hashlib.sha256(archive.read(entry)).digest()] = entry.filename
+    return contents
+
+
+def storage_findings(files, shipped):
+    """
+    What TP-PRIV-03 looks for in {name: content}: images, videos and blobs of a frame's size. A file
+    with exactly the bytes of one inside the app ([shipped]) came with the app and not from the
+    camera: MediaPipe unpacks its model into the app's cache.
+    """
     findings = []
     for name, content in files.items():
         if RUNTIME_IMAGE.fullmatch(name) and content.startswith(b"art\n"):
+            continue
+        if hashlib.sha256(content).digest() in shipped:
             continue
         kind = next((label for start, label in SIGNATURES.items() if content.startswith(start)), None)
         if content[:4] == b"RIFF" and content[8:12] == b"WEBP":
@@ -247,6 +268,17 @@ def judge_permissions(app_id, permissions, api_level, target):
         found.remove(LOCAL_NETWORK)
         note = f"; Android itself adds {LOCAL_NETWORK}, because the app targets API {target}"
     return found == expected, (", ".join(sorted(found)) or "none found") + note
+
+
+def graphics_log(everything, app_id):
+    """The first lines in which the app's processes say something about OpenGL: why the GPU was not used."""
+    processes = set(re.findall(rf"Start proc (\d+):{re.escape(app_id)}[/:]", everything))
+    lines = []
+    for line in everything.splitlines():
+        match = LOG_LINE.match(line)
+        if match and match.group(1) in processes and GRAPHICS.search(line):
+            lines.append(line[:300])
+    return lines[:GRAPHICS_LINES_SHOWN]
 
 
 def app_log(everything, recent, app_id):
@@ -509,6 +541,8 @@ class ReleaseCheck:
 
     def camera_session(self):
         reports, passed = self.instrument("CameraTest", cameraSeconds=self.args.camera_seconds, portrait="true" if self.args.portrait else "false")
+        lines = graphics_log(self.recorder.content().decode("utf-8", "replace"), self.app_id)
+        log("What the app's own log says about OpenGL:\n      " + ("\n      ".join(lines) or "nothing"))
         self.attempt("TP-PRIV-03 storage after the camera session", self.check_storage, passed)
 
     # The privacy review (TP-REL-05)
@@ -544,8 +578,13 @@ class ReleaseCheck:
         if not self.root:
             return self.not_measured(name)
         files, folders = self.app_files()
-        findings = storage_findings(files) + [f"new file {file}" for file in sorted(self.shared_pictures() - self.pictures_before)]
-        detail = f"{len(files)} files in {len(folders)} folders, the largest {max(map(len, files.values()), default=0):,} bytes"
+        shipped = contents_of(sorted((self.work / "apks").glob("*.apk")))
+        findings = storage_findings(files, shipped) + [f"new file {file}" for file in sorted(self.shared_pictures() - self.pictures_before)]
+        own = {name: content for name, content in files.items() if hashlib.sha256(content).digest() not in shipped}
+        copies = [f"{pathlib.PurePosixPath(name).name} ({len(files[name]):,} bytes)" for name in sorted(files.keys() - own.keys())]
+        detail = f"{len(files)} files in {len(folders)} folders, the largest {max(map(len, own.values()), default=0):,} bytes"
+        if copies:
+            detail += f"; besides, copies of files that came with the app: {', '.join(copies)}"
         if findings:
             self.checks.append(Check(name, False, "; ".join(findings)))
         elif camera_passed:

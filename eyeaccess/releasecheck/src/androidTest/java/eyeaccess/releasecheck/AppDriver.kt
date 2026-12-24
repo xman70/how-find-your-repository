@@ -12,6 +12,7 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import org.json.JSONObject
+import java.util.concurrent.TimeoutException
 
 /** The application ID of the app under test; scripts/release_check.py reads it from the App Bundle. */
 internal val APP_ID: String by lazy {
@@ -41,6 +42,9 @@ internal fun report(key: String, value: String) {
 internal class AppDriver(var texts: AppTexts) {
 
     val device: UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+
+    /** A control of which less than this shows is cut by the edge of the page. */
+    private val smallestTouch = SMALLEST_TOUCH_DP * InstrumentationRegistry.getInstrumentation().context.resources.displayMetrics.density
 
     /** Removes the app's data and permissions, as after a new installation. */
     fun reset() {
@@ -101,9 +105,27 @@ internal class AppDriver(var texts: AppTexts) {
 
     /** Selects the control with this text by touching it, after paging to it if needed. */
     fun click(text: String) {
-        val label = find("the control \"$text\"") { all(By.text(text)).firstOrNull { it.control()?.isEnabled == true } }
-        label.click()
-        settle()
+        touch(find("the control \"$text\"") { all(By.text(text)).firstNotNullOfOrNull { it.reachableControl() } })
+    }
+
+    /**
+     * Touches the middle of the visible part of [target], and waits until the app has answered and is
+     * quiet again. What accessibility services see follows the screen by some tenths of a second on a
+     * slow emulator. A test that does not wait for it still sees the key that was there before, and
+     * its next touch lands on the key that took its place.
+     */
+    fun touch(target: UiObject2) {
+        val place = target.visibleCenter
+        try {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.executeAndWaitForEvent(
+                { device.click(place.x, place.y) },
+                { event -> event.packageName?.toString() == APP_ID },
+                ANSWER_TIMEOUT_MILLIS,
+            )
+        } catch (_: TimeoutException) {
+            // Nothing on the screen changed. The caller looks for what it expects and says what is missing.
+        }
+        device.waitForIdle(IDLE_TIMEOUT_MILLIS)
     }
 
     /** Whether the switch or option with this text is on. */
@@ -114,9 +136,7 @@ internal class AppDriver(var texts: AppTexts) {
 
     /** Selects the control with this description, such as a key of the gaze keyboard. */
     fun clickDescription(description: String) {
-        val label = find("the control described as \"$description\"") { described(description) }
-        label.click()
-        settle()
+        touch(find("the control described as \"$description\"") { described(description) })
     }
 
     /**
@@ -167,8 +187,7 @@ internal class AppDriver(var texts: AppTexts) {
 
     private fun page(direction: String): Boolean {
         val target = look { all(By.text(texts[direction])).firstOrNull { it.control()?.isEnabled == true } } ?: return false
-        attempt { target.click() }
-        settle()
+        attempt { touch(target) }
         return true
     }
 
@@ -196,6 +215,13 @@ internal class AppDriver(var texts: AppTexts) {
 
     /** The control that a text belongs to: the nearest node, itself included, that can be selected. */
     private fun UiObject2.control(): UiObject2? = withAncestors().firstOrNull { it.isClickable }
+
+    /**
+     * Its control, if a person could select it now. At the edge of a page often only a strip of a
+     * control shows; a person would scroll on instead of aiming at it.
+     */
+    private fun UiObject2.reachableControl(): UiObject2? =
+        control()?.takeIf { it.isEnabled && it.visibleBounds.height() >= smallestTouch }
 
     private fun UiObject2.withAncestors(): Sequence<UiObject2> = generateSequence(this) { it.parent }
 
@@ -226,6 +252,12 @@ internal class AppDriver(var texts: AppTexts) {
         private const val POLL_MILLIS = 200L
         private const val SETTLE_MILLIS = 250L
         private const val IDLE_TIMEOUT_MILLIS = 5_000L
+
+        /** How long a touch may take to change anything on a slow emulator. */
+        private const val ANSWER_TIMEOUT_MILLIS = 3_000L
+
+        /** The app's own targets are at least 48 dp high. */
+        private const val SMALLEST_TOUCH_DP = 40
         private const val MAX_LOOKS = 5
 
         /** More than the longest screen has, so that a screen that never ends is noticed. */
