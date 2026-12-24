@@ -97,6 +97,9 @@ internal class AppDriver(var texts: AppTexts) {
         settle()
     }
 
+    /** The heading of the screen in front: the first one, because every screen begins with its own. */
+    fun heading(): String? = attempt { device.findObjects(By.pkg(APP_ID)).firstOrNull { it.accessibilityNodeInfo.isHeading }?.text }
+
     /** Whether the screen with this heading is in front now. */
     fun showsHeading(text: String): Boolean =
         attempt { all(By.text(text)).firstOrNull { it.accessibilityNodeInfo.isHeading } } != null

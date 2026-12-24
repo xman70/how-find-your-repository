@@ -316,7 +316,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 
 ### D-13 Phase 6 control methods (ADR-036 to ADR-042)
 
-**What it shows.** The Phase 6 modes work on a real device with a real face, as the emulator tests cannot show: CI's emulators have no front camera, so ScanningOnDeviceTest and ControlMethodsTest drive the screens without camera frames. This is a team check, not a study with participants.
+**What it shows.** The Phase 6 modes work on a real device with a real face, as the emulator tests cannot show: ScanningOnDeviceTest and ControlMethodsTest drive the screens without camera frames, and HeadControlTest (Phase 8) moves the head pointer with a still portrait. This is a team check, not a study with participants.
 
 **Set-up.** Version `0.6.0-phase6` or later; the mount at 35 cm (§4); a calibration made for this orientation. For step 1 you also need a Bluetooth or USB keyboard, or a switch interface that sends the Space or Enter key.
 
@@ -333,6 +333,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
    4. After the centre is set, head control is on and *Keep head control?* asks you to select *Keep head control* within 20 seconds (in scanning mode, within 12 scanning steps if that is longer). Do nothing: EyeAccess goes back to eye gaze. Set the centre again and select *Keep head control*.
    5. *Home* shows *Head control is on*. The button at the top right reads *Pause*, and a screen reader reads it as *Pause head control*.
    6. With head control on and the calibration of the set-up still saved: the *Selection test (pilot)* offers the 3 × 6 and 2 × 4 grids but not the grid sized from a calibration, and the *Typing test (pilot)* says that its keys use the smallest size, 1.2 cm, because the eye-gaze calibration does not apply to head control.
+   7. Choose *Eye gaze* again and turn *Use eye control* off in *Settings*: *Control methods* now says that eye control is off. Set the centre again: the pointer and the pause button appear. Do not keep head control: after 20 seconds eye control is off again (ADR-022; from version 0.8.0-phase8).
 3. **Facial gesture switch** (ADR-040). Scanning on; *Control methods*, the gesture switch.
    1. For each gesture (open the mouth, raise the eyebrows, smile, close both eyes for 0.8 s): *Try it* shows the strength and counts each deliberate gesture.
    2. Choose *Close both eyes*. Blink naturally for 60 seconds while watching the screen: record the count, which should stay at 0.

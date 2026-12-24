@@ -1,10 +1,12 @@
 package eyeaccess.releasecheck
 
 import android.os.SystemClock
+import androidx.test.uiautomator.By
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
+import java.util.regex.Pattern
 
 /** What the tests of the release build share. */
 abstract class ReleaseTest {
@@ -38,6 +40,14 @@ abstract class ReleaseTest {
     }
 
     internal fun back() = app.click(app.texts["core_ui_back"])
+
+    /** Asks for the camera on a screen that needs it, and says yes to Android's own question. */
+    internal fun allowCamera() {
+        app.click(app.texts["permission_allow"])
+        val allow = app.await("Android's permission question") { app.device.findObject(By.res(ALLOW_BUTTON)) }
+        Screenshots.save("en-16-permission")
+        app.touch(allow)
+    }
 
     /**
      * Saves a picture of the screen in front and runs the accessibility checks on each of its pages,
@@ -83,4 +93,12 @@ abstract class ReleaseTest {
 
     /** Keeps the app in front, doing nothing, for [seconds]. */
     internal fun rest(seconds: Long) = SystemClock.sleep(seconds * 1_000)
+
+    internal companion object {
+        /** The camera and the face model take their time to start on an emulator. */
+        const val CAMERA_TIMEOUT_MILLIS = 120_000L
+
+        /** The button's name differs between Android versions. */
+        private val ALLOW_BUTTON: Pattern = Pattern.compile(".*:id/permission_allow(_foreground_only)?_button")
+    }
 }

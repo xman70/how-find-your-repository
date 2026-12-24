@@ -179,6 +179,24 @@ class ControlMethodsTest {
         driver.assertShown(hasText(homeQuick) and hasClickAction(), "Home control \"$homeQuick\"")
     }
 
+    /** Without eye control there is no pointer: the screen says so and can turn it on (ADR-022). */
+    @Test
+    fun controlMethodsSayThatEyeControlIsOffAndTurnItOn() {
+        completeOnboarding()
+        store { it.copy(eyeControlEnabled = false) }
+        driver.click(driver.text(R.string.home_settings))
+        driver.click(driver.text(SettingsR.string.settings_controls))
+        driver.assertHeading(SettingsR.string.controls_title)
+
+        val notice = driver.text(SettingsR.string.controls_eye_control_off_title)
+        driver.assertShown(hasText(notice) and isHeading(), "Notice \"$notice\"")
+        driver.click(driver.text(SettingsR.string.controls_eye_control_turn_on))
+        awaitStored("Eye control turned on") { it.eyeControlEnabled }
+        driver.awaitCondition("the notice \"$notice\" to go") {
+            compose.onAllNodes(hasText(notice)).fetchSemanticsNodes().isEmpty()
+        }
+    }
+
     @Test
     fun headControlIsLabelledAndEyeGazeWithoutCalibrationKeepsIt() {
         completeOnboarding()

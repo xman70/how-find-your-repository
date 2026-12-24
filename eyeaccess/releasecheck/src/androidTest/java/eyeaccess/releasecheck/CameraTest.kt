@@ -3,13 +3,11 @@ package eyeaccess.releasecheck
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.regex.Pattern
 
 /**
  * The camera and MediaPipe in the release build, with the emulator's front camera: Android's own
@@ -30,10 +28,7 @@ class CameraTest : ReleaseTest() {
         startAtHome()
         openFromHome("home_camera_setup", "camera_setup_title")
         assertTrue("The camera is in use before anyone allowed it:\n${cameraClients()}", APP_ID !in cameraClients())
-        app.click(app.texts["permission_allow"])
-        val allow = app.await("Android's permission question") { app.device.findObject(By.res(ALLOW_BUTTON)) }
-        Screenshots.save("en-16-permission")
-        app.touch(allow)
+        allowCamera()
 
         app.awaitCondition("the app using the camera", CAMERA_TIMEOUT_MILLIS) { APP_ID in cameraClients() }
         val portrait = InstrumentationRegistry.getArguments().getString("portrait") == "true"
@@ -102,7 +97,6 @@ class CameraTest : ReleaseTest() {
         shell("dumpsys media.camera").substringAfter("Active Camera Clients:", "").substringBefore("Allowed user IDs")
 
     private companion object {
-        const val CAMERA_TIMEOUT_MILLIS = 120_000L
         const val PORTRAIT_MILLIS = 45_000L
         val MEASUREMENTS = listOf("tester_processor", "tester_gpu_fallback", "tester_analysis_size", "tester_frame_rates", "tester_latency", "tester_frames")
         const val ENOUGH_FRAMES = 20
@@ -111,8 +105,5 @@ class CameraTest : ReleaseTest() {
         /** Far below what a phone does: an emulator without a graphics processor is slow. */
         const val MIN_FRAMES_PER_SECOND = 1
         const val PROCESSED = 3
-
-        /** The button's name differs between Android versions. */
-        val ALLOW_BUTTON: Pattern = Pattern.compile(".*:id/permission_allow(_foreground_only)?_button")
     }
 }

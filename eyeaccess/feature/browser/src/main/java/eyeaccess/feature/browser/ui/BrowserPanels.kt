@@ -1,12 +1,12 @@
 package eyeaccess.feature.browser.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -398,13 +398,14 @@ internal fun StartPage(
     state: TabState?,
     stored: StoredBookmarks,
     safeBrowsing: Boolean,
+    scroll: ScrollState,
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            // Below the gaze pause button at the top right.
-            .padding(start = 16.dp, end = 16.dp, top = targetHeight() + 16.dp, bottom = 16.dp),
+            .clearOfPauseButton(targetHeight())
+            .verticalScroll(scroll)
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         val notice = state?.notice

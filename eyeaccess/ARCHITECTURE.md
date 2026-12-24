@@ -555,7 +555,7 @@ stateDiagram-v2
 - When paused, every target is inert except **Resume**.
 - A blink freezes the cursor and never selects (ADR-007).
 - When the face is lost, the cursor is hidden, selections are suspended and a "Look at the screen" banner appears. Tracking resumes once the face has been stable for a short time.
-- **Eye control off** (Phase 4; ADR-022 amendment). *Settings → Use eye control* turns eye control off after a warning whose first choice keeps it on. Off stops the background camera session, hides the cursor and the pause button, gives the interaction host no samples, and keeps the calibration. Eye control cannot turn itself back on, so the warning says that someone will need to touch the switch or calibrate again; saving a calibration turns it on.
+- **Eye control off** (Phase 4; ADR-022 amendment). *Settings → Use eye control* turns eye control off after a warning whose first choice keeps it on. Off stops the background camera session, hides the cursor and the pause button, gives the interaction host no samples, and keeps the calibration. Eye control cannot turn itself back on, so the warning says that someone will need to touch the switch, calibrate again or set up head control; saving a calibration and setting up head control turn it on (ADR-022, Phase 8 amendment). While it is off, *Control methods* says so and can turn it on.
 
 ### 9.4 Accuracy-adaptive layout
 
@@ -655,6 +655,8 @@ While a panel (menu, tabs, bookmarks, the list of links) or Area selection is sh
 
 The menu holds Forward, Reload or Stop, Tabs ("Tabs: 2 of 4"), Bookmarks, Bookmark this page, Clear browsing data, the Safe Browsing state and Close the browser. The app-wide Pause stays in the gaze overlay (ADR-023). **Deviation from the Phase 0 plan:** there are no separate scroll zones and no Page up/Page down; Up and Down move the page by half a screen (`SCROLL_FRACTION` 0.5), so the same two targets serve both.
 
+**What covers a page (Phase 8).** A notice, a website's question (a JavaScript dialog) and a new tab's page can be longer than their space. Up and Down move that text first, and the page only when the text is at its end, because without a touch nothing else could. A page that waits for an answer does not move. The buttons of a notice or a question stay in view while its text scrolls above them, as in Android's own dialogs; where that would leave the text less than about three lines, as on a phone held sideways, everything scrolls (`CoverCard`). All three keep clear of the gaze pause button: below it, or beside it in a low window (`clearOfPauseButton`, ADR-023).
+
 **Tabs.** Up to 4, each with its own `WebView`, owned by `BrowserSession` for the life of the app process (ADR-031) and destroyed when the tab closes. A new tab shows a start page with up to 3 bookmarks and the "experimental" notice. The list of tabs names each one by its page's title, or by its website while there is none, and says *Shown now* below the name of the open one. After Back, Forward or Reload the title comes from WebView's own list of the tab's pages, in memory (ADR-031).
 
 **Selecting things in a page.** Page elements are never dwell targets themselves: they are usually too small and too close together for front-camera gaze (§9). **Deviation:** the "direct dwell on large elements" planned in Phase 0 was not built.
@@ -680,7 +682,7 @@ The menu holds Forward, Reload or Stop, Tabs ("Tabs: 2 of 4"), Bookmarks, Bookma
 | Web permission requests (camera, microphone and others) | `onPermissionRequest` → `deny()`, with a notice | TP-SEC-06 | Privacy |
 | Geolocation | `setGeolocationEnabled(false)`; the prompt is answered "deny, do not remember", with a notice | TP-SEC-06 | Privacy |
 | Downloads, file chooser | Downloads refused with a notice; the file chooser is answered with no file, with a notice | TP-SEC-09, TP-SEC-06 | "Unsafe Download Manager"; usability |
-| JavaScript dialogs | Shown in EyeAccess's own gaze dialog; at most 3 per page, then refused with a notice | Not tested in CI | Usability; dialog loops |
+| JavaScript dialogs | Shown in EyeAccess's own gaze dialog; at most 3 per page, then refused with a notice | TP-INST-09 from Phase 8 (read whole and answered); the limit of 3 is not tested | Usability; dialog loops |
 | Third-party cookies | Off (`CookieManager.setAcceptThirdPartyCookies(view, false)`) | TP-INST-06 | Tracking |
 | Enterprise authentication app links | Off (`WebSettingsCompat`), so WebView never opens an authentication app | TP-INST-06 | Leaving the app |
 | WebView Media Integrity API | Disabled for every site (`WebSettingsCompat.setWebViewMediaIntegrityApiStatus`, where WebView supports it), so pages cannot ask for integrity tokens that can name the app. Found in CI run 48714409984: WebView 133 on API 36 gives pages a `window.android` object, which the bridge check (TP-SEC-03) reported | TP-INST-06, TP-SEC-03 | Privacy |
@@ -956,7 +958,7 @@ eyeaccess/
 
 **Continuous integration (ADR-017).** `.github/workflows/eyeaccess-android.yml`, at the repository root, builds `eyeaccess/` on every push that touches it. The build job runs the Gate G1 command with `--continue`, turns compiler diagnostics, test results and lint findings into GitHub annotations, runs the privacy audits and builds the release version, and uploads the reports. Since Phase 8 the release build is required and has checks of its own (below). The instrumented job runs the Compose and navigation tests on Gradle-managed API 28 and API 36 emulators, with `--continue`, so that one module's failures do not hide another's results. Before that, it installs the API 28 system image and accepts that package's SDK licence, which the runner image had not accepted (ADR-017). It writes the full text of every failing test to the job log, because the session cannot download artifacts.
 
-**CI for the release build (Phase 8, ADR-049).** The build job makes the App Bundle with R8 and checks its manifest, libraries, native code, notices, 16 KB alignment and contents. Then the job "Release build on …" runs on emulators with API 28, API 36, API 36 with 16 KB pages, and API 37, and as trials, which do not fail the run, with API 30 and API 33. On each, `scripts/release_check.py`:
+**CI for the release build (Phase 8, ADR-049).** The build job makes the App Bundle with R8 and checks its manifest, libraries, native code, notices, 16 KB alignment and contents. Then the job "Release build on …" runs on emulators with API 28, API 30, API 33, API 36, API 36 with 16 KB pages, and API 37. On each, `scripts/release_check.py`:
 
 1. lets bundletool make the APKs that Google Play would make and installs them, signed with a key that exists only for this run;
 2. checks the installed app: not debuggable, its version, its permissions, 16 KB alignment;

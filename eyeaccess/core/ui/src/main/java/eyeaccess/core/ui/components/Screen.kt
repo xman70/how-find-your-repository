@@ -4,13 +4,8 @@ import androidx.compose.foundation.ScrollState
 import kotlinx.coroutines.launch
 import eyeaccess.core.ui.theme.LocalReducedMotion
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
 import kotlin.math.roundToInt
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -60,7 +55,6 @@ fun EyeAccessScreen(
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
     val reducedMotion = LocalReducedMotion.current
-    var viewportPx by remember { mutableIntStateOf(0) }
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
             Column(
@@ -87,7 +81,6 @@ fun EyeAccessScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .onSizeChanged { viewportPx = it.height }
                     .verticalScroll(scrollState)
                     .padding(horizontal = 24.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -99,7 +92,7 @@ fun EyeAccessScreen(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     DwellButton(
-                        onClick = { scope.launch { scrollState.page(-viewportPx * PageFraction, reducedMotion) } },
+                        onClick = { scope.launch { scrollState.page(down = false, reducedMotion) } },
                         gazeId = "screen.scrollUp",
                         enabled = scrollState.canScrollBackward,
                         style = DwellButtonStyle.Secondary,
@@ -108,7 +101,7 @@ fun EyeAccessScreen(
                         ButtonLabel(stringResource(R.string.core_ui_scroll_up))
                     }
                     DwellButton(
-                        onClick = { scope.launch { scrollState.page(viewportPx * PageFraction, reducedMotion) } },
+                        onClick = { scope.launch { scrollState.page(down = true, reducedMotion) } },
                         gazeId = "screen.scrollDown",
                         enabled = scrollState.canScrollForward,
                         style = DwellButtonStyle.Secondary,
@@ -143,20 +136,25 @@ fun Modifier.widthAtMost(share: Float): Modifier = layout { measurable, constrai
     layout(control.width, control.height) { control.placeRelative(0, 0) }
 }
 
-/** Scrolls by [distance] pixels, without animation when the user asked for reduced motion. */
-private suspend fun ScrollState.page(distance: Float, reducedMotion: Boolean) {
+/** Scrolls by most of what is visible, without animation when the user asked for reduced motion. */
+suspend fun ScrollState.page(down: Boolean, reducedMotion: Boolean) {
+    val distance = viewportSize * PageFraction * if (down) 1 else -1
     if (reducedMotion) scrollBy(distance) else animateScrollBy(distance)
 }
 
 /** How far one gaze scroll moves the content: most of the visible height, so some lines stay for context. */
 private const val PageFraction = 0.8f
 
-/** A framed block of text for notices and explanations. */
+/**
+ * A framed block of text for notices and explanations. With [scroll], for a card of limited height,
+ * the text scrolls and the [actions] below it stay in view, as in Android's own dialogs.
+ */
 @Composable
 fun NoticeCard(
     title: String,
     body: String,
     modifier: Modifier = Modifier,
+    scroll: ScrollState? = null,
     actions: @Composable ColumnScope.() -> Unit = {},
 ) {
     Surface(
@@ -170,12 +168,17 @@ fun NoticeCard(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = title,
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(text = body, style = MaterialTheme.typography.bodyLarge)
+            Column(
+                modifier = if (scroll == null) Modifier else Modifier.weight(1f, fill = false).verticalScroll(scroll),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = title,
+                    modifier = Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(text = body, style = MaterialTheme.typography.bodyLarge)
+            }
             actions()
         }
     }

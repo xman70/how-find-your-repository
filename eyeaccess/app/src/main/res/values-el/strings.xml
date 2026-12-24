@@ -18,7 +18,7 @@
     <string name="home_about">Σχετικά</string>
     <string name="home_settings_reset_title">Οι ρυθμίσεις επαναφέρθηκαν</string>
     <string name="home_settings_reset_body">Οι αποθηκευμένες ρυθμίσεις σας δεν ήταν δυνατό να διαβαστούν, οπότε επανήλθαν οι προεπιλεγμένες ρυθμίσεις.</string>
-    <string name="home_settings_reset_ok">OK</string>
+    <string name="home_settings_reset_ok">Εντάξει</string>
 
     <string name="about_title">Σχετικά με το EyeAccess</string>
     <string name="about_version">Έκδοση %1$s</string>

@@ -45,6 +45,26 @@ class SettingsTest {
         assertEquals(DwellTimeLimits.MAX_MILLIS, value)
     }
 
+    /** Without eye control there is no pointer to confirm head control with (ADR-037). */
+    @Test
+    fun settingUpHeadControlTurnsEyeControlOn() {
+        val centre = HeadCentre(yawRadians = 0.1, pitchRadians = -0.05)
+        val before = AppSettings(eyeControlEnabled = false, dwellTimeMillis = 1_500, selectionMode = SelectionMode.SCANNING)
+        val after = before.withHeadControl(centre)
+        assertEquals(before.copy(headCentre = centre, pointerMode = PointerMode.HEAD, eyeControlEnabled = true), after)
+    }
+
+    @Test
+    fun headControlThatIsNotKeptGoesBackToWhatWasBefore() {
+        val centre = HeadCentre(yawRadians = 0.1, pitchRadians = -0.05)
+        listOf(true, false).forEach { eyeControl ->
+            val before = AppSettings(eyeControlEnabled = eyeControl)
+            val after = before.withHeadControl(centre).withoutHeadControl(eyeControlBefore = eyeControl)
+            // The centre stays, so that head control can be chosen again without a new setup.
+            assertEquals(before.copy(headCentre = centre), after)
+        }
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun gazeSampleRejectsConfidenceOutsideRange() {
         GazeSample(0L, null, confidence = 1.5f, state = TrackingState.TRACKING, inputKind = InputKind.EYE_GAZE)

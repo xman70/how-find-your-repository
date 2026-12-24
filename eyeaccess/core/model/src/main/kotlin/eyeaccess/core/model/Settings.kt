@@ -46,6 +46,21 @@ data class AppSettings(
         restReminderMinutes = RestReminderOptions.normalize(restReminderMinutes),
     )
 
+    /**
+     * Head control has been set up: its [centre] is stored, it moves the pointer, and eye control is
+     * on, as after a calibration (ADR-022, ADR-037). Someone who had turned eye control off would
+     * otherwise get no pointer, and so could not confirm that they can use head control.
+     */
+    fun withHeadControl(centre: HeadCentre): AppSettings =
+        copy(headCentre = centre, pointerMode = PointerMode.HEAD, eyeControlEnabled = true)
+
+    /**
+     * Head control was not kept after its setup: the pointer goes back to eye gaze, and eye control
+     * to what it was before the setup ([eyeControlBefore]).
+     */
+    fun withoutHeadControl(eyeControlBefore: Boolean): AppSettings =
+        copy(pointerMode = PointerMode.EYES, eyeControlEnabled = eyeControlBefore)
+
     companion object {
         val DEFAULT = AppSettings()
     }

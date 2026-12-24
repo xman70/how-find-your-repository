@@ -2,22 +2,22 @@ package eyeaccess.feature.browser.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalTextStyle
@@ -35,13 +35,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eyeaccess.core.engine.browser.DisplayText
 import eyeaccess.core.engine.browser.NavigationPolicy
@@ -55,6 +58,8 @@ import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.FittedLabel
 import eyeaccess.core.ui.components.NoticeCard
+import eyeaccess.core.ui.components.page
+import eyeaccess.core.ui.theme.LocalReducedMotion
 import eyeaccess.core.ui.theme.targetHeight
 import eyeaccess.feature.browser.R
 import eyeaccess.feature.browser.session.BrowserNotice
@@ -63,6 +68,7 @@ import eyeaccess.feature.browser.session.BrowserTab
 import eyeaccess.feature.browser.session.TabState
 import eyeaccess.feature.browser.web.PageDialog
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /**
  * The gaze browser (ARCHITECTURE §11, PROJECT_PLAN Phase 5). Experimental: it has been tested
@@ -120,12 +126,27 @@ fun BrowserScreen(
         if (!controller.back()) onClose()
     }
 
+    // What covers the page, or stands in its place, can be taller than its space: a website's
+    // question, a notice, a new tab's page. Up and Down move that first and only then the page,
+    // because without a touch nothing else could. Whatever comes next starts at its beginning.
+    val question = tabState?.dialog
+    val cover: Any? = question ?: tabState?.notice ?: currentId.takeIf { tabState?.url == null }
+    val coverScroll = remember(cover) { ScrollState(initial = 0) }
+    val reducedMotion = LocalReducedMotion.current
+    fun coverGoesOn(down: Boolean): Boolean =
+        cover != null && if (down) coverScroll.canScrollForward else coverScroll.canScrollBackward
+    // A page that waits for an answer to its question does not move.
+    fun canScroll(down: Boolean): Boolean = coverGoesOn(down) || (tabState?.url != null && question == null)
+    fun scroll(down: Boolean) {
+        if (coverGoesOn(down)) screenScope.launch { coverScroll.page(down, reducedMotion) } else controller.scroll(down)
+    }
+
     val panel = controller.panel
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    PageArea(controller, tab, tabState, stored, safeBrowsing, panelOpen = panel != BrowserPanel.None)
+                    PageArea(controller, tab, tabState, stored, safeBrowsing, coverScroll, panelOpen = panel != BrowserPanel.None)
                 }
                 // Both bars are always laid out and at most one is shown, so the page keeps its size
                 // when Area selection starts or a panel covers it. Otherwise the page would grow
@@ -146,13 +167,15 @@ fun BrowserScreen(
                     Toolbar(
                         state = tabState,
                         shown = toolbarShown,
+                        canScrollUp = canScroll(down = false),
+                        canScrollDown = canScroll(down = true),
                         onBack = { if (!controller.back()) onClose() },
                         onAddress = controller::editAddress,
                         onMenu = { controller.openPanel(BrowserPanel.Menu) },
-                        onUp = { controller.scroll(down = false) },
+                        onUp = { scroll(down = false) },
                         onLinks = controller::showElements,
                         onArea = controller::startArea,
-                        onDown = { controller.scroll(down = true) },
+                        onDown = { scroll(down = true) },
                     )
                     AreaBar(
                         shown = areaBarShown,
@@ -179,7 +202,10 @@ fun BrowserScreen(
     }
 }
 
-/** The page, or the start page of a new tab, with what lies over it: progress, a dialog, a notice or the area grid. */
+/**
+ * The page, or the start page of a new tab, with what lies over it: progress, a dialog, a notice or
+ * the area grid. [coverScroll] belongs to the dialog, the notice or the start page that is shown.
+ */
 @Composable
 private fun PageArea(
     controller: BrowserController,
@@ -187,13 +213,14 @@ private fun PageArea(
     state: TabState?,
     stored: StoredBookmarks,
     safeBrowsing: Boolean,
+    coverScroll: ScrollState,
     panelOpen: Boolean,
 ) {
     val hasPage = tab != null && state?.url != null
     if (tab != null && state != null && hasPage) {
         WebViewHost(tab, state.generation, Modifier.fillMaxSize())
     } else if (!panelOpen) {
-        StartPage(controller, state, stored, safeBrowsing)
+        StartPage(controller, state, stored, safeBrowsing, coverScroll)
     }
     if (state != null && state.loading && hasPage) {
         val progress = state.progress / 100f
@@ -206,29 +233,21 @@ private fun PageArea(
     val dialog = state.dialog
     val notice = state.notice
     when {
-        dialog != null -> DialogOverlay(dialog, controller)
+        dialog != null -> DialogOverlay(dialog, controller, coverScroll)
         controller.areaMode -> AreaGrid(onSelect = controller::selectArea)
-        notice != null -> Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Bottom,
-        ) {
-            NoticeOverlay(notice, tab)
-        }
+        notice != null -> NoticeOverlay(notice, tab, coverScroll)
     }
 }
 
+/** A notice at the bottom of the page. The page above it can still be touched. */
 @Composable
-private fun NoticeOverlay(notice: BrowserNotice, tab: BrowserTab?) {
+private fun NoticeOverlay(notice: BrowserNotice, tab: BrowserTab?, scroll: ScrollState) {
     val text = noticeText(notice)
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .blockTouches()
-            .padding(8.dp)
-            .heightIn(max = 420.dp)
-            .verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxSize().clearOfPauseButton(targetHeight()),
+        contentAlignment = Alignment.BottomCenter,
     ) {
-        NoticeCard(title = text.title, body = text.body) {
+        CoverCard(text.title, text.body, scroll, rowsOfButtons = 1, modifier = Modifier.blockTouches().padding(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (notice.offersReload()) {
                     DwellButton(
@@ -250,23 +269,25 @@ private fun NoticeOverlay(notice: BrowserNotice, tab: BrowserTab?) {
 
 /** A page's alert, confirm, prompt or leave-page question, answered with large buttons. */
 @Composable
-private fun DialogOverlay(dialog: PageDialog, controller: BrowserController) {
-    Column(
+private fun DialogOverlay(dialog: PageDialog, controller: BrowserController, scroll: ScrollState) {
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .blockTouches()
             .background(MaterialTheme.colorScheme.background.copy(alpha = 0.85f))
-            // Below the gaze pause button, which stays at the top right of every screen.
-            .padding(start = 16.dp, end = 16.dp, top = targetHeight() + 16.dp, bottom = 16.dp)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.Center,
+            .clearOfPauseButton(targetHeight()),
+        contentAlignment = Alignment.Center,
     ) {
         val leave = dialog.kind == PageDialog.Kind.LEAVE_PAGE
-        NoticeCard(
+        val prompt = dialog.kind == PageDialog.Kind.PROMPT
+        CoverCard(
             title = stringResource(if (leave) R.string.browser_dialog_leave_title else R.string.browser_dialog_title),
             body = if (leave) stringResource(R.string.browser_dialog_leave_body) else dialog.message,
+            scroll = scroll,
+            rowsOfButtons = if (prompt) 2 else 1,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            if (dialog.kind == PageDialog.Kind.PROMPT) {
+            if (prompt) {
                 DwellButton(
                     onClick = { controller.typeDialogAnswer(dialog) },
                     gazeId = "browser.dialog.answer",
@@ -278,7 +299,7 @@ private fun DialogOverlay(dialog: PageDialog, controller: BrowserController) {
                     onClick = { controller.answerDialog(confirm = true) },
                     gazeId = "browser.dialog.ok",
                     modifier = Modifier.weight(1f),
-                    style = if (dialog.kind == PageDialog.Kind.PROMPT) DwellButtonStyle.Secondary else DwellButtonStyle.Primary,
+                    style = if (prompt) DwellButtonStyle.Secondary else DwellButtonStyle.Primary,
                 ) { ButtonLabel(stringResource(if (leave) R.string.browser_dialog_leave else R.string.browser_dialog_ok)) }
                 if (dialog.kind != PageDialog.Kind.ALERT) {
                     DwellButton(
@@ -290,6 +311,48 @@ private fun DialogOverlay(dialog: PageDialog, controller: BrowserController) {
                 }
             }
         }
+    }
+}
+
+/**
+ * A card over the page whose text can be longer than there is room for. Its buttons stay in view
+ * while the text scrolls above them, as in Android's own dialogs. Where the buttons would leave the
+ * text hardly any room, as on a phone held sideways, both scroll. Either way [scroll] moves it.
+ */
+@Composable
+private fun CoverCard(
+    title: String,
+    body: String,
+    scroll: ScrollState,
+    rowsOfButtons: Int,
+    modifier: Modifier = Modifier,
+    buttons: @Composable ColumnScope.() -> Unit,
+) {
+    val besidesText = (targetHeight() + 12.dp) * rowsOfButtons + 40.dp
+    val leastText = LEAST_TEXT_HEIGHT * LocalDensity.current.fontScale
+    BoxWithConstraints(modifier = modifier) {
+        if (maxHeight - besidesText >= leastText) {
+            NoticeCard(title = title, body = body, scroll = scroll, actions = buttons)
+        } else {
+            NoticeCard(title = title, body = body, modifier = Modifier.verticalScroll(scroll), actions = buttons)
+        }
+    }
+}
+
+/**
+ * Keeps clear of the gaze pause button, which is [buttonHeight] high and at the top right of every
+ * screen: below it, or beside it where that would take more than half of a low area, such as the
+ * page on a phone held sideways. The button takes at most the right half of the width.
+ */
+internal fun Modifier.clearOfPauseButton(buttonHeight: Dp): Modifier = layout { measurable, constraints ->
+    val strip = (buttonHeight + 8.dp).roundToPx()
+    if (constraints.maxHeight < strip * 2) {
+        val half = constraints.maxWidth / 2
+        val content = measurable.measure(constraints.copy(minWidth = minOf(constraints.minWidth, half), maxWidth = half))
+        layout(constraints.maxWidth, content.height) { content.placeRelative(0, 0) }
+    } else {
+        val content = measurable.measure(constraints.offset(vertical = -strip))
+        layout(content.width, content.height + strip) { content.placeRelative(0, strip) }
     }
 }
 
@@ -364,6 +427,8 @@ private fun AreaBar(shown: Boolean, onCancel: () -> Unit) {
 private fun Toolbar(
     state: TabState?,
     shown: Boolean,
+    canScrollUp: Boolean,
+    canScrollDown: Boolean,
     onBack: () -> Unit,
     onAddress: () -> Unit,
     onMenu: () -> Unit,
@@ -440,7 +505,7 @@ private fun Toolbar(
             val scrollUp = stringResource(R.string.browser_scroll_up_description)
             val scrollDown = stringResource(R.string.browser_scroll_down_description)
             val area = stringResource(R.string.browser_select_area_description)
-            DwellButton(onClick = onUp, gazeId = "browser.up", modifier = Modifier.weight(1f), enabled = shown && hasPage, contentPadding = Narrow) {
+            DwellButton(onClick = onUp, gazeId = "browser.up", modifier = Modifier.weight(1f), enabled = shown && canScrollUp, contentPadding = Narrow) {
                 ButtonLabel(stringResource(R.string.browser_scroll_up), Modifier.semantics { contentDescription = scrollUp })
             }
             DwellButton(onClick = onLinks, gazeId = "browser.links", modifier = Modifier.weight(1f), enabled = shown && hasPage, contentPadding = Narrow) {
@@ -449,7 +514,7 @@ private fun Toolbar(
             DwellButton(onClick = onArea, gazeId = "browser.area", modifier = Modifier.weight(1f), enabled = shown && hasPage, contentPadding = Narrow) {
                 ButtonLabel(stringResource(R.string.browser_select_area), Modifier.semantics { contentDescription = area })
             }
-            DwellButton(onClick = onDown, gazeId = "browser.down", modifier = Modifier.weight(1f), enabled = shown && hasPage, contentPadding = Narrow) {
+            DwellButton(onClick = onDown, gazeId = "browser.down", modifier = Modifier.weight(1f), enabled = shown && canScrollDown, contentPadding = Narrow) {
                 ButtonLabel(stringResource(R.string.browser_scroll_down), Modifier.semantics { contentDescription = scrollDown })
             }
         }
@@ -492,6 +557,9 @@ internal fun Modifier.blockTouches(): Modifier = pointerInput(Unit) {
 
 /** The most that each of Back and Menu takes of the toolbar's width. */
 private const val BACK_AND_MENU_SHARE = 0.3f
+
+/** About three lines of text in the standard type size: less of a notice is not worth keeping its buttons in view. */
+private val LEAST_TEXT_HEIGHT = 96.dp
 
 private val COMPACT_ABOVE = 8.dp
 private val Compact = PaddingValues(horizontal = 12.dp, vertical = COMPACT_ABOVE)

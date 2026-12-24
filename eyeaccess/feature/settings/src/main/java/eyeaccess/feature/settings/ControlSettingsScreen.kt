@@ -44,6 +44,9 @@ import eyeaccess.core.ui.components.NoticeCard
  * The pointer never switches to a method that cannot work yet. Choosing head control before its
  * centre is set opens the head-control setup instead, and choosing eye gaze without a
  * calibration for this screen orientation keeps head control and offers calibration.
+ *
+ * While eye control is off there is no pointer at all, so most choices here would do nothing: the
+ * screen says so first, and offers to turn eye control on (ADR-022).
  */
 @Composable
 fun ControlSettingsScreen(
@@ -61,6 +64,20 @@ fun ControlSettingsScreen(
         modifier = modifier,
         onBack = onBack,
     ) {
+        if (!settings.eyeControlEnabled) {
+            NoticeCard(
+                title = stringResource(R.string.controls_eye_control_off_title),
+                body = stringResource(R.string.controls_eye_control_off_body),
+            ) {
+                DwellButton(
+                    onClick = { onUpdate { it.copy(eyeControlEnabled = true) } },
+                    gazeId = "controls.eyeControl.on",
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    ButtonLabel(stringResource(R.string.controls_eye_control_turn_on))
+                }
+            }
+        }
         PointerSection(
             mode = settings.pointerMode,
             headCentreSet = settings.headCentre != null,

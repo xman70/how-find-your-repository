@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -331,17 +332,17 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                 HeadControlRoute -> NavEntry(key) {
                     ExtraCameraDemand(container.extraCameraDemand)
                     val scanning = currentSettings.selectionMode == SelectionMode.SCANNING
+                    // What head control that is not kept goes back to; it stays when the phone is turned.
+                    val eyeControlBefore = rememberSaveable { currentSettings.eyeControlEnabled }
                     HeadControlScreen(
                         frames = container.gazeTracker.frames,
                         hasCentre = currentSettings.headCentre != null,
                         headControlOn = currentSettings.pointerMode == PointerMode.HEAD,
                         rangeDegrees = currentSettings.headRangeDegrees,
-                        onCentreCaptured = { centre ->
-                            updateSettings { it.copy(headCentre = centre, pointerMode = PointerMode.HEAD) }
-                        },
+                        onCentreCaptured = { centre -> updateSettings { it.withHeadControl(centre) } },
                         onRevert = {
                             container.uiScope.launch {
-                                container.settingsRepository.update { it.copy(pointerMode = PointerMode.EYES) }
+                                container.settingsRepository.update { it.withoutHeadControl(eyeControlBefore) }
                             }
                         },
                         onRangeChange = { degrees -> updateSettings { it.copy(headRangeDegrees = degrees) } },

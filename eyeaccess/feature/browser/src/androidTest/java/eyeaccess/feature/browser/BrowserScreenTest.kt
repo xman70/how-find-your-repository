@@ -7,6 +7,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.ScrollAxisRange
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -37,8 +39,10 @@ import eyeaccess.core.model.TextEntryRequester
 import eyeaccess.core.model.TextEntryResult
 import eyeaccess.core.model.TextFieldKind
 import eyeaccess.core.ui.theme.EyeAccessTheme
+import eyeaccess.feature.browser.session.BrowserNotice
 import eyeaccess.feature.browser.session.BrowserSession
 import eyeaccess.feature.browser.session.BrowserTab
+import eyeaccess.feature.browser.session.CertificateProblem
 import eyeaccess.feature.browser.ui.BrowserScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +50,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -67,7 +72,7 @@ import eyeaccess.core.ui.R as CoreUiR
 /**
  * The gaze browser's screen (ARCHITECTURE §11, TEST_PLAN TP-INST-09), operated through its own
  * controls against a local HTTPS server: the start page, typed addresses, the links list, Area
- * selection, scrolling, tabs, bookmarks and Clear browsing data.
+ * selection, scrolling, notices, a website's questions, tabs, bookmarks and Clear browsing data.
  *
  * A click stands in for a completed dwell: a DwellButton's dwell and its click run the same
  * action, and the dwell itself is tested by TP-UNIT-04 and GazeTargetOnDeviceTest. The gaze
@@ -120,6 +125,14 @@ class BrowserScreenTest {
             ),
         )
         server.page("/long", testPage("long", "<a href=\"/\">Start of the long page</a><div style=\"height: 6000px\"></div><p>End</p>"))
+        server.page(
+            "/questions",
+            testPage(
+                "questions",
+                "<button onclick=\"window.sure = confirm('$LONG_QUESTION')\">Ask me</button>" +
+                    "<button onclick=\"window.visitor = prompt('What is your name?', 'Nobody')\">Ask my name</button>",
+            ),
+        )
         server.page("/cookie", testPage("cookie", "<p>This page sets a cookie.</p>"), "Set-Cookie" to "screen=1; Max-Age=3600; Secure; Path=/")
 
         session = onMain { BrowserSession(context) }
@@ -157,7 +170,8 @@ class BrowserScreenTest {
         assertShown(hasText(text(R.string.browser_experimental_title)), "The experimental notice")
         assertShown(hasText(text(R.string.browser_safe_browsing_off)), "The Safe Browsing state")
         assertActionsLabelled("Start page")
-        for (id in PAGE_CONTROLS) control(text(id)).assertIsNotEnabled()
+        // Up and Down move the start page itself where it is longer than its space: downReachesTheRestOfANewTab.
+        for (id in listOf(R.string.browser_links, R.string.browser_select_area)) control(text(id)).assertIsNotEnabled()
         control(text(R.string.browser_address_empty)).assertIsEnabled()
 
         click(text(R.string.browser_menu))
@@ -287,6 +301,89 @@ class BrowserScreenTest {
         click(text(R.string.browser_scroll_up))
         awaitCondition("the page to scroll back up half a view") { abs(number("window.scrollY") - afterDown) <= 2.0 }
         logResult("TP-INST-09 scrolling: view=$viewHeight afterDown=$afterDown")
+    }
+
+    /** A new tab with bookmarks is longer than its space on a phone. A touch could move it; gaze needs Down. */
+    @Test
+    fun downReachesTheRestOfANewTab() {
+        runBlocking { for (path in listOf("/", "/second", "/long")) bookmarks.add(Bookmark(server.url(path), "Bookmark of $path")) }
+        awaitNode(hasText("Bookmark of /long") and hasClickAction(), "The newest bookmark")
+        val title = text(R.string.browser_start_title)
+        compose.waitForIdle()
+        control(text(R.string.browser_scroll_up)).assertIsNotEnabled()
+        pressToTheEnd(title, "The start page")
+        compose.onNode(hasText(text(R.string.browser_safe_browsing_off))).assertIsDisplayed()
+        control(text(R.string.browser_scroll_down)).assertIsNotEnabled()
+        control(text(R.string.browser_scroll_up)).assertIsEnabled()
+
+        // What the browser has to say stands at the top, so the page starts there again.
+        typeAddress("eye control")
+        awaitNode(hasText(text(R.string.browser_not_address_title)), "The not-an-address notice")
+        compose.onNode(hasText(text(R.string.browser_not_address_title))).assertIsDisplayed()
+        logResult("TP-INST-09 start page: read to its end with Down")
+    }
+
+    /**
+     * The certificate notice is longer than its space on a phone. Its button stays in view; Up and
+     * Down move its text first, and the page behind it only when the text is at its end.
+     */
+    @Test
+    fun upAndDownMoveANoticeBeforeThePage() {
+        typeAddress(server.url("/long"))
+        awaitPage("long")
+        onMain { tab.showNotice(BrowserNotice.CertificateError(CertificateProblem.DATE)) }
+        val title = text(R.string.browser_certificate_title)
+        val close = hasText(text(R.string.browser_notice_dismiss)) and hasClickAction()
+        assertWhole(close, "Close")
+        val length = pressToTheEnd(title, "The certificate notice")
+        assertWhole(close, "Close, at the end of the notice")
+        assertEquals("Down moved the page behind the notice", 0.0, number("window.scrollY"), 0.5)
+
+        click(text(R.string.browser_scroll_down))
+        awaitCondition("the page to scroll once the notice is at its end") { number("window.scrollY") > 0.0 }
+        val page = number("window.scrollY")
+        repeat(MAX_PRESSES) { if (scrollRange(title).value() > 0f) click(text(R.string.browser_scroll_up)) }
+        assertEquals("Up did not reach the beginning of the notice", 0f, scrollRange(title).value(), 0.5f)
+        assertEquals("Up moved the page before the notice", page, number("window.scrollY"), 2.0)
+
+        click(close, "Close")
+        awaitCondition("the notice to close") { compose.onAllNodes(hasText(title)).fetchSemanticsNodes().isEmpty() }
+        logResult("TP-INST-09 notice: $length px longer than its space, read to its end with Down")
+    }
+
+    /** What a website asks is read whole and answered with the browser's own controls. */
+    @Test
+    fun questionsOfAWebsiteAreReadAndAnswered() {
+        typeAddress(server.url("/questions"))
+        awaitPage("questions")
+        val title = text(R.string.browser_dialog_title)
+        val ok = hasText(text(R.string.browser_dialog_ok)) and hasClickAction()
+        fun ask(button: String) {
+            click(text(R.string.browser_links))
+            click(element(R.string.browser_kind_button, button))
+            awaitNode(hasText(title) and isHeading(), "The website's question")
+        }
+
+        ask("Ask me")
+        assertWhole(ok, "OK")
+        assertActionsLabelled("Website's question")
+        val length = pressToTheEnd(title, "The website's question")
+        assertWhole(ok, "OK, at the end of the question")
+        // The page waits for the answer, so there is nothing else to move.
+        control(text(R.string.browser_scroll_down)).assertIsNotEnabled()
+        click(ok, "OK")
+        awaitCondition("the page to have the answer yes") { evaluateOrNull("window.sure") == "true" }
+
+        ask("Ask me")
+        click(text(R.string.browser_back))
+        awaitCondition("the page to have the answer no after Back") { evaluateOrNull("window.sure") == "false" }
+
+        ask("Ask my name")
+        keyboard.willType("Eleni")
+        click(text(R.string.browser_dialog_answer))
+        awaitCondition("the page to have the typed answer") { evaluateOrNull("window.visitor") == JSONObject.quote("Eleni") }
+        assertEquals("Nobody", keyboard.requests.last().initialText)
+        logResult("TP-INST-09 questions: $length px longer than its space, read, answered yes, no and with text")
     }
 
     @Test
@@ -465,6 +562,30 @@ class BrowserScreenTest {
         }
     }
 
+    /** Nothing of it is cut off by the edge of the area that it is in. */
+    private fun assertWhole(matcher: SemanticsMatcher, what: String) {
+        awaitNode(matcher, what)
+        compose.waitForIdle()
+        val node = compose.onNode(matcher).assertIsDisplayed().fetchSemanticsNode()
+        assertEquals("$what is cut off. Screen:\n${screen()}", node.size.height.toFloat(), node.boundsInRoot.height, 1f)
+    }
+
+    /** How far the text that begins with [title] is moved, and how far it can be. */
+    private fun scrollRange(title: String): ScrollAxisRange {
+        val moves = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and hasAnyDescendant(hasText(title))
+        return compose.onNode(moves).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+    }
+
+    /** Presses Down until the end of what begins with [title]. Returns by how many pixels it is longer than its space. */
+    private fun pressToTheEnd(title: String, what: String): Float {
+        compose.waitForIdle()
+        val length = scrollRange(title).maxValue()
+        assertTrue("$what fits into its space on this screen, so this would show nothing", length > 0f)
+        repeat(MAX_PRESSES) { if (scrollRange(title).value() < length) click(text(R.string.browser_scroll_down)) }
+        assertEquals("$what is not at its end after $MAX_PRESSES presses", length, scrollRange(title).value(), 0.5f)
+        return length
+    }
+
     /** Every node with a click action has a text or a description, as in AppNavigationTest (TP-INST-02). */
     private fun assertActionsLabelled(screen: String) {
         compose.waitForIdle()
@@ -532,7 +653,13 @@ class BrowserScreenTest {
         const val TIMEOUT_MILLIS = 15_000L
         const val SCRIPT_TIMEOUT_MILLIS = 5_000L
 
-        /** Up, Links, Area and Down: they need a page. */
+        /** More than the longest notice or question of these tests needs. */
+        const val MAX_PRESSES = 12
+
+        /** Longer than any phone has room for beside its buttons. */
+        val LONG_QUESTION = "This is a long question of a website. ".repeat(20) + "Are you sure?"
+
+        /** Up, Links, Area and Down: with a page they all work. */
         val PAGE_CONTROLS = listOf(
             R.string.browser_scroll_up,
             R.string.browser_links,

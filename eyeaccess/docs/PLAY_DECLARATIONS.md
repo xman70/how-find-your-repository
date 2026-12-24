@@ -52,12 +52,12 @@ Google's definitions decide this (n.d.b):
 
 | Data | What happens to it | Why it need not be declared | Evidence |
 |---|---|---|---|
-| Camera pictures, face landmarks, gaze and head position | Used in memory on the phone, never saved, never sent | Processed only on the device | Source audit (TP-PRIV-05), storage check (TP-PRIV-03), the release build's camera session with a packet count (TP-PRIV-04), the native-library audit (TP-PRIV-02) |
-| Calibration, settings, bookmarks | In the app's private storage; left out of backups | Processed only on the device | `core/data`, `data_extraction_rules.xml`, TP-PRIV-07 |
-| Typed text | In memory; goes only to the field it was typed for. In the browser that field is part of a web page | On the device, or typed into a web page the user opened | TP-PRIV-06; `ActionScripts.insertText` |
+| Camera pictures, face landmarks, gaze, head position and, for the gesture switch, facial movements | Used in memory on the phone, never saved, never sent | Processed only on the device | Source audit (TP-PRIV-05), storage check (TP-PRIV-03), the release build's camera session with a packet count (TP-PRIV-04), the native-library audit (TP-PRIV-02) |
+| Calibration (numbers only: how eye positions become screen positions, how wide the eyes are usually open, the accuracy results with the estimated distance), settings (with head control's centre) and bookmarks | In the app's private storage; left out of backups | Processed only on the device | `core/data`, `data_extraction_rules.xml`, TP-PRIV-07 |
+| Typed text | In memory; goes only to the field it was typed for. In the browser that field is part of a web page, and the tab keeps what was entered there in memory, for Back and Forward, until it closes (ADR-051). A touch on a field of a web page can open the phone's own keyboard, another app | On the device, or typed into a web page the user opened; the phone's keyboard is the user's own choice | TP-PRIV-06; `ActionScripts.insertText` |
 | Addresses of visited pages, cookies and site data | Android System WebView loads the pages the user opens. EyeAccess saves no list of visited pages (each tab remembers its pages in memory until it closes) and sends none anywhere | Open-web WebView | TP-SEC-01 to -09, TP-PRIV-08; no history in `:feature:browser` |
 | Web addresses checked by Google Safe Browsing | Only when the user turns it on in Settings; Android System WebView then checks the sites with Google | Off by default, and part of the open-web WebView (see §3.3) | `WebViewFactory`, ADR-032 |
-| Text spoken aloud | Goes to the phone's speech engine, another app, when the user selects *Speak* | A user-initiated transfer; speech is off by default | ADR-041; only voices that report working offline are used |
+| Text spoken aloud | Goes to the phone's speech engine, another app, when the user selects *Speak* or chooses a quick answer | A user-initiated transfer; speech is off by default | ADR-041; only voices that report working offline are used |
 | Crash logs and diagnostics | EyeAccess has no crash or analytics library and sends none | Not sent by the app | Dependency audit (TP-PRIV-02) |
 | Usage figures of the MediaPipe library | MediaPipe normally sends "metrics about the performance and utilization of the APIs" to Google. EyeAccess leaves out the part that does | Not sent | ADR-020; `FaceModelTest`; the native-library audit; the packet count |
 | Usage figures of Android System WebView | Switched off for EyeAccess with `MetricsOptOut` | Not sent | Manifest audit (TP-PRIV-01) |
@@ -119,7 +119,7 @@ What this choice requires (n.d.i, n.d.k), and where it is met:
 > 2. Web browser: tap "Web browser (experimental)", tap "Type an address" at the bottom and type one with the on-screen keyboard, for example www.gov.uk. Tap "Links" to choose one of the page's links from a list.
 > 3. Keyboard: tap "Try the keyboard".
 > 4. Eye control needs a front camera and a face in view: tap "Camera setup", read why the camera is used, allow it, then tap "Calibrate eye control" and follow the points. It cannot work on a device without a face in front of the camera.
-> 5. Scanning, which needs no camera: Settings, then Control methods, then Scanning. Select with Space or Enter on a keyboard, or by tapping the Select bar.
+> 5. Scanning also uses the camera, so finish step 4 first. Then open Settings, Control methods, and choose Scanning. Select with Space or Enter on a keyboard, or by tapping the Select bar.
 >
 > The app controls only its own screens. It has no accessibility service and cannot act in other apps.
 

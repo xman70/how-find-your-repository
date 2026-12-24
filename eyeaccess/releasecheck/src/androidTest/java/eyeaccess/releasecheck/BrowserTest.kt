@@ -69,7 +69,10 @@ class BrowserTest : ReleaseTest() {
         Screenshots.save("en-19-browser-page")
     }
 
-    /** An expired certificate: the page stays closed and there is no way on (TP-SEC-01). */
+    /**
+     * An expired certificate: the page stays closed and there is no way on (TP-SEC-01). The notice is
+     * longer than its space on a phone; the browser's own Down shows the rest, as gaze needs it.
+     */
     @Test
     fun anExpiredCertificateIsRefused() {
         openBrowser()
@@ -93,6 +96,12 @@ class BrowserTest : ReleaseTest() {
             app.all(By.textContains(app.texts["browser_certificate_no_way_on"])).firstOrNull()
         }
         Screenshots.save("en-21-browser-certificate")
+        app.clickDescription(app.texts["browser_scroll_down_description"])
+        app.settle()
+        Screenshots.save("en-21-browser-certificate-2")
+        val close = app.texts["browser_notice_dismiss"]
+        app.click(close)
+        app.awaitCondition("the notice to close") { !app.shows(close) }
         report("certificate", "expired.badssl.com was refused")
     }
 

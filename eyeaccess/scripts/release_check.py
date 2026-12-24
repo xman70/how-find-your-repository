@@ -7,8 +7,9 @@ make from it for this device. They are signed with a key made here and thrown aw
 the tests of :releasecheck, which operate the installed app from outside (ADR-049), and meanwhile
 does the privacy review of TP-REL-05 on what the release build really does:
 
-  TP-REL-03   with --portrait, a still portrait is the emulator's front camera, and the app must
-              find its face; without it, the camera shows a pattern in which there is none;
+  TP-REL-03   with --portrait, a still portrait is the emulator's front camera: the app must find
+              its face, and the head pointer that follows it must open a button without a touch;
+              without --portrait, the camera shows a pattern in which there is no face;
   TP-PRIV-03  after a camera session, no file of the app is an image or as big as a camera frame;
   TP-PRIV-04  (a) the app sends no packet while its browser is not used, counted by Android's own
               packet filter for the app's user ID; (b) with --network-audit, the browsing session
@@ -545,6 +546,9 @@ class ReleaseCheck:
             self.instrument("BrowserTest#aPageForTheStoreListing", storePicture="true")
         self.attempt(f"{SILENCE}: its control", self.check_counter_works, counters)
         audit = self.attempt("TP-PRIV-04 (b) the browsing session", self.audit_session) if self.args.network_audit else None
+        if self.args.portrait and not self.args.camera_last:
+            # The head pointer selects by itself, so it comes after everything that counts packets or connections.
+            self.instrument("HeadControlTest", portrait="true")
         self.attempt("No crash or hang of the app", self.check_faults, "No crash or hang of the app")
         if self.args.camera_last:
             # The rest is measured, and its pictures are here, before the camera can stop the emulator.
