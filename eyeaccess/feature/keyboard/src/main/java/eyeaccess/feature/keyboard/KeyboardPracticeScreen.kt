@@ -31,18 +31,23 @@ enum class PracticeField(val kind: TextFieldKind, internal val label: Int) {
  *
  * @param calibrated whether there is a validated calibration; without one the keys use the
  *   smallest pitch, and the screen says so.
+ * @param headControl whether head control moves the pointer (ADR-037). The keys then use the smallest
+ *   pitch with or without a calibration, because that measured the eyes, and the screen says why.
  */
 @Composable
 fun KeyboardPracticeScreen(
     texts: Map<PracticeField, String>,
     calibrated: Boolean,
+    headControl: Boolean,
     onEdit: (PracticeField, TextEntryRequest) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     EyeAccessScreen(title = stringResource(R.string.practice_title), modifier = modifier, onBack = onBack) {
         Text(stringResource(R.string.practice_intro), style = MaterialTheme.typography.bodyLarge)
-        if (!calibrated) {
+        if (headControl) {
+            Text(stringResource(R.string.typing_head_control), style = MaterialTheme.typography.bodyLarge)
+        } else if (!calibrated) {
             Text(stringResource(R.string.practice_no_calibration), style = MaterialTheme.typography.bodyLarge)
         }
         PracticeField.entries.forEach { field ->

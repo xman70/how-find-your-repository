@@ -253,20 +253,28 @@ class ControlMethodsTest {
     }
 
     @Test
-    fun theTypingTestWithHeadControlSaysWhyItsKeysUseTheSmallestSize() {
+    fun withHeadControlTheKeyboardScreensSayWhyTheirKeysUseTheSmallestSize() {
         completeOnboarding()
         store { it.copy(pointerMode = PointerMode.HEAD, headCentre = HeadCentre(yawRadians = 0.0, pitchRadians = 0.0)) }
 
-        driver.click(driver.text(R.string.home_typing_test))
-        driver.assertHeading(KeyboardR.string.typing_title)
+        // The note for a missing eye-gaze calibration would be wrong here: head control is the pointer.
+        assertOnlyTheHeadControlNote(R.string.home_typing_test, KeyboardR.string.typing_title, KeyboardR.string.typing_no_calibration)
+        assertOnlyTheHeadControlNote(R.string.home_keyboard_practice, KeyboardR.string.practice_title, KeyboardR.string.practice_no_calibration)
+    }
+
+    /** Opens a screen from Home, checks which of the two notes on key size it shows, and goes back to Home. */
+    private fun assertOnlyTheHeadControlNote(button: Int, title: Int, noteWithoutCalibration: Int) {
+        driver.click(driver.text(button))
+        driver.assertHeading(title)
         val headNote = driver.text(KeyboardR.string.typing_head_control)
         driver.assertShown(hasText(headNote), "The head-control note on key size")
-        // The note for a missing eye-gaze calibration would be wrong here: head control is the pointer.
-        val noCalibration = driver.text(KeyboardR.string.typing_no_calibration)
+        val noCalibration = driver.text(noteWithoutCalibration)
         assertTrue(
             "\"$noCalibration\" is shown with head control. Screen:\n${driver.screen()}",
             compose.onAllNodes(hasText(noCalibration)).fetchSemanticsNodes().isEmpty(),
         )
+        driver.click(driver.text(CoreUiR.string.core_ui_back))
+        driver.assertHeading(R.string.app_name)
     }
 
     @Test

@@ -1,6 +1,7 @@
 package eyeaccess.releasecheck
 
 import android.graphics.Bitmap
+import android.graphics.Color
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckPreset
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckResult.AccessibilityCheckResultType
@@ -28,10 +29,11 @@ internal class AccessibilityScan {
      * @property inactive the element is part of a control that cannot be selected now. Compose marks
      *   the control as disabled, but not the text inside it, so the framework checks that text like
      *   any other. WCAG 2.1 sets no contrast for inactive controls (success criterion 1.4.3).
+     * @property measured for a finding about contrast in any other control: what its own pixels show.
      */
     data class Finding(
         val error: Boolean, val inactive: Boolean, val check: String, val message: String, val element: Element, val height: Int,
-        val atEdge: Boolean,
+        val atEdge: Boolean, val measured: String?,
     ) {
         override fun toString(): String =
             "${if (error) "ERROR" else "warning"} $check: $message [${element.label} ${element.kind}, $height pixels high, " +
@@ -56,14 +58,17 @@ internal class AccessibilityScan {
                 .filter { it.type == AccessibilityCheckResultType.ERROR || it.type == AccessibilityCheckResultType.WARNING }
                 .map { result ->
                     val element = result.element
+                    val inactive = isInactive(element)
+                    val message = result.getMessage(Locale.ENGLISH).toString()
                     Finding(
                         error = result.type == AccessibilityCheckResultType.ERROR,
-                        inactive = isInactive(element),
+                        inactive = inactive,
                         check = check.javaClass.simpleName,
-                        message = result.getMessage(Locale.ENGLISH).toString(),
+                        message = message,
                         element = describe(element),
                         height = element?.boundsInScreen?.height ?: 0,
                         atEdge = element?.isAgainstScrollableEdge == true,
+                        measured = if (screen != null && element != null && !inactive && "contrast" in message) measure(screen, element) else null,
                     )
                 }
         }
@@ -82,7 +87,32 @@ internal class AccessibilityScan {
     private fun isInactive(element: ViewHierarchyElement?): Boolean =
         generateSequence(element) { it.parentView }.any { it.isEnabled() == false }
 
+    /**
+     * The contrast, as WCAG 2.1 defines it, between the darkest and the lightest colour inside [element]
+     * in the picture, without its border and without colours that only a few pixels have. The framework
+     * compares the most frequent dark and light colours instead, and for a short word the most frequent
+     * dark one can be the grey of its letters' edges.
+     */
+    private fun measure(screen: Bitmap, element: ViewHierarchyElement): String {
+        val bounds = element.boundsInScreen
+        val across = bounds.width / BORDER_PART
+        val down = bounds.height / BORDER_PART
+        val colours = mutableMapOf<Int, Int>()
+        for (y in maxOf(0, bounds.top + down) until minOf(screen.height, bounds.bottom - down)) {
+            for (x in maxOf(0, bounds.left + across) until minOf(screen.width, bounds.right - across)) {
+                colours.merge(screen.getPixel(x, y), 1, Int::plus)
+            }
+        }
+        val luminances = colours.filterValues { it >= SHARED_PIXELS }.keys.map { Color.luminance(it).toDouble() }
+        val contrast = if (luminances.isEmpty()) "no colour" else String.format(Locale.ENGLISH, "%.1f:1", (luminances.max() + 0.05) / (luminances.min() + 0.05))
+        return "${element.className}, ${bounds.width} x ${bounds.height} pixels, whose own colours have $contrast"
+    }
+
     private companion object {
         const val MAX_LABEL = 80
+
+        /** The outer eighth on each side is left out: a button's border is there. */
+        const val BORDER_PART = 8
+        const val SHARED_PIXELS = 20
     }
 }

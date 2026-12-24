@@ -188,7 +188,7 @@
     <string name="quick_title">Γρήγορες απαντήσεις</string>
     <string name="quick_back">Πίσω</string>
     <string name="quick_help_moving">Πειραματικό: ακολουθήστε μια απάντηση με τα μάτια ή πατήστε την.</string>
-    <string name="quick_help_still">Μειωμένη κίνηση: κοιτάξτε μια απάντηση ή πατήστε την.</string>
+    <string name="quick_help_still">Μειωμένη κίνηση: επιλέξτε μια απάντηση ή πατήστε την.</string>
     <string name="quick_help_note">Η «Βοήθεια» δεν καλεί κανέναν.</string>
     <string name="quick_answer_none">Επιλεγμένη απάντηση: καμία ακόμη</string>
     <string name="quick_yes">Ναι</string>

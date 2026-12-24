@@ -74,7 +74,7 @@
     <string name="browser_kind_radio">Επιλογή</string>
     <string name="browser_kind_select">Λίστα</string>
     <string name="browser_kind_other">Στοιχείο ελέγχου</string>
-    <string name="browser_area_title">Κοιτάξτε το σημείο της σελίδας που θέλετε και κρατήστε εκεί το βλέμμα σας.</string>
+    <string name="browser_area_title">Επιλέξτε το μέρος της σελίδας που θέλετε.</string>
     <string name="browser_area_cell">Περιοχή %1$d</string>
     <string name="browser_options_title">Επιλέξτε από τη λίστα</string>
     <string name="browser_options_none">Η λίστα δεν έχει επιλογές.</string>

@@ -245,9 +245,10 @@ private fun DwellTimeSection(dwellTimeMillis: Int, onChange: (Int) -> Unit) {
 }
 
 /**
- * Eye control on or off. Off stops the background camera and hides the gaze cursor and pause
- * button, and keeps the calibration. Gaze cannot turn it back on, so turning it off asks first,
- * with the harmless choice first, as for deletion; turning it on needs no question.
+ * Eye control on or off. Off stops the background camera, and with it head control and scanning,
+ * hides the pointer and the pause button, and keeps the calibration. Neither the eyes nor the head
+ * can turn it back on, so turning it off asks first, with the harmless choice first, as for
+ * deletion; turning it on needs no question.
  */
 @Composable
 private fun EyeControlSection(enabled: Boolean, onChange: (Boolean) -> Unit) {

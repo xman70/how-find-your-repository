@@ -188,7 +188,7 @@
     <string name="quick_title">Quick answers</string>
     <string name="quick_back">Back</string>
     <string name="quick_help_moving">Experimental: follow an answer with your eyes, or tap it.</string>
-    <string name="quick_help_still">Reduced motion is on: look at an answer, or tap it.</string>
+    <string name="quick_help_still">Reduced motion is on: select an answer, or tap it.</string>
     <string name="quick_help_note">Help does not call anyone.</string>
     <string name="quick_answer_none">Chosen answer: none yet</string>
     <string name="quick_yes">Yes</string>

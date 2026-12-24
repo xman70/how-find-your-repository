@@ -6,7 +6,7 @@
     <string name="settings_dwell_value">%1$s seconds</string>
     <string name="settings_dwell_shorter">Shorter</string>
     <string name="settings_dwell_longer">Longer</string>
-    <string name="settings_dwell_help">How long you look at a control to select it, from %1$s to %2$s seconds. It applies when you select with your eyes or with head control.</string>
+    <string name="settings_dwell_help">How long the pointer must stay on a control to select it, from %1$s to %2$s seconds. It applies to eye gaze and to head control.</string>
 
     <string name="settings_scale_title">Target size</string>
     <string name="settings_scale_standard">Standard</string>
@@ -32,9 +32,9 @@
     <string name="settings_eye_control_title">Eye control</string>
     <string name="settings_eye_control">Use eye control</string>
     <string name="settings_eye_control_on_help">Once eye control is calibrated or head control is set up, the front camera runs while EyeAccess is on screen, so that the pointer can follow your eyes or your head. The screen then stays on, which uses more battery.</string>
-    <string name="settings_eye_control_off_help">Eye control is off: the camera runs only on the screens that need it, such as Camera setup, and your calibration is kept. Calibrating again or setting up head control also turns eye control on.</string>
+    <string name="settings_eye_control_off_help">Eye control is off, and so are head control and scanning: the camera runs only on the screens that need it, such as Camera setup. Your calibration is kept. Calibrating again or setting up head control turns eye control on.</string>
     <string name="settings_eye_control_off_title">Turn eye control off?</string>
-    <string name="settings_eye_control_off_body">The camera stops, and the gaze cursor and the pause button disappear. Eye control cannot be turned back on by looking: someone will need to touch this switch, calibrate again or set up head control to turn it on. Your calibration is kept.</string>
+    <string name="settings_eye_control_off_body">The camera, head control and scanning stop too, and the pointer and the pause button disappear. You will not be able to turn eye control back on with your eyes or your head: someone will need to touch this switch, calibrate again or set up head control. Your calibration is kept.</string>
     <string name="settings_eye_control_keep">Keep eye control on</string>
     <string name="settings_eye_control_turn_off">Turn eye control off</string>
     <string name="privacy_title">Privacy policy</string>
@@ -86,9 +86,9 @@
     <string name="controls_calibrate">Calibrate eye control</string>
     <string name="controls_head_setup">Set up head control</string>
     <string name="controls_selection_title">How to select</string>
-    <string name="controls_selection_dwell">Dwell: look at a control until it is selected</string>
+    <string name="controls_selection_dwell">Dwell: keep the pointer on a control until it is selected</string>
     <string name="controls_selection_scanning">Scanning (experimental): controls are highlighted in turn</string>
-    <string name="controls_scanning_help">In scanning mode, EyeAccess highlights rows of controls, then the controls in the chosen row, one after another. To select the highlighted one, look at the Select bar at the bottom of the screen, press Space or Enter on a keyboard or switch interface, or use the facial gesture switch. Scanning works only while eye gaze or head control is set up, because it runs with the camera.</string>
+    <string name="controls_scanning_help">In scanning mode, EyeAccess highlights rows of controls, then the controls in the chosen row, one after another. To select the highlighted one, keep the pointer on the Select bar at the bottom of the screen, press Space or Enter on a keyboard or switch interface, or use the facial gesture switch. Scanning works only while eye gaze or head control is set up, because it runs with the camera.</string>
     <string name="controls_scan_step_value">Scanning step: %1$s seconds</string>
     <string name="controls_scan_shorter">Shorter</string>
     <string name="controls_scan_longer">Longer</string>

@@ -247,6 +247,7 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                     KeyboardPracticeScreen(
                         texts = texts,
                         calibrated = activeProfile?.validation != null,
+                        headControl = headPointer(),
                         onEdit = { field, request ->
                             container.uiScope.launch {
                                 val result = container.textEntry.requestText(request)

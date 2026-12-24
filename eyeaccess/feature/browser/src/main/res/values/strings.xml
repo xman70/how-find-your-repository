@@ -79,7 +79,7 @@
     <string name="browser_kind_radio">Option</string>
     <string name="browser_kind_select">List</string>
     <string name="browser_kind_other">Control</string>
-    <string name="browser_area_title">Look at the part of the page you want and hold your gaze there.</string>
+    <string name="browser_area_title">Select the part of the page you want.</string>
     <string name="browser_area_cell">Area %1$d</string>
     <string name="browser_options_title">Choose from the list</string>
     <string name="browser_options_none">This list has no options to choose.</string>

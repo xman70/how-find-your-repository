@@ -76,7 +76,8 @@ abstract class ReleaseTest {
             when {
                 finding.error -> accessibilityErrors += "$name (${app.texts.language}), page $page: $finding"
                 finding.inactive -> inactive += finding.element.label
-                else -> warnings.getOrPut("${finding.check}: ${finding.message}") { mutableSetOf() } += finding.element.label
+                else -> warnings.getOrPut("${finding.check}: ${finding.message}") { mutableSetOf() } +=
+                    finding.element.label + finding.measured?.let { " [$it]" }.orEmpty()
             }
         }
         val found = warnings.entries.map { (warning, labels) -> "$warning (${labels.joinToString()})" }.toMutableList()
