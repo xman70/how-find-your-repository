@@ -162,6 +162,8 @@ private class GazeControls(
  * - Screens that need the camera while gaze control stays as it is (head-control setup, the
  *   facial-gesture switch, Quick answers) run it through [AppContainer.extraCameraDemand]; while
  *   the facial-gesture screen is open, the gesture selects nothing (ADR-040).
+ * - While a calibration shows its dots, it hides everything of its own
+ *   ([AppContainer.calibrationDotsShown]).
  */
 @Composable
 private fun GazeRoot(
@@ -191,6 +193,7 @@ private fun GazeRoot(
     val demand by container.gazeCameraDemand.collectAsStateWithLifecycle()
     val extraDemand by container.extraCameraDemand.collectAsStateWithLifecycle()
     val calibrating = demand > 0
+    val dotsShown by container.calibrationDotsShown.collectAsStateWithLifecycle()
     val eyeControl = settings.eyeControlEnabled
     val following = ((eyeControl && pointerReady) || calibrating || extraDemand > 0) && cameraGranted
     GazeCameraSession(container.faceTracker, active = following)
@@ -214,7 +217,7 @@ private fun GazeRoot(
     }
 
     // Scanning (ADR-036) runs while the pointer is ready: it keeps time with the pointer's samples.
-    val scanning = eyeControl && pointerReady && !calibrating && settings.selectionMode == SelectionMode.SCANNING
+    val scanning = eyeControl && pointerReady && !dotsShown && settings.selectionMode == SelectionMode.SCANNING
     LaunchedEffect(scanning) { container.scanningActive.value = scanning }
     val switchPresses = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 4) }
     LaunchedEffect(scanning) {
@@ -247,14 +250,14 @@ private fun GazeRoot(
             if (sample != null && reminder.onTick(sample.timestampNanos, sample.point != null && !currentPaused)) restDue = true
         }
     }
-    LaunchedEffect(restDue) {
-        if (restDue) {
+    LaunchedEffect(restDue, dotsShown) {
+        if (restDue && !dotsShown) {
             delay(REST_BANNER_MILLIS)
             restDue = false
         }
     }
 
-    val controlsShown = eyeControl && pointerReady && !calibrating
+    val controlsShown = eyeControl && pointerReady && !dotsShown
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -282,7 +285,7 @@ private fun GazeRoot(
                     ScanHighlight()
                     GazeCursor(container.gazeSamples)
                 }
-                if (restDue) {
+                if (restDue && !dotsShown) {
                     // Below the pause button, which stays reachable.
                     RestReminderBanner(
                         onDismiss = { restDue = false },

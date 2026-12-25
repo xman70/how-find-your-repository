@@ -98,7 +98,7 @@ class FallbackResult<T : Any>(
 
 /**
  * Tries [create] with each delegate in [order] and returns the first success (TEST_PLAN
- * TP-PERF-05: GPU first, CPU on failure). Exceptions and linkage errors (for example, a
+ * TP-PERF-05: the CPU takes over when the GPU fails). Exceptions and linkage errors (for example, a
  * missing native library) are recorded and the next delegate is tried; other errors, such as
  * running out of memory, are not caught.
  */

@@ -116,6 +116,8 @@
     <string name="calibration_report_targets">Check targets measured</string>
     <string name="calibration_report_pitch">Recommended target size</string>
     <string name="calibration_report_distance">Viewing distance (estimated)</string>
+    <string name="calibration_report_poor_title">The pointer hardly follows your eyes</string>
+    <string name="calibration_report_poor_body">With this result it would often choose something that you are not looking at. Check the light and your position, then calibrate again. If it does not get better, try head control in Settings, under Control methods.</string>
     <string name="calibration_report_note">Lower numbers are better. Buttons and keys are made at least as large as the recommended size. Sizes use the screen density the device reports and may be slightly off.</string>
     <string name="calibration_save">Save and use</string>
     <string name="calibration_repeat">Calibrate again</string>
@@ -146,7 +148,7 @@
     </plurals>
     <string name="head_keep">Keep head control</string>
     <string name="head_status_none">The centre has not been set.</string>
-    <string name="head_status_set">The centre is set. Set it again when you sit differently.</string>
+    <string name="head_status_set">The centre is set. Set it again when you sit differently or turn the phone.</string>
     <string name="head_status_capturing">Keep still… %1$d%%</string>
     <string name="head_status_moved">Your head moved too much. Keep still and try again.</string>
     <string name="head_status_done">The centre is set and head control is on.</string>

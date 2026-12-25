@@ -7,6 +7,7 @@ import android.hardware.display.DisplayManager
 import android.view.Display
 import android.view.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -27,6 +28,7 @@ import eyeaccess.core.model.DisplayRotation
 import eyeaccess.core.model.GazeSample
 import eyeaccess.core.model.ScreenGeometry
 import eyeaccess.core.engine.interaction.TargetRole
+import eyeaccess.core.tracking.displayRotations
 import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
@@ -36,7 +38,8 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * The window's geometry for calibration and the pointer: its size in pixels (gaze points and
  * gaze targets both use window coordinates), the display's physical density and its rotation.
- * Null until the window has been measured.
+ * Null until the window has been measured. It follows the display also when the phone is flipped over:
+ * the window then keeps its size, but a calibration fits one rotation only ([displayRotations]).
  *
  * The density comes from [android.util.DisplayMetrics.xdpi] and ydpi. Some devices report
  * these wrongly; values more than a factor of two from the logical density are replaced by the
@@ -46,7 +49,9 @@ import kotlinx.coroutines.flow.StateFlow
 fun rememberScreenGeometry(windowSizePx: IntSize): ScreenGeometry? {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
-    return remember(windowSizePx, configuration.orientation, configuration.densityDpi) {
+    val rotations = remember(context) { displayRotations(context) }
+    val rotation by rotations.collectAsState(initial = null)
+    return remember(windowSizePx, configuration.orientation, configuration.densityDpi, rotation) {
         if (windowSizePx.width <= 0 || windowSizePx.height <= 0) {
             null
         } else {

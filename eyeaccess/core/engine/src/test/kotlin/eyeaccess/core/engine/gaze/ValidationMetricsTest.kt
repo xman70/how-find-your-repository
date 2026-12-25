@@ -2,7 +2,9 @@ package eyeaccess.core.engine.gaze
 
 import eyeaccess.core.model.ScreenPoint
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.atan
 
@@ -72,6 +74,27 @@ class ValidationMetricsTest {
     fun appliesTheSizingRule() {
         assertEquals(2.8, ValidationMetrics.recommendedPitchCm(0.8, 0.3), 1e-12)
         assertEquals(1.2, ValidationMetrics.recommendedPitchCm(0.1, 0.05), 1e-12)
+    }
+
+    /** The result of a pointer that covers [share] of the way from the middle of the screen to each target. */
+    private fun followed(share: Double) = ValidationMetrics.summarise(
+        TargetLayouts.VALIDATION.mapIndexed { index, target ->
+            val point = screen.pointAt(0.5 + share * (target.fx - 0.5), 0.5 + share * (target.fy - 0.5))
+            ValidationRecording(index, target.on(screen), List(12) { ValidationSample(it * frameNanos, point, point, 50.0) })
+        },
+        screen,
+    )!!
+
+    @Test
+    fun tellsWhenThePointerHardlyFollowsTheEyes() {
+        // The middle of this screen of 10 × 20 cm is 7.1 cm from half of the targets.
+        assertEquals(7.1, followed(0.0).medianOffsetCm, 0.01)
+        assertTrue(ValidationMetrics.hardlyFollowsTheEyes(followed(0.0), screen))
+        assertTrue(ValidationMetrics.hardlyFollowsTheEyes(followed(0.4), screen))
+        assertFalse(ValidationMetrics.hardlyFollowsTheEyes(followed(0.6), screen))
+        assertFalse(ValidationMetrics.hardlyFollowsTheEyes(followed(1.0), screen))
+        // Looking the wrong way is no better than resting.
+        assertTrue(ValidationMetrics.hardlyFollowsTheEyes(followed(-1.0), screen))
     }
 
     @Test

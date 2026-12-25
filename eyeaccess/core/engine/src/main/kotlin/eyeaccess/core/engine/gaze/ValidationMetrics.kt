@@ -64,11 +64,14 @@ object ValidationMetrics {
      *
      * @property fixationDispersionCm I-DT dispersion threshold. Webcam gaze is far noisier than
      *   the 1° or so used with research trackers, so the threshold is wide.
+     * @property hardlyFollowsShare from which share of a resting pointer's distance the pointer
+     *   counts as hardly moved by the eyes ([hardlyFollowsTheEyes]).
      */
     data class Settings(
         val fixationDispersionCm: Double = 2.0,
         val fixationMinDurationNanos: Long = 200_000_000L,
         val minimumPitchCm: Double = 1.2,
+        val hardlyFollowsShare: Double = 0.5,
     )
 
     fun evaluateTarget(recording: ValidationRecording, screen: ScreenGeometry, settings: Settings = Settings()): TargetValidation {
@@ -141,6 +144,24 @@ object ValidationMetrics {
     /** The sizing rule of ADR-008. */
     fun recommendedPitchCm(medianOffsetCm: Double, precisionRmsCm: Double, minimumCm: Double = 1.2): Double =
         maxOf(minimumCm, 2.0 * (medianOffsetCm + 2.0 * precisionRmsCm))
+
+    /**
+     * True when the eyes hardly moved the pointer, so that the calibration is of no use: its typical
+     * distance from the targets is at least half that of a pointer which always rests in the middle
+     * of the screen. A still picture of a face, or eyes that the camera does not see well, give such
+     * a result. False says only that the eyes move the pointer. How large targets must be is what
+     * [recommendedPitchCm] says.
+     */
+    fun hardlyFollowsTheEyes(
+        summary: ValidationSummary,
+        screen: ScreenGeometry,
+        targets: List<TargetPoint> = TargetLayouts.VALIDATION,
+        settings: Settings = Settings(),
+    ): Boolean {
+        val middle = screen.pointAt(0.5, 0.5)
+        val resting = median(targets.map { screen.distanceCm(middle, it.on(screen)) }) ?: return false
+        return summary.medianOffsetCm >= settings.hardlyFollowsShare * resting
+    }
 
     /** RMS of the distances between successive points, in cm; null with fewer than two points. */
     fun rmsSampleToSample(points: List<ScreenPoint>, screen: ScreenGeometry): Double? {

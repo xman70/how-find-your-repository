@@ -63,6 +63,12 @@ class KeyboardTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val container: AppContainer get() = (context as EyeAccessApplication).container
     private val screens: ScreenDriver by lazy { ScreenDriver(compose, context) }
+    private val keys: KeyboardDriver by lazy {
+        KeyboardDriver(compose, screens) { key ->
+            compose.onNode(key).performClick()
+            compose.waitForIdle()
+        }
+    }
 
     @Before
     fun startAtHome() {
@@ -86,9 +92,9 @@ class KeyboardTest {
     fun typedTextReturnsToItsField() {
         openPractice()
         openField(KeyboardR.string.practice_field_search)
-        typeText("hi")
+        keys.typeText("hi")
         assertPreview("hi")
-        selectKey(screens.text(KeyboardR.string.keyboard_key_done))
+        keys.selectKey(screens.text(KeyboardR.string.keyboard_key_done))
 
         screens.assertHeading(KeyboardR.string.practice_title)
         screens.assertShown(hasText("hi") and hasClickAction(), "The search field with its new text")
@@ -101,7 +107,7 @@ class KeyboardTest {
         openPractice()
         openField(KeyboardR.string.practice_field_password)
         screens.awaitCondition("the window to be secure") { windowIsSecure() }
-        typeText("qz")
+        keys.typeText("qz")
         val description = screens.text(KeyboardR.string.keyboard_preview_password_description, 2)
         screens.assertShown(hasContentDescription(description), "The masked password preview")
         assertTrue(
@@ -109,7 +115,7 @@ class KeyboardTest {
             compose.onAllNodes(hasText("qz", substring = true) or hasContentDescription("qz", substring = true))
                 .fetchSemanticsNodes().isEmpty(),
         )
-        selectKey(screens.text(KeyboardR.string.keyboard_key_done))
+        keys.selectKey(screens.text(KeyboardR.string.keyboard_key_done))
 
         screens.assertHeading(KeyboardR.string.practice_title)
         screens.assertShown(hasText(screens.text(KeyboardR.string.practice_hidden, 2)), "The hidden password's length")
@@ -120,18 +126,18 @@ class KeyboardTest {
     fun cancellingAsksBeforeDiscardingChangedText() {
         openPractice()
         openField(KeyboardR.string.practice_field_search)
-        typeText("a")
+        keys.typeText("a")
 
         // The system Back asks first; keeping the text leaves it as it was.
         Espresso.pressBack()
         compose.waitForIdle()
         screens.assertShown(hasText(screens.text(KeyboardR.string.keyboard_question_cancel), substring = true), "The discard question")
-        selectKey(screens.text(KeyboardR.string.keyboard_key_keep_typing))
+        keys.selectKey(screens.text(KeyboardR.string.keyboard_key_keep_typing))
         assertPreview("a")
 
         // The on-screen Cancel asks too; Discard closes the keyboard and the field keeps its old text.
         screens.click(screens.text(KeyboardR.string.keyboard_cancel))
-        selectKey(screens.text(KeyboardR.string.keyboard_key_discard))
+        keys.selectKey(screens.text(KeyboardR.string.keyboard_key_discard))
         screens.assertHeading(KeyboardR.string.practice_title)
         assertNull(container.practiceTexts.value[PracticeField.SEARCH])
 
@@ -151,12 +157,12 @@ class KeyboardTest {
     fun typedTextOutlivesARebuiltScreenButNotAClosedApp() {
         openPractice()
         openField(KeyboardR.string.practice_field_search)
-        typeText("hi")
+        keys.typeText("hi")
 
         scenario.recreate()
         compose.waitForIdle()
         assertPreview("hi")
-        typeText("s")
+        keys.typeText("s")
         assertPreview("his")
 
         scenario.close()
@@ -169,8 +175,8 @@ class KeyboardTest {
         openPractice()
         openField(KeyboardR.string.practice_field_message)
         // A message field starts with a capital: Shift is on for the first letter.
-        typeText("Hi")
-        selectKey(screens.text(KeyboardR.string.keyboard_key_done))
+        keys.typeText("Hi")
+        keys.selectKey(screens.text(KeyboardR.string.keyboard_key_done))
         screens.assertShown(hasText("Hi") and hasClickAction(), "The message field with its new text")
 
         screens.click(screens.text(CoreUiR.string.core_ui_back))
@@ -195,8 +201,8 @@ class KeyboardTest {
         screens.click(context.resources.getQuantityString(KeyboardR.plurals.typing_practice, phrases.size, phrases.size))
 
         screens.assertShown(hasText(phrases[0]), "The first phrase")
-        typeText(phrases[0])
-        selectKey(screens.text(KeyboardR.string.keyboard_key_done))
+        keys.typeText(phrases[0])
+        keys.selectKey(screens.text(KeyboardR.string.keyboard_key_done))
         screens.assertShown(hasText(phrases[1]), "The second phrase")
 
         // The system Back asks before ending the block; continuing starts the phrase again.
@@ -232,8 +238,8 @@ class KeyboardTest {
         val canary = "zq" + List(CANARY_RANDOM_LETTERS) { ('a'..'z').random() }.joinToString("")
         openPractice()
         openField(KeyboardR.string.practice_field_search)
-        typeText(canary)
-        selectKey(screens.text(KeyboardR.string.keyboard_key_done))
+        keys.typeText(canary)
+        keys.selectKey(screens.text(KeyboardR.string.keyboard_key_done))
         screens.assertShown(hasText(canary) and hasClickAction(), "The search field with the canary")
         screens.click(screens.text(CoreUiR.string.core_ui_back))
         screens.awaitCondition("the practice texts to be cleared") { container.practiceTexts.value.isEmpty() }
@@ -287,67 +293,7 @@ class KeyboardTest {
         return flags and WindowManager.LayoutParams.FLAG_SECURE != 0
     }
 
-    /** Types [text] with the keys shown: a key of its own (Level A) or the letter's group (Level B). */
-    private fun typeText(text: String) {
-        for (char in text) {
-            if (char == ' ') {
-                selectKey(screens.text(KeyboardR.string.keyboard_key_space))
-                continue
-            }
-            val letter = hasContentDescription(char.toString()) and hasClickAction()
-            val group = letterGroupWith(char) and hasClickAction()
-            onPageWith(letter or group, "a key for '$char'")
-            if (exists(letter)) {
-                clickNode(letter)
-            } else {
-                clickNode(group)
-                selectKey(char.toString())
-            }
-        }
-    }
-
-    /** Selects the key labelled [description], turning pages with More if it is on another page. */
-    private fun selectKey(description: String) {
-        val key = hasContentDescription(description) and hasClickAction()
-        onPageWith(key, "the key \"$description\"")
-        clickNode(key)
-    }
-
-    private fun onPageWith(matcher: SemanticsMatcher, what: String) {
-        screens.awaitNode(hasClickAction() and (matcher or moreKey()), what)
-        repeat(MAX_PAGES) {
-            if (exists(matcher)) return
-            if (!exists(moreKey())) return@repeat
-            clickNode(moreKey())
-        }
-        if (!exists(matcher)) throw AssertionError("No page shows $what. Screen:\n${screens.screen()}")
-    }
-
-    private fun exists(matcher: SemanticsMatcher): Boolean = compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
-
-    private fun clickNode(matcher: SemanticsMatcher) {
-        compose.onNode(matcher).performClick()
-        compose.waitForIdle()
-    }
-
-    private fun moreKey(): SemanticsMatcher {
-        val prefix = screens.text(KeyboardR.string.keyboard_key_more, 0, 0).substringBefore("0")
-        return SemanticsMatcher("the More key") { node ->
-            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith(prefix) }
-        } and hasClickAction()
-    }
-
-    private fun letterGroupWith(char: Char): SemanticsMatcher {
-        val prefix = screens.text(KeyboardR.string.keyboard_key_letters_description, "")
-        return SemanticsMatcher("the letter group with '$char'") { node ->
-            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any {
-                it.startsWith(prefix) && char.toString() in it.removePrefix(prefix).split(", ")
-            }
-        }
-    }
-
     private companion object {
-        const val MAX_PAGES = 6
         const val CANARY_RANDOM_LETTERS = 8
     }
 }

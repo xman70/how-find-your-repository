@@ -210,6 +210,7 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                         onBack = { backStack.pop() },
                         // A new calibration turns eye control back on (ADR-022).
                         onSaved = { updateSettings { it.copy(eyeControlEnabled = true) } },
+                        onTargetsShown = { container.calibrationDotsShown.value = it },
                     )
                 }
 

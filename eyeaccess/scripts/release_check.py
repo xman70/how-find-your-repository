@@ -8,9 +8,11 @@ the tests of :releasecheck, which operate the installed app from outside (ADR-04
 does the privacy review of TP-REL-05 on what the release build really does:
 
   TP-REL-03   with --portrait, a still portrait is the emulator's front camera: the app must find
-              its face, and the head pointer that follows it must open a button without a touch;
-              without --portrait, the camera shows a pattern in which there is no face;
-  TP-PRIV-03  after a camera session, no file of the app is an image or as big as a camera frame;
+              its face, run a calibration to its end without claiming that it works, and open a
+              button with the head pointer, without a touch; without --portrait, the camera shows a
+              pattern in which there is no face, and a calibration must end by saying so;
+  TP-PRIV-03  after a camera session and after a calibration, no file of the app is an image or as
+              big as a camera frame, and a saved calibration holds only numbers and names;
   TP-PRIV-04  (a) the app sends no packet while its browser is not used, counted by Android's own
               packet filter for the app's user ID; (b) with --network-audit, the browsing session
               of docs/DEVICE_TESTS.md D-8, with the addresses the app connects to and their names;
@@ -90,6 +92,10 @@ RUNTIME_IMAGE = re.compile(r"data/data/[^/]+/cache/oat_primary/[^/]+/base\.art")
 # Bytes. Android keeps tiny files of its own in the shared picture folders (.nomedia). No picture is
 # that small.
 SMALLEST_PICTURE = 64
+
+# Where the app keeps the calibration, and what a text in it may look like: LINEAR, ROTATION_0, 0.8.0.
+CALIBRATION_FILE = "calibration.json"
+CALIBRATION_NAME = re.compile(r"[A-Za-z0-9_.-]{1,32}")
 
 SILENCE = "TP-PRIV-04 (a) no network traffic without the browser"
 LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
@@ -264,6 +270,34 @@ def storage_findings(files, shipped):
         elif len(content) >= SMALLEST_FRAME:
             findings.append(f"{name} has {len(content)} bytes, as many as a small camera frame")
     return findings
+
+
+def stored_values(document):
+    """([every number], [every text]) in a parsed JSON document. Names of fields do not count."""
+    if isinstance(document, dict):
+        document = list(document.values())
+    if isinstance(document, list):
+        parts = [stored_values(item) for item in document]
+        return [number for numbers, _ in parts for number in numbers], [text for _, texts in parts for text in texts]
+    if isinstance(document, str):
+        return [], [document]
+    return ([] if document is None or isinstance(document, bool) else [document]), []
+
+
+def calibration_findings(files, saved):
+    """
+    (what is wrong with the stored calibration in {name: content}, what it is). A calibration may
+    leave the numbers of its result and the names of the kinds they belong to, nothing else.
+    """
+    stored = [content for name, content in files.items() if name.endswith(f"/{CALIBRATION_FILE}")]
+    if not stored:
+        return ([f"no {CALIBRATION_FILE}, although a calibration was saved"] if saved else []), "no calibration is stored"
+    numbers, texts = stored_values(json.loads(stored[0]))
+    names = sorted(set(texts))
+    odd = [f"{CALIBRATION_FILE} contains the text {text[:60]!r}" for text in names if not CALIBRATION_NAME.fullmatch(text)]
+    if saved and not numbers:
+        odd.append(f"{CALIBRATION_FILE} holds no calibration, although one was saved")
+    return odd, f"{CALIBRATION_FILE} has {len(stored[0]):,} bytes: {len(numbers)} numbers and these names: {', '.join(names) or 'none'}"
 
 
 def judge_permissions(app_id, permissions, api_level, target):
@@ -548,9 +582,11 @@ class ReleaseCheck:
             self.instrument("BrowserTest#aPageForTheStoreListing", storePicture="true")
         self.attempt(f"{SILENCE}: its control", self.check_counter_works, counters)
         audit = self.attempt("TP-PRIV-04 (b) the browsing session", self.audit_session) if self.args.network_audit else None
-        if self.args.portrait and not self.args.camera_last:
-            # The head pointer selects by itself, so it comes after everything that counts packets or connections.
-            self.instrument("HeadControlTest", portrait="true")
+        if not self.args.camera_last:
+            # A pointer selects by itself, so these come after everything that counts packets or connections.
+            self.calibration()
+            if self.args.portrait:
+                self.instrument("HeadControlTest", portrait=self.portrait)
         self.attempt("No crash or hang of the app", self.check_faults, "No crash or hang of the app")
         if self.args.camera_last:
             # The rest is measured, and its pictures are here, before the camera can stop the emulator.
@@ -567,8 +603,17 @@ class ReleaseCheck:
             self.install_apks()
             self.instrument("UpdateTest#theAppOpensWithItsSettingsAfterTheUpdate")
 
+    @property
+    def portrait(self):
+        return "true" if self.args.portrait else "false"
+
+    def calibration(self):
+        reports, passed = self.instrument("CalibrationTest", portrait=self.portrait)
+        saved = any(key == "calibration" and value.startswith("saved") for key, value, _ in reports)
+        self.attempt("TP-PRIV-03 storage after a calibration", self.check_calibration, passed, saved)
+
     def camera_session(self):
-        reports, passed = self.instrument("CameraTest", cameraSeconds=self.args.camera_seconds, portrait="true" if self.args.portrait else "false")
+        reports, passed = self.instrument("CameraTest", cameraSeconds=self.args.camera_seconds, portrait=self.portrait)
         lines = graphics_log(self.recorder.content().decode("utf-8", "replace"), self.app_id)
         log("What the app's own log says about OpenGL:\n      " + ("\n      ".join(lines) or "nothing"))
         self.attempt("TP-PRIV-03 storage after the camera session", self.check_storage, passed)
@@ -619,6 +664,21 @@ class ReleaseCheck:
             self.checks.append(Check(name, True, detail))
         else:
             self.checks.append(Check(name, None, f"not measured: the camera test did not pass; {detail}"))
+
+    def check_calibration(self, passed, saved):
+        name = "TP-PRIV-03 a calibration leaves no camera image in storage, only numbers and names"
+        if not self.root:
+            return self.not_measured(name)
+        files, _ = self.app_files()
+        problems, detail = calibration_findings(files, saved)
+        findings = storage_findings(files, contents_of(sorted((self.work / "apks").glob("*.apk")))) + problems
+        if findings:
+            self.checks.append(Check(name, False, "; ".join(findings)))
+        elif passed:
+            self.checks.append(Check(name, True, detail))
+        else:
+            self.checks.append(Check(name, None, f"not measured: the calibration test did not pass; {detail}"))
+        return None
 
     def check_canary(self, canaries, typed):
         name = "TP-PRIV-06 typed text is in no file and not in the device's log"

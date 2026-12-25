@@ -5,7 +5,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -24,14 +23,13 @@ class CameraTest : ReleaseTest() {
 
     @Test
     fun framesAreProcessedOnTheDeviceAndTheCameraStopsWithTheScreen() {
-        assumeTrue("This device has no front camera", "Facing: Front" in shell("dumpsys media.camera") || "FRONT" in shell("dumpsys media.camera"))
+        assumeFrontCamera()
         startAtHome()
         openFromHome("home_camera_setup", "camera_setup_title")
         assertTrue("The camera is in use before anyone allowed it:\n${cameraClients()}", APP_ID !in cameraClients())
         allowCamera()
 
         app.awaitCondition("the app using the camera", CAMERA_TIMEOUT_MILLIS) { APP_ID in cameraClients() }
-        val portrait = InstrumentationRegistry.getArguments().getString("portrait") == "true"
         val found = awaitFaceModel(portrait)
         Screenshots.save("en-17-camera-setup-allowed")
         report("face", if (found) "found" else "not found")
@@ -47,10 +45,26 @@ class CameraTest : ReleaseTest() {
         assertTrue("Only $processed frames were processed in $seconds s:\n${app.screen()}", processed >= seconds * MIN_FRAMES_PER_SECOND)
         report("camera", "session of $seconds s: $processed more frames processed")
         for (name in MEASUREMENTS) measurement(name)?.let { report("camera", it) }
+        chooseTheGraphicsProcessor()
 
         app.device.pressHome()
         app.awaitCondition("the camera closed while EyeAccess is not on the screen", CAMERA_TIMEOUT_MILLIS) { APP_ID !in cameraClients() }
         report("camera", "closed after leaving the app")
+    }
+
+    /**
+     * The app runs the face model on the main processor. A tester can choose the graphics processor
+     * (TP-PERF-05). An emulator has none that the model can use: the app must say so, and go on.
+     */
+    private fun chooseTheGraphicsProcessor() {
+        app.click(app.texts["tester_use_gpu"])
+        val onTheGraphicsProcessor = app.texts["tester_processor", app.texts["tester_processor_gpu"]]
+        val answer = app.await("what became of the graphics processor", CAMERA_TIMEOUT_MILLIS) {
+            measurement("tester_gpu_fallback") ?: measurement("tester_processor")?.takeIf { it == onTheGraphicsProcessor }
+        }
+        report("camera", answer)
+        // The measurements began again with the new model.
+        app.awaitCondition("$ENOUGH_FRAMES processed frames after that", CAMERA_TIMEOUT_MILLIS) { processedFrames() >= ENOUGH_FRAMES }
     }
 
     /**
@@ -98,7 +112,7 @@ class CameraTest : ReleaseTest() {
 
     private companion object {
         const val PORTRAIT_MILLIS = 45_000L
-        val MEASUREMENTS = listOf("tester_processor", "tester_gpu_fallback", "tester_analysis_size", "tester_frame_rates", "tester_latency", "tester_frames")
+        val MEASUREMENTS = listOf("tester_processor", "tester_analysis_size", "tester_frame_rates", "tester_latency", "tester_frames")
         const val ENOUGH_FRAMES = 20
         const val SHORT_SESSION_SECONDS = 20L
 

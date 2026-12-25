@@ -1,12 +1,46 @@
 package eyeaccess.core.tracking
 
 import android.content.Context
+import android.hardware.display.DisplayManager
 import android.os.BatteryManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
+import android.view.Display
 import androidx.annotation.RequiresApi
 import eyeaccess.core.model.ThermalLevel
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.util.concurrent.Executor
+
+/**
+ * How the default display is turned, as a `Surface.ROTATION_*` value: now, and after every change.
+ *
+ * When the phone is turned by a quarter, Android rebuilds the activity, and everything starts anew. When it
+ * is flipped over, from one landscape side straight to the other, the activity stays: the window keeps its
+ * size, but the camera is now at the other end of the screen and sees the face upside down. Only a display
+ * listener tells of that (Android Developers, "CameraX use case rotations").
+ */
+fun displayRotations(context: Context): Flow<Int> = callbackFlow {
+    val displays = checkNotNull(context.getSystemService(DisplayManager::class.java)) { "No display service" }
+    fun tell() {
+        displays.getDisplay(Display.DEFAULT_DISPLAY)?.let { trySend(it.rotation) }
+    }
+    val listener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) = Unit
+        override fun onDisplayRemoved(displayId: Int) = Unit
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId == Display.DEFAULT_DISPLAY) tell()
+        }
+    }
+    displays.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
+    tell()
+    awaitClose { displays.unregisterDisplayListener(listener) }
+}.conflate().distinctUntilChanged()
 
 /**
  * Reports the device's thermal status (API 29 and later; ARCHITECTURE §18 "Thermal status

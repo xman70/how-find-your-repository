@@ -32,12 +32,18 @@ import androidx.test.platform.app.InstrumentationRegistry
 import eyeaccess.core.model.Bookmark
 import eyeaccess.core.model.BookmarkAddResult
 import eyeaccess.core.model.BookmarkRepository
+import eyeaccess.core.model.DwellTimeLimits
+import eyeaccess.core.model.GazeSample
+import eyeaccess.core.model.InputKind
 import eyeaccess.core.model.KeyboardLanguage
+import eyeaccess.core.model.ScreenPoint
 import eyeaccess.core.model.StoredBookmarks
 import eyeaccess.core.model.TextEntryRequest
 import eyeaccess.core.model.TextEntryRequester
 import eyeaccess.core.model.TextEntryResult
 import eyeaccess.core.model.TextFieldKind
+import eyeaccess.core.model.TrackingState
+import eyeaccess.core.ui.gaze.InteractionHost
 import eyeaccess.core.ui.theme.EyeAccessTheme
 import eyeaccess.feature.browser.session.BrowserNotice
 import eyeaccess.feature.browser.session.BrowserSession
@@ -75,7 +81,8 @@ import eyeaccess.core.ui.R as CoreUiR
  * selection, scrolling, notices, a website's questions, tabs, bookmarks and Clear browsing data.
  *
  * A click stands in for a completed dwell: a DwellButton's dwell and its click run the same
- * action, and the dwell itself is tested by TP-UNIT-04 and GazeTargetOnDeviceTest. The gaze
+ * action, and the dwell itself is tested by TP-UNIT-04 and GazeTargetOnDeviceTest. One test,
+ * [browsingNeedsNoTouch], goes the whole way with a pointer instead. The gaze
  * keyboard is replaced by [ScriptedKeyboard], which answers each text request as the keyboard
  * would; the keyboard is tested in :app (KeyboardTest). Nobody has used this screen with their
  * eyes yet: that is TP-UX-03.
@@ -101,6 +108,11 @@ class BrowserScreenTest {
 
     @Volatile
     private var closeRequests = 0
+
+    /** The pointer of [browsingNeedsNoTouch]; without a sample the screen is as it is for touch. */
+    private val pointer = MutableStateFlow<GazeSample?>(null)
+    private var pointerNanos = 1_000_000_000L
+    private var selections = 0
 
     @Before
     fun setUp() {
@@ -140,14 +152,17 @@ class BrowserScreenTest {
             if (showBrowser) {
                 DisposableEffect(Unit) { onDispose { browserLeft = true } }
                 EyeAccessTheme {
-                    BrowserScreen(
-                        session = session,
-                        bookmarks = bookmarks,
-                        textEntry = keyboard,
-                        requestScope = requestScope,
-                        safeBrowsing = false,
-                        onClose = { closeRequests++ },
-                    )
+                    // As in the app, where every screen is inside the interaction host.
+                    InteractionHost(pointer, DwellTimeLimits.MIN_MILLIS, onEyeSelection = { _, _ -> selections++ }) {
+                        BrowserScreen(
+                            session = session,
+                            bookmarks = bookmarks,
+                            textEntry = keyboard,
+                            requestScope = requestScope,
+                            safeBrowsing = false,
+                            onClose = { closeRequests++ },
+                        )
+                    }
                 }
             }
         }
@@ -255,6 +270,58 @@ class BrowserScreenTest {
         assertEquals(TextFieldKind.SEARCH, request.kind)
         assertNull("A search starts in the app's language", request.language)
         logResult("TP-INST-09 links: followed, pressed and typed")
+    }
+
+    /**
+     * What someone does who cannot touch the phone: open a website, press, type, follow links, go
+     * back, scroll and leave, with nothing but the pointer. The keyboard is replaced here; :app's
+     * PointerAloneTest types on it with the pointer (TP-INST-16).
+     */
+    @Test
+    fun browsingNeedsNoTouch() {
+        val first = server.url("/")
+        keyboard.willType(first)
+        select(addressButton(null), "The address button")
+        awaitPage("first")
+
+        select(hasText(text(R.string.browser_links)), "Links")
+        select(hasText(element(R.string.browser_kind_button, "Press me")), "The page's button in the list")
+        awaitCondition("the page's button to be pressed once") { evaluateOrNull("window.presses") == "1" }
+
+        keyboard.willType("eye control")
+        select(hasText(text(R.string.browser_links)), "Links")
+        select(hasText(element(R.string.browser_kind_field, "Search words")), "The page's field in the list")
+        awaitCondition("the typed text in the page's field") {
+            evaluateOrNull("document.getElementById('q').value") == JSONObject.quote("eye control")
+        }
+
+        select(hasText(text(R.string.browser_links)), "Links")
+        select(hasText(element(R.string.browser_kind_link, "Second page")), "The link in the list")
+        awaitPage("second")
+        select(hasText(text(R.string.browser_back)), "Back")
+        awaitPage("first")
+
+        keyboard.willType(server.url("/areas"))
+        select(addressButton(first), "The address button")
+        awaitPage("areas")
+        select(hasText(text(R.string.browser_select_area)), "Area")
+        select(hasText(text(R.string.browser_area_cell, 1)), "Area 1")
+        select(hasText(element(R.string.browser_kind_link, "Top link")), "The link in area 1")
+        awaitPage("second")
+
+        keyboard.willType(server.url("/long"))
+        select(addressButton(server.url("/second")), "The address button")
+        awaitPage("long")
+        select(hasText(text(R.string.browser_scroll_down)), "Down")
+        awaitCondition("the page to scroll down") { number("window.scrollY") > 0.0 }
+
+        for (page in listOf("second", "areas", "first")) {
+            select(hasText(text(R.string.browser_back)), "Back")
+            awaitPage(page)
+        }
+        select(hasText(text(R.string.browser_back)), "Back on the first page")
+        assertEquals("Back on the first page did not leave the browser", 1, closeRequests)
+        logResult("TP-INST-09 without a touch: $selections controls selected with the pointer")
     }
 
     @Test
@@ -581,6 +648,28 @@ class BrowserScreenTest {
         compose.waitForIdle()
     }
 
+    /** Rests the pointer on a control until the app selects it, then looks beside the screen for longer than the pause after a selection. */
+    private fun select(matcher: SemanticsMatcher, what: String) {
+        val control = matcher and hasClickAction()
+        awaitNode(control, what)
+        compose.waitForIdle()
+        val middle = compose.onNode(control).assertIsDisplayed().assertIsEnabled().fetchSemanticsNode().boundsInWindow.center
+        val before = selections
+        var steps = 0
+        while (selections == before) {
+            if (steps++ > POINTER_STEPS) throw AssertionError("$what did not answer to the pointer at $middle. Screen:\n${screen()}")
+            point(ScreenPoint(middle.x, middle.y))
+        }
+        repeat(POINTER_STEPS_BESIDE) { point(ScreenPoint(-1_000f, -1_000f)) }
+        assertEquals("Selections of $what", before + 1, selections)
+    }
+
+    private fun point(place: ScreenPoint) {
+        pointerNanos += POINTER_STEP_NANOS
+        pointer.value = GazeSample(pointerNanos, place, 1f, TrackingState.TRACKING, InputKind.EYE_GAZE)
+        compose.waitForIdle()
+    }
+
     private fun assertShown(matcher: SemanticsMatcher, what: String) {
         awaitNode(matcher, what)
         try {
@@ -683,6 +772,11 @@ class BrowserScreenTest {
 
         /** More than the longest notice or question of these tests needs. */
         const val MAX_PRESSES = 12
+
+        /** 20 places of the pointer a second; the dwell time is the shortest of the app, 0.4 seconds. */
+        const val POINTER_STEP_NANOS = 50_000_000L
+        const val POINTER_STEPS = 60
+        const val POINTER_STEPS_BESIDE = 12
 
         /** Longer than any phone has room for beside its buttons. */
         val LONG_QUESTION = "This is a long question of a website. ".repeat(20) + "Are you sure?"

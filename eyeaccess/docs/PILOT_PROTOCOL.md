@@ -25,7 +25,7 @@
 | Mount | Desk mount or stand holding the phone still; portrait unless the test says otherwise |
 | Distance | Tape measure: eyes to screen 30–40 cm for TP-ACC-01, -02, -05 and TP-UX-01 |
 | Light | Ordinary indoor light, no window behind the participant; a lux meter if available (TP-ACC-03) |
-| App state | Fresh install or *Delete all data*; camera permission granted; *Camera setup* shows a good position before calibrating; screen rotation locked in the device settings (unlocked only for the landscape condition), because gaze control turns off in an orientation without a calibration. Version 0.8.0-phase8 as finished in Phase 8, or later: earlier builds let Android turn the screen off in the middle of a task, because nobody touches the phone (ADR-022) |
+| App state | Fresh install or *Delete all data*; camera permission granted; *Camera setup* shows a good position before calibrating; screen rotation locked in the device settings (unlocked only for the landscape condition), because gaze control turns off in an orientation without a calibration. Version 0.8.1-phase8 or later: in every earlier build no calibration can finish (PROJECT_PLAN §8.9, item 24), and Android turns the screen off in the middle of a task, because nobody touches the phone (ADR-022) |
 
 Phones report their physical pixel density, which the app uses to convert pixels to centimetres. Before the first session on a device, the experimenter measures one on-screen distance with a ruler (for example the width of the calibration report's screen) and records the ratio to the app's value, so that results can be corrected if the device reports its density wrongly.
 
@@ -35,7 +35,7 @@ Each step lists what the participant does, what the experimenter records and the
 
 1. **Briefing and consent** (5 min).
 2. **Positioning** (2 min): *Camera setup*; adjust the mount until the positioning check is good.
-3. **TP-ACC-01 and TP-ACC-02** (5 min): *Calibrate eye control*. Nine calibration targets, then twelve validation targets. Record from the report: typical distance from the target (cm and degrees), pointer steadiness (RMS precision, cm), frames without the face or with eyes closed (data loss), check targets measured, recommended target size and viewing distance. Save the calibration.
+3. **TP-ACC-01 and TP-ACC-02** (5 min): *Calibrate eye control*. Nine calibration targets, then twelve validation targets. Record from the report: typical distance from the target (cm and degrees), pointer steadiness (RMS precision, cm), frames without the face or with eyes closed (data loss), check targets measured, recommended target size and viewing distance. If the report begins with *The pointer hardly follows your eyes* (ADR-053), record it, check the light and the position, and calibrate **once** more. The second report then counts, even if it is worse, because it is the calibration that the next steps use; record both, each in a row of its own. Without that notice, do not repeat a calibration because its numbers are poor. Save the calibration.
 4. **TP-UX-01** (10 min): *Selection test (pilot)* on the Home screen (shown once a calibration is saved): the 3 × 6 grid, then 2 × 4, then the grid sized from the calibration; 30 prompted targets each, and a target is skipped after 10 s; then the 2-minute reading passage. Record correct selections, wrong selections, timeouts, the median time to a correct selection, and the selections per minute while reading (every one of them is unintended).
 5. **Break** (3 min).
 6. **TP-ACC-03** (10 min): repeat calibration and validation under each condition the session covers: dim light, backlit, glasses on or off (if the participant wears them), landscape (calibrated separately). Record the step 3 numbers per condition.
@@ -88,7 +88,7 @@ The gaze pilot's labelling applies here too: the results are **non-representativ
 ### 6.2 Set-up
 
 - As §2: a mount, eyes 30 to 40 cm from the screen, ordinary indoor light, portrait, rotation locked.
-- **App version 0.8.0-phase8 or later, and the same version for every participant.** In earlier versions the keyboard's keys moved while the typed text grew (corrected in Phase 7, PROJECT_PLAN §8.8), and on small phones the words on some keys were broken (corrected in Phase 8, §8.9), so their results must not be mixed in. The same holds for the browsing pilot (§7), which uses this keyboard.
+- **App version 0.8.1-phase8 or later, and the same version for every participant.** In every earlier version no calibration can finish (PROJECT_PLAN §8.9, item 24). In some of them the keyboard's keys also moved while the typed text grew (corrected in Phase 7, PROJECT_PLAN §8.8), and on small phones the words on some keys were broken (corrected in Phase 8, §8.9), so their results must not be mixed in. The same holds for the browsing pilot (§7), which uses this keyboard.
 - Eye control is on (*Settings*, *Use eye control*), and the phone has a calibration made in the same session (§6.3). The typing test sizes the keys from it. If the typing test shows *Eye control is not calibrated*, stop and calibrate: results typed by touch are not study results.
 - The participant types **by gaze only**. The experimenter touches the phone only to start a block, and records any other touch.
 - For each session, record:

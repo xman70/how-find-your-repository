@@ -1,6 +1,6 @@
 # EyeAccess: Release guide for the owner
 
-**Status:** written in Phase 8 (23 December 2026) for version `0.8.0-phase8`. **Nothing has been signed with a release key, sent to Google Play or published there.** This guide lists what only you, the app's owner, can do.
+**Status:** written in Phase 8 (23 December 2026) for version `0.8.1-phase8`. **Nothing has been signed with a release key, sent to Google Play or published there.** This guide lists what only you, the app's owner, can do.
 **Related:** [Test plan](../TEST_PLAN.md) §10 (the checklist of Gate G8) · [Draft declarations](PLAY_DECLARATIONS.md) · [Store listing](store-listing/README.md) · [Device procedures](DEVICE_TESTS.md) · [Decisions](../DECISIONS.md) ADR-018, ADR-044, ADR-049 and ADR-051
 
 > **Keep your signing key and its passwords to yourself.** Never put them in this repository, in a chat, in an e-mail or in a screenshot. Nobody who helps with the code needs them.

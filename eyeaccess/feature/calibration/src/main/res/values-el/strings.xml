@@ -116,6 +116,8 @@
     <string name="calibration_report_targets">Στόχοι ελέγχου που μετρήθηκαν</string>
     <string name="calibration_report_pitch">Προτεινόμενο μέγεθος στόχου</string>
     <string name="calibration_report_distance">Απόσταση θέασης (εκτίμηση)</string>
+    <string name="calibration_report_poor_title">Ο δείκτης σχεδόν δεν ακολουθεί τα μάτια σας</string>
+    <string name="calibration_report_poor_body">Με αυτό το αποτέλεσμα θα επέλεγε συχνά κάτι που δεν κοιτάτε. Ελέγξτε τον φωτισμό και τη θέση σας και κάντε νέα βαθμονόμηση. Αν δεν βελτιωθεί, δοκιμάστε τον έλεγχο με το κεφάλι στις Ρυθμίσεις, στους «Τρόπους χειρισμού».</string>
     <string name="calibration_report_note">Μικρότεροι αριθμοί είναι καλύτεροι. Τα κουμπιά και τα πλήκτρα γίνονται τουλάχιστον όσο το προτεινόμενο μέγεθος. Τα μεγέθη βασίζονται στην πυκνότητα οθόνης που αναφέρει η συσκευή και μπορεί να αποκλίνουν λίγο.</string>
     <string name="calibration_save">Αποθήκευση και χρήση</string>
     <string name="calibration_repeat">Νέα βαθμονόμηση</string>
@@ -146,7 +148,7 @@
     </plurals>
     <string name="head_keep">Διατήρηση ελέγχου με το κεφάλι</string>
     <string name="head_status_none">Το κέντρο δεν έχει οριστεί.</string>
-    <string name="head_status_set">Το κέντρο έχει οριστεί. Ορίστε το ξανά όταν κάθεστε διαφορετικά.</string>
+    <string name="head_status_set">Το κέντρο έχει οριστεί. Ορίστε το ξανά όταν κάθεστε διαφορετικά ή όταν γυρίζετε το τηλέφωνο.</string>
     <string name="head_status_capturing">Μείνετε ακίνητοι… %1$d%%</string>
     <string name="head_status_moved">Το κεφάλι σας κινήθηκε πολύ. Μείνετε ακίνητοι και δοκιμάστε ξανά.</string>
     <string name="head_status_done">Το κέντρο ορίστηκε και ο έλεγχος με το κεφάλι είναι ενεργός.</string>

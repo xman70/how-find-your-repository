@@ -205,10 +205,10 @@ flowchart TD
    - **The session runs on `Dispatchers.Main`**, inside the screen's effect but not on the composition's own dispatcher. It is real-time work driven by CameraX and the clock, not by drawing frames. In the app both dispatchers use the main thread.
    - **Why this matters in tests.** Under the Compose v2 test APIs the composition's dispatcher is a `StandardTestDispatcher`. A coroutine on it "is queued and does not execute until the test explicitly advances the virtual clock" (Compose guide "Migrate to v2 testing APIs"). The camera test waits in real time, so in CI runs 48278004338 and 48283941115 the session stopped at its first suspension point, waiting for CameraX to start. It never stopped in the background, and its status stayed "starting" on all three emulators. Running the session on `Dispatchers.Main` fixed this. In run 48288739609 the session stopped 103 to 383 ms after the app went to the background, on all three emulators.
    - **The activity bound was added while this was being diagnosed** (commit 08b30ee), before the cause was known, and it did not fix the failure. It is kept because it states in the app's own code that the camera never runs while the activity is below STARTED, instead of relying on how Navigation 3 handles entry lifecycles. Four unit tests cover it.
-2. **Capture.** A `Preview` and an `ImageAnalysis` use case are bound to the front camera. Both ask for a 4:3 aspect ratio, so the preview shows the same field of view as the analysed image. Analysis asks for 640×480 (the closest higher size, then lower), RGBA_8888 output and keep-only-latest back-pressure.
+2. **Capture.** A `Preview` and an `ImageAnalysis` use case are bound to the front camera. Both ask for a 4:3 aspect ratio, so the preview shows the same field of view as the analysed image. Both follow the display's rotation, also when a phone is flipped straight from one landscape side to the other and Android does not rebuild the screen (Phase 8; ADR-006). Analysis asks for 640×480 (the closest higher size, then lower), RGBA_8888 output and keep-only-latest back-pressure.
 3. **Pacing.** A frame-rate limiter admits or skips each frame before any conversion. Its interval follows the thermal status: no limit up to "light"; at most 20, 15 and 10 frames per second at "moderate", "severe", and "critical" or above. These are initial values; the soak test (TP-PERF-03) checks them. The thermal listener needs API 29, so API 28 has no limit.
 4. **Conversion.** An admitted frame becomes a bitmap with `toBitmap()`, and the `ImageProxy` is closed at once. The bitmap is rotated upright, so the landmarks refer to the upright, unmirrored image. A coarse grid of mean luma values (16 by 12 cells) is taken from it for the light check.
-5. **Landmarks.** The bitmap goes to `detectAsync` with a strictly increasing millisecond timestamp. The face model is created on the GPU and falls back to the CPU if that fails; the tester panel shows the reason. The tester can switch the delegate, which restarts the model.
+5. **Landmarks.** The bitmap goes to `detectAsync` with a strictly increasing millisecond timestamp. The face model runs on the CPU; until Phase 8 the GPU was tried first (ADR-006). A tester can choose the other processor on the tester panel, which replaces the model. If the GPU fails, the CPU takes over and the panel shows the reason. The model is created, replaced and closed on the thread that submits the frames.
 6. **Results.** The result listener maps each result to a `FaceObservation` inside a `TrackedFrame`, which holds numbers only, and updates the `TrackingQualityMonitor`. The state becomes "face lost" after 500 ms without a face. Diagnostics are published twice a second. Latency runs from analyzer entry to the face result, measured with `System.nanoTime()` (monotonic).
 7. **Screen.** `CameraSetupScreen` shows the mirrored preview with the face box drawn over it. It turns the `PositioningAssessor` report (distance, placement, roll, light) into advice lines, and announces the tracking status as a polite live region. A tester toggle, off whenever the screen opens and never stored, shows the diagnostics and the landmark checks listed in §18.
 
@@ -284,7 +284,7 @@ sequenceDiagram
 3. **Landmarks.**
    - `FaceLandmarker.createFromOptions(...)` with `RunningMode.LIVE_STREAM`, `setResultListener` and `setErrorListener`.
    - Options: `setNumFaces(1)`; `setMinFaceDetectionConfidence`, `setMinFacePresenceConfidence` and `setMinTrackingConfidence`; `setOutputFaceBlendshapes(true)`; `setOutputFacialTransformationMatrixes(true)`.
-   - `BaseOptions` with the `Delegate` set to GPU, falling back to CPU on failure.
+   - `BaseOptions` with the `Delegate` set to CPU, or to GPU when a tester chooses it, falling back to CPU on failure (until Phase 8: GPU first; ADR-006).
    - Frames are submitted with `detectAsync(image, timestampMs)`.
    - All of these are verified in `FaceLandmarker.java`. The source also shows two behaviours:
      - input timestamps **must be monotonically increasing**;
@@ -482,6 +482,14 @@ fun interface TextEntryRequester {
 
 **Phase 3 implementation (see ADR-021 to ADR-025):** calibration targets are shown centre first, then around the edge, 1.5 s each with the first 400 ms discarded; a target is shown again (up to three times) when more than 20 % of its frames lacked a face or fewer than 5 were usable. Validation uses a 4 × 3 grid at 15 %, 38 %, 62 % and 85 % across and 15 %, 50 % and 85 % down, which shares no point with calibration and covers every third-by-third region. The stable part of each validation target is the longest I-DT fixation (2 cm, 200 ms) of the filtered pointer. Samples exist only in memory; only parameters are stored (ADR-025). Step 1 is the intro: it asks for the camera permission if it is missing, and otherwise shows the positioning panel of Camera setup (preview, status and advice). The preview's view runs the camera; when the targets appear, the background session takes over without a preview, so targets use only frames analysed after they appear (status-only frames are skipped). A run stops with a message when no frame arrives for 10 s.
 
+**Phase 8: what changed in the calibration.**
+
+- **It can finish.** One effect in `CalibrationScreen` shows the targets of a stage and then calculates, and it changes the stage only as its last act. Compose cancels an effect when the part of the screen that it belongs to goes away. Until Phase 8 the effect switched to "Working…" before it calculated; that took its own part of the screen away, cancelled it, and left the screen there for good. No calibration could finish, in any build since Phase 3 (PROJECT_PLAN §8.9, item 24).
+- **The pointer is there when it is needed.** The pointer, the pause button and scanning are hidden only while the targets are shown (ADR-022).
+- **The report says when the pointer hardly follows the eyes** (ADR-053).
+- **A flipped phone starts the screen again** at its first page, because targets that were shown on one side say nothing about the other.
+- **Tests:** TP-INST-15 runs whole calibrations with a synthetic eye; TP-INST-16 makes and saves one with the pointer alone; `CalibrationTest` runs one in the release build with the emulator's camera.
+
 **Quick recalibration:**
 
 - 5 points (the corners and the centre).
@@ -492,7 +500,7 @@ fun interface TextEntryRequester {
 
 **Profiles:**
 
-- One per orientation (portrait or landscape), recorded with the screen size.
+- One per rotation of the display (upright, upside down and each landscape side), recorded with the screen size. Since Phase 8 the choice also follows a phone that is flipped straight from one landscape side to the other (ADR-006).
 - **Stored:** feature-normalisation statistics, weights, λ, the validation summary, the timestamp and the app version.
 - **Never stored:** images, landmarks or raw samples.
 
@@ -745,7 +753,7 @@ Settings has a **Control methods** screen (`ControlSettingsScreen` in `:feature:
 - **Scanning (ADR-036).**
   - `ScanningController` (`:core:engine`, pure) steps through the same visible targets that dwell uses, in reading order: one at a time with 6 targets or fewer, otherwise rows and then the items of the selected row.
   - `GazeInteractionController` and `InteractionHost` (`:core:ui`) drive it from the pointer's samples, `ScanHighlight` draws the highlight, and `ScanSelectBar` is the full-width **Select** bar at the bottom of every screen.
-  - Scanning keeps time with camera frames, so it runs only while eye control is on and a pointer is ready (an eye-gaze calibration or a captured head centre), and not during calibration. Android's Camera Switches cannot share the front camera with EyeAccess (feasibility report §4.4), which is why EyeAccess scans with its own camera session.
+  - Scanning keeps time with camera frames, so it runs only while eye control is on and a pointer is ready (an eye-gaze calibration or a captured head centre), and not while a calibration shows its targets. Android's Camera Switches cannot share the front camera with EyeAccess (feasibility report §4.4), which is why EyeAccess scans with its own camera session.
   - The highlighted row or item is selected by dwelling on or tapping the Select bar, by Space, Enter or numeric-keypad Enter from a keyboard or switch interface (`MainActivity.dispatchKeyEvent`, only while scanning runs), or by the optional facial gesture.
   - In scanning mode only targets with `TargetRole.SWITCH`, the Select bar and the pause control, respond to dwell, so two selection methods never compete.
   - While eye control is paused, the bar reads **Paused** and does nothing, and the gesture is ignored: only Resume reacts (ADR-023).
@@ -879,8 +887,8 @@ From Phase 8 the test visits every screen in all four colour schemes, and too li
 | Poor lighting | Brightness and landmark confidence heuristics | Warning; Low Light Boost where supported |
 | Low tracking quality | Data loss or jitter above thresholds | Suggest repositioning, recalibration or larger targets |
 | Thermal status high | Thermal listener (API 29+) | Lower the frame rate; warn; suggest a break |
-| GPU delegate fails | Landmarker creation error | Fall back to the CPU delegate |
-| Device rotated | Configuration change | Switch to that orientation's profile, or ask for calibration. **Phase 3:** the switch is built; with no profile for the new orientation, gaze control turns off (no cursor, camera off) and nothing asks for calibration yet. For mounted use, lock the screen rotation. **Phase 8:** a half-typed text is kept (ADR-027) |
+| GPU delegate fails (since Phase 8 it runs only when a tester chooses it) | Landmarker creation error, or an error while it runs | Fall back to the CPU delegate |
+| Device rotated | Configuration change | Switch to that orientation's profile, or ask for calibration. **Phase 3:** the switch is built; with no profile for the new orientation, gaze control turns off (no cursor, camera off) and nothing asks for calibration yet. For mounted use, lock the screen rotation. **Phase 8:** a half-typed text is kept (ADR-027); a phone that is flipped straight from one landscape side to the other, for which Android need not rebuild the screen, gets that side's calibration and an upright camera picture (ADR-006) |
 | WebView renderer gone | `onRenderProcessGone` | Recreate the tab; show a message |
 | WebView provider unavailable | WebView creation fails | Explain; the browser is disabled; the other features keep working |
 | DataStore corrupted | Corruption handler | Reset to defaults; tell the user |

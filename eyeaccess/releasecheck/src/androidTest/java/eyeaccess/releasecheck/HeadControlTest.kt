@@ -32,7 +32,7 @@ class HeadControlTest : ReleaseTest() {
 
     @Test
     fun aHeadThatHoldsStillOpensWhatLiesInTheMiddleOfTheScreen() {
-        assumeTrue("It needs a face before the camera", InstrumentationRegistry.getArguments().getString("portrait") == "true")
+        assumeTrue("It needs a face before the camera", portrait)
         startAtHome()
         openFromHome("home_settings", "settings_title")
         val eyeControl = app.texts["settings_eye_control"]

@@ -1,6 +1,6 @@
 # EyeAccess: Third-party software, models and data
 
-**Status:** written in Phase 8 (23 December 2026) for the release build of version `0.8.0-phase8`. This is an engineer's review, **not legal advice**. A lawyer should confirm it before a public release (decisions D2, D3 and D7).
+**Status:** written in Phase 8 (23 December 2026) for the release build of version `0.8.1-phase8`. This is an engineer's review, **not legal advice**. A lawyer should confirm it before a public release (decisions D2, D3 and D7).
 **Related:** [Decisions](../DECISIONS.md) ADR-020 and ADR-050 · [Word-list licences](LEXICON_LICENCES.md) · [Test plan](../TEST_PLAN.md) TP-REL-04 · [Architecture](../ARCHITECTURE.md) §17
 
 ---

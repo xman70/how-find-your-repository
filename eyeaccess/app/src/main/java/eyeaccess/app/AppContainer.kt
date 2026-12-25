@@ -111,11 +111,15 @@ class AppContainer(context: Context) {
     /** The window's geometry, published by the gaze root once measured; null before that. */
     val screenGeometry = MutableStateFlow<ScreenGeometry?>(null)
 
-    /**
-     * Calibration adds 1 while shown: it needs the camera for gaze without a preview, and the gaze
-     * cursor, pause button and scanning are hidden meanwhile.
-     */
+    /** Calibration adds 1 while shown: it needs the camera for gaze without a preview. */
     val gazeCameraDemand = MutableStateFlow(0)
+
+    /**
+     * True while a calibration shows its dots. The pointer, the pause button, scanning and notes are
+     * hidden then, because they would pull the eyes away. They come back with the result, which the
+     * person has to save, and leave, without a touch.
+     */
+    val calibrationDotsShown = MutableStateFlow(false)
 
     /**
      * Screens that need the camera while gaze control stays as it is (head-control setup, the

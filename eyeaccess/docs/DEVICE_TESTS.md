@@ -1,6 +1,6 @@
 # EyeAccess: Device test procedures
 
-**Status:** D-1 to D-7 written in Phase 2 (9 December 2026); D-8 to D-10 added in Phase 5 (11 December 2026); D-11 to D-13 added in Phase 6 (18 December 2026; D-13 step 2.6 added on 20 December); D-14 added in Phase 7 (21 December 2026); D-15 added in Phase 8 (23 December 2026; the screen check in step 3 on 24 December), when D-11 and D-12 also gained the new screens. **None has been run yet**, so no device results exist.
+**Status:** D-1 to D-7 written in Phase 2 (9 December 2026); D-8 to D-10 added in Phase 5 (11 December 2026); D-11 to D-13 added in Phase 6 (18 December 2026; D-13 step 2.6 added on 20 December); D-14 added in Phase 7 (21 December 2026); D-15 added in Phase 8 (23 December 2026; the screen check in step 3 on 24 December, step 9 on 25 December), when D-11 and D-12 also gained the new screens. On 25 December D-5 was turned round, because the app now starts on the CPU, and all procedures were set to version 0.8.1. **None has been run yet**, so no device results exist.
 **Related:** [Test plan](../TEST_PLAN.md) §3.2, §4.3 and §7 · [Project plan](../PROJECT_PLAN.md) Gates G2 and G5 · [Architecture](../ARCHITECTURE.md) §3.4, §11, §13.2 and §18 · [Decisions](../DECISIONS.md) ADR-032, ADR-033, ADR-036 to ADR-042 and ADR-045 to ADR-047 · [Study protocol](STUDY_PROTOCOL.md), which needs D-1 to D-3, D-11 to D-13 and step 3 of D-15 first
 
 > These procedures are for the development team's own checks of the camera pipeline on real devices. They are not a study with participants. EyeAccess has **not** been tested with people with disabilities and must not be described as ready for them.
@@ -13,7 +13,7 @@
 - **A stand or mount** that holds the device upright with the front camera at about eye level, and a tape measure.
 - **For D-6 (memory readings), D-7 and D-9:** a computer with the Android platform tools (`adb`) and USB debugging turned on in the device's developer options.
 - **For D-8:** a computer with the Android emulator and Wireshark's command-line tool `tshark`.
-- **The debug build**, from a CI run that passed (§3): version `0.3.0-phase3` or later for D-1 to D-7, `0.5.0-phase5` or later for D-8 to D-10, and `0.6.0-phase6` or later for D-11 to D-13. **A release build only from version `0.8.0-phase8` on:** no earlier one could start the face model (ADR-049). D-14 uses the Phase 7 `spike` build (`0.7.0-phase7-spike` or later) and the spikes' own builds instead. The About screen shows the version and, from Phase 5, the version of Android System WebView, which shows the web pages; record both.
+- **The debug build**, from a CI run that passed (§3), in **version `0.8.1-phase8` or later for every procedure. Do not use an earlier build:** in none of them could a calibration finish (PROJECT_PLAN §8.9, item 24), and no release build before Phase 8 could start the face model (ADR-049). D-14 uses the `spike` build (`0.8.1-phase8-spike` or later) and the spikes' own builds instead. The About screen shows the version and, from Phase 5, the version of Android System WebView, which shows the web pages; record both.
 
 ## 2. Privacy rules for testers
 
@@ -31,7 +31,7 @@ adb install -r app-debug.apk
 
 Or copy the file to the device and open it there; Android asks you to allow installs from that source.
 
-**The release build** (for D-15; from version `0.8.0-phase8` on). On the phone itself, without a computer:
+**The release build** (for D-15; from version `0.8.1-phase8` on). On the phone itself, without a computer:
 
 1. In the phone's browser, sign in to GitHub and open the page of the CI run. Runs are listed on the repository's *Actions* page, and the reports name the run to use.
 2. Under *Artifacts*, download `eyeaccess-release-test-apk`. GitHub keeps it for 90 days.
@@ -127,15 +127,15 @@ Turn on **Tester measurements**. The landmarks are drawn on the picture.
 
 1. Good light, 35 cm, portrait. If you wear glasses, run the benchmark once with them and once without, and record both.
 2. Open Camera setup and wait for "Face found. Your position is good."
-3. Turn on **Tester measurements**. Note the processor. If the panel says the GPU failed, copy the reason.
+3. Turn on **Tester measurements**. It should read "Processor: main processor (CPU)", the default since Phase 8 (ADR-006).
 4. Press **Reset measurements**. Look at the screen normally for **5 minutes**: read the text, blink as usual, keep your head roughly still. "Measuring for" shows the time.
-5. At 5:00, copy every value in the panel into the template (the GPU column).
-6. Press **Use the CPU**. When a face is found again, press **Reset measurements**, measure for 5 minutes and copy the values (the CPU column).
-7. Press **Use the GPU** to return to the default.
+5. At 5:00, copy every value in the panel into the template (the CPU column).
+6. Press **Use the GPU**. No emulator could use it, so this is the first time that it runs. If the panel says the GPU failed, copy the reason; the app goes on with the CPU. If the app closes, or no longer finds your face, write that down and start the app again: it is back on the CPU. Otherwise, when a face is found again, press **Reset measurements**, measure for 5 minutes and copy the values (the GPU column).
+7. Press **Use the CPU** to return to the default.
 
 **What latency means here:** the time from the app receiving a camera frame to the face result being ready. It does not include the camera's own delay or the display (TP-PERF-02).
 
-**Pass (Gate G2, reference device, default processor):** processed frames per second, median **≥ 20**; latency median **≤ 70 ms** and 95th percentile **≤ 120 ms**; face found in **≥ 95 %** of processed frames. For TP-PERF-05, the faster processor that ran without errors should be the default; today the default is the GPU.
+**Pass (Gate G2, reference device, default processor):** processed frames per second, median **≥ 20**; latency median **≤ 70 ms** and 95th percentile **≤ 120 ms**; face found in **≥ 95 %** of processed frames. For TP-PERF-05, the faster processor that ran without errors should be the default; today the default is the CPU. The GPU becomes the default only if it was faster and ran without errors on every phone you tested.
 
 ### D-6 30-minute soak (TP-PERF-03)
 
@@ -263,7 +263,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 
 **What it shows.** CI checks most screens with the Accessibility Test Framework on the API 36 emulators (TEST_PLAN TP-A11Y-01, automated part), but it cannot reach screens that need a camera, a typed text field or an open web page, and it cannot judge spoken feedback or large text. Accessibility Scanner uses the same framework on a device and suggests fixes for content labels, clickable items, contrast and more (Android Developers, 2026r). Android's targets: text contrast of at least 4.5:1 for text smaller than 18sp (14sp bold), otherwise at least 3:1; touch targets of at least 48dp × 48dp (Android Developers, 2026t). Android 14 and later scale fonts up to 200%, non-linearly (Android Developers, 2026u).
 
-**Set-up.** Install Accessibility Scanner from Google Play and follow its own instructions to turn it on (its help is on Google's support site). Use version `0.6.0-phase6` or later. Run the steps in English, then repeat steps 1 and 3 in Greek (*Settings*, *Language*, *Ελληνικά* on Android 13 or later; the phone's language on Android 9 to 12).
+**Set-up.** Install Accessibility Scanner from Google Play and follow its own instructions to turn it on (its help is on Google's support site). Run the steps in English, then repeat steps 1 and 3 in Greek (*Settings*, *Language*, *Ελληνικά* on Android 13 or later; the phone's language on Android 9 to 12).
 
 1. **Scanner on the screens CI cannot reach.** With the camera allowed and a face in view, run a Scanner check on each of:
    - *Camera setup* with the camera picture shown (do not photograph it; the Scanner's own report may include a screenshot, so delete each Scanner result after copying its findings);
@@ -318,7 +318,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 
 **What it shows.** The Phase 6 modes work on a real device with a real face, as the emulator tests cannot show: ScanningOnDeviceTest and ControlMethodsTest drive the screens without camera frames, and HeadControlTest (Phase 8) moves the head pointer with a still portrait. This is a team check, not a study with participants.
 
-**Set-up.** Version `0.6.0-phase6` or later; the mount at 35 cm (§4); a calibration made for this orientation. For step 1 you also need a Bluetooth or USB keyboard, or a switch interface that sends the Space or Enter key.
+**Set-up.** The mount at 35 cm (§4); a calibration made for this orientation. For step 1 you also need a Bluetooth or USB keyboard, or a switch interface that sends the Space or Enter key.
 
 1. **Scanning** (ADR-036). *Settings*, *Control methods*, *Scanning*.
    1. Rows are highlighted in reading order, then the items of the chosen row; each stays for the scanning step (1.5 s by default). Change the step to 3.0 s and back.
@@ -333,7 +333,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
    4. After the centre is set, head control is on and *Keep head control?* asks you to select *Keep head control* within 20 seconds (in scanning mode, within 12 scanning steps if that is longer). Do nothing: EyeAccess goes back to eye gaze. Set the centre again and select *Keep head control*.
    5. *Home* shows *Head control is on*. The button at the top right reads *Pause*, and a screen reader reads it as *Pause head control*.
    6. With head control on and the calibration of the set-up still saved: the *Selection test (pilot)* offers the 3 × 6 and 2 × 4 grids but not the grid sized from a calibration, and the *Typing test (pilot)* and *Try the keyboard* say that their keys use the smallest size, 1.2 cm, because the eye-gaze calibration does not apply to head control.
-   7. Choose *Eye gaze* again and turn *Use eye control* off in *Settings*: the question before it says that head control and scanning stop too, and *Control methods* then says that eye control is off. Set the centre again: the pointer and the pause button appear. Do not keep head control: after 20 seconds eye control is off again (ADR-022; from version 0.8.0-phase8).
+   7. Choose *Eye gaze* again and turn *Use eye control* off in *Settings*: the question before it says that head control and scanning stop too, and *Control methods* then says that eye control is off. Set the centre again: the pointer and the pause button appear. Do not keep head control: after 20 seconds eye control is off again (ADR-022).
 3. **Facial gesture switch** (ADR-040). Scanning on; *Control methods*, the gesture switch.
    1. For each gesture (open the mouth, raise the eyebrows, smile, close both eyes for 0.8 s): *Try it* shows the strength and counts each deliberate gesture.
    2. Choose *Close both eyes*. Blink naturally for 60 seconds while watching the screen: record the count, which should stay at 0.
@@ -405,14 +405,15 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 
 1. **First start without internet.** Turn on airplane mode and open the app. Read the welcome screen and choose *Continue*. Further down on *Home*, open *Privacy policy* and read it. Go back and open *About*, *Licences and notices* and there *Read the notice: MediaPipe Tasks*. All of it opens without the internet. On the version from Google Play, the privacy policy names the developer and a contact. On the build that CI signs it says "This is a test version that has not been published", which is right there.
 2. **Language and typing.** On Android 13 or later: *Settings*, *Language*, *Ελληνικά*. Every screen is in Greek even when the phone is set to English. This shows that Google Play delivered both languages. Then open *Try the keyboard*, type a few letters, turn the phone sideways and back: the letters are still there, and in both positions no word is broken and no key is cut.
-3. **Camera and eye control.** Run D-1 (permission), D-2 (camera only while visible) and D-5 (speed). Then calibrate, look at five buttons on *Home* one after another and write down how many were selected as you meant. This is a check that it works, not a measurement (that is TP-ACC-01). **Then check that the screen stays on** (TP-INST-14). In the phone's own display settings, set the screen timeout to its shortest value. With EyeAccess open in the mount and the calibration saved, touch nothing for two minutes: the screen stays on. Select *Pause* and wait two minutes again: it stays on. Turn *Use eye control* off in EyeAccess's settings and wait: the screen goes dark after the time you set. Afterwards turn eye control on again and put the phone's timeout back.
+3. **Camera and eye control.** Run D-1 (permission), D-2 (camera only while visible) and D-5 (speed). Then calibrate: nine targets, then twelve. **Nobody has done this with their eyes before.** After the last target the report must come within a few seconds; if the screen stays on *Working…*, write that down and stop here. If the report begins with *The pointer hardly follows your eyes*, copy its numbers, check the light and your position, and calibrate again. Save the calibration, look at five buttons on *Home* one after another and write down how many were selected as you meant. This is a check that it works, not a measurement (that is TP-ACC-01). **Then check that the screen stays on** (TP-INST-14). In the phone's own display settings, set the screen timeout to its shortest value. With EyeAccess open in the mount and the calibration saved, touch nothing for two minutes: the screen stays on. Select *Pause* and wait two minutes again: it stays on. Turn *Use eye control* off in EyeAccess's settings and wait: the screen goes dark after the time you set. Afterwards turn eye control on again and put the phone's timeout back.
 4. **Accessibility.** Run D-11 (Accessibility Scanner, TalkBack, largest text) and D-12 (Switch Access, Voice Access) on this build.
 5. **Network.** Run D-8 (a) if you can. Without a computer: *Settings*, *Apps*, *EyeAccess*, *Mobile data & Wi-Fi* (the name differs between phones) shows how much data the app used. Use everything except the browser for 10 minutes. The figure stays at 0 B.
 6. **16 KB pages (TP-REL-02).** On a phone with the developer option *Boot with 16KB page size* (Pixel 8, 8 Pro, 8a, 9, 9 Pro, 9 Pro XL and 9a, with the updates named in Android's page-size guide): turn it on, let the phone restart, and check that `adb shell getconf PAGE_SIZE` prints `16384`. Then run steps 1 and 3 and open a page in the browser. Turn the option off again afterwards. The guide does not say whether the option erases the phone, so **read what the phone says before you agree, and use a phone without personal data.**
 7. **Update.** Install a newer version over this one, as Google Play would. Settings, bookmarks and the calibration are still there.
 8. **Removal.** Remove the app and install it again. It starts with the welcome screen and has no settings, bookmarks or calibration.
+9. **A phone flipped over** (ADR-006, TP-INST-17). Only if the phone turns its screen to both landscape sides; turn Android's rotation lock off for this step. Hold the phone on its side and open *Camera setup*: the picture is upright and your face is found. Then turn the phone half round in one quick movement, so that the screen goes straight to the other landscape side: the picture is upright again, and your face is still found. Calibrate on this side and save. Turn the phone half round again: *Home* offers *Calibrate eye control*, but not *Quick recalibration*. Turn it back: *Quick recalibration* is there again. If the screen stops at the upright position on the way, the step has not tested what it should: try again, faster.
 
-**Pass:** steps 1, 2, 5, 7 and 8 behave as written; D-1, D-2, D-11 and D-12 pass; in step 6 the app runs without a crash or a compatibility message. Record D-5 and the count of step 3. A step you could not run is "not run", never "pass".
+**Pass:** steps 1, 2, 5 and 7 to 9 behave as written; in step 3 a calibration finishes and is saved; D-1, D-2, D-11 and D-12 pass; in step 6 the app runs without a crash or a compatibility message. Record D-5 and the count of step 3. A step you could not run is "not run", never "pass".
 
 ---
 
@@ -441,9 +442,9 @@ D-4 LANDMARKS
   Left and right check text:
   Iris centre check, left / right (px):  1:      2:      3:
 
-D-5 BENCHMARK                      GPU          CPU
+D-5 BENCHMARK                      CPU          GPU
   Processor shown:
-  GPU failure reason, if any:
+  GPU failure reason, if any; app closed or face no longer found (yes / no):
   Analysed image size:
   Camera fps (median):
   Processed fps (median):
@@ -517,13 +518,16 @@ D-13 PHASE 6 CONTROL METHODS  (step: as written yes / no + note)
 D-15 RELEASE BUILD ON A PHONE  (from Google Play / own signed APK; version code)
   1 Without internet: all texts opened (yes / no); developer and contact named (yes / no):
   2 Greek on a phone set to English (yes / no):
-  3 D-1:  D-2:  D-5 above;  buttons selected as meant (of 5):
+  3 D-1:  D-2:  D-5 above
+    Calibration: report came (yes / no):  "hardly follows" (yes / no):  distance (cm):  steadiness (cm):
+    Buttons selected as meant (of 5):
     Screen stayed on for 2 minutes: following (yes / no), paused (yes / no); went dark with eye control off (yes / no):
   4 D-11 and D-12: see above
   5 Data used in 10 minutes without the browser:
   6 16 KB: PAGE_SIZE printed:  app ran (yes / no / not run):  message or crash:
   7 Update kept settings / bookmarks / calibration (each yes / no):
   8 After removal: starts empty (yes / no):
+  9 Flipped over: picture upright (yes / no):  calibration used on its own side only (yes / no / not possible on this phone):
 
 ANYTHING UNEXPECTED
 ```

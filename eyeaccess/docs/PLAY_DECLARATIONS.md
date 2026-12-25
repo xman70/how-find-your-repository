@@ -1,6 +1,6 @@
 # EyeAccess: Draft answers for Google Play's declarations
 
-**Status:** written in Phase 8 (23 December 2026) for the release build of version `0.8.0-phase8`. **Nothing has been submitted.** Only the app's owner can submit these answers, and is responsible for them.
+**Status:** written in Phase 8 (23 December 2026) for the release build of version `0.8.1-phase8`. **Nothing has been submitted.** Only the app's owner can submit these answers, and is responsible for them.
 **Related:** [Release guide](RELEASE_GUIDE.md) · [Privacy policy, English](privacy-policy/en.html) and [Greek](privacy-policy/el.html) · [Store listing](store-listing/README.md) · [Architecture](../ARCHITECTURE.md) §13 · [Decisions](../DECISIONS.md) ADR-044 and ADR-051 · [Test plan](../TEST_PLAN.md) §10
 
 > The questions come from Google's help pages, read on 23 December 2026. The forms in Play Console may ask them in other words or ask more. If a question does not fit an answer here, do not guess: check the page, or ask.

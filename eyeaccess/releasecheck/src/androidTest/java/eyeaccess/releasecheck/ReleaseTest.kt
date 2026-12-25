@@ -1,8 +1,10 @@
 package eyeaccess.releasecheck
 
 import android.os.SystemClock
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
@@ -21,6 +23,14 @@ abstract class ReleaseTest {
         override fun failed(e: Throwable, description: Description) {
             runCatching { Screenshots.save("failed-${description.methodName}") }
         }
+    }
+
+    /** Whether scripts/release_check.py has put a still portrait in front of the camera. */
+    internal val portrait = InstrumentationRegistry.getArguments().getString("portrait") == "true"
+
+    internal fun assumeFrontCamera() {
+        val cameras = shell("dumpsys media.camera")
+        assumeTrue("This device has no front camera", "Facing: Front" in cameras || "FRONT" in cameras)
     }
 
     /** Starts the app as after a new installation, goes through the welcome screen and waits for Home. */

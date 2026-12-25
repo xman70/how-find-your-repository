@@ -42,7 +42,6 @@ import eyeaccess.core.model.TrackingState
 import eyeaccess.core.model.TrackingStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.awaitCancellation
@@ -86,7 +85,10 @@ class CameraFaceTracker(context: Context) : FaceTracker {
     private val statusState = MutableStateFlow(TrackingStatus.STOPPED)
     private val frameState = MutableStateFlow<TrackedFrame?>(null)
     private val diagnosticsState = MutableStateFlow<TrackingDiagnostics?>(null)
-    private val delegateState = MutableStateFlow(ProcessingDelegate.GPU)
+
+    // The main processor, because it is the only one that has run the face model in a test so far.
+    // Testers can choose the graphics processor; the phones decide the default (ADR-006, TP-PERF-05).
+    private val delegateState = MutableStateFlow(ProcessingDelegate.CPU)
     private val surfaceRequestState = MutableStateFlow<SurfaceRequest?>(null)
     private val resetRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val runLock = Mutex()
@@ -244,6 +246,13 @@ class CameraFaceTracker(context: Context) : FaceTracker {
                 }
                 coroutineScope {
                     launch { delegateState.collect { wanted -> load(wanted, analysisDispatcher) } }
+                    launch {
+                        // Without this both keep the rotation that the display had when they were bound.
+                        displayRotations(appContext).collect { rotation ->
+                            preview.targetRotation = rotation
+                            analysis.targetRotation = rotation
+                        }
+                    }
                     launch { resetRequests.collect { restartMeasurements() } }
                     launch {
                         while (true) {
@@ -265,7 +274,7 @@ class CameraFaceTracker(context: Context) : FaceTracker {
                         measuring = false
                         pending.clear()
                     }
-                    withContext(Dispatchers.IO) { last?.landmarker?.close() }
+                    withContext(analysisDispatcher) { last?.landmarker?.close() }
                     analysisDispatcher.close()
                 }
             }
@@ -281,8 +290,8 @@ class CameraFaceTracker(context: Context) : FaceTracker {
         }
 
         /**
-         * Replaces the face model with one on [wanted], falling back to the CPU (TEST_PLAN
-         * TP-PERF-05). Measurements restart with the new model.
+         * Replaces the face model with one on [wanted], falling back from the GPU to the CPU
+         * (TEST_PLAN TP-PERF-05). Measurements restart with the new model.
          */
         private suspend fun load(wanted: ProcessingDelegate, analysisDispatcher: CoroutineDispatcher) {
             val previous = withContext(NonCancellable + analysisDispatcher) { landmarker.also { landmarker = null } }
@@ -295,14 +304,15 @@ class CameraFaceTracker(context: Context) : FaceTracker {
                 faceState = TrackingState.STARTING
                 publishStatusLocked()
             }
-            val created = withContext(NonCancellable + Dispatchers.IO) {
+            // On the thread that submits the frames, as Google's sample asks of apps that use the GPU.
+            val created = withContext(NonCancellable + analysisDispatcher) {
                 previous?.landmarker?.close()
                 createWithFallback(delegateOrder(wanted)) { delegate -> ActiveLandmarker(delegate) }
             }
             try {
                 currentCoroutineContext().ensureActive()
             } catch (cancelled: CancellationException) {
-                withContext(NonCancellable + Dispatchers.IO) { created.value?.landmarker?.close() }
+                withContext(NonCancellable + analysisDispatcher) { created.value?.landmarker?.close() }
                 throw cancelled
             }
             val active = created.value
