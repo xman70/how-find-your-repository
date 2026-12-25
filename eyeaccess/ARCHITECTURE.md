@@ -221,7 +221,7 @@ flowchart TD
 - **The quality monitor, positioning rules and frame pacing are pure code in `:core:engine`**, so they are unit-tested on the JVM (TP-UNIT-01 and the Phase 2 tests in TEST_PLAN §3.2).
 - **The diagnostics overlay is a tester toggle on the Camera setup screen**, not a stored developer setting. Nothing about it needs storing.
 - **MediaPipe's usage statistics are switched off at build time** (ADR-020). This was not in the Phase 0 plan: the reporting path was found while verifying MediaPipe in Phase 2.
-- **The face model is not kept in the repository.** The build downloads it from Google's model storage and fails unless its SHA-256 matches (§17).
+- **The face model is not kept in the repository.** The build downloads it from Google's model storage and fails unless its SHA-256 matches (§17). The word lists come the same way (ADR-016). When a server or the connection fails, the build tries again, up to six times within about a minute.
 
 **Privacy as built:**
 
