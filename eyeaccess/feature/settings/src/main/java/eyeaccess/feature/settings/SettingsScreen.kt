@@ -295,7 +295,8 @@ private fun EyeControlSection(enabled: Boolean, onChange: (Boolean) -> Unit) {
 
 /**
  * Two-step deletion inside the page (no dialog window). In the confirmation, Cancel comes
- * first, so a gaze that stays where "Delete all data" was lands on the harmless choice.
+ * first, so a gaze that stays where "Delete all data" was lands on the harmless choice. The
+ * calibration goes too, and with it the pointer, so the question says that a touch is needed then.
  */
 @Composable
 private fun DeleteAllDataSection(onDeleteAllData: () -> Unit) {

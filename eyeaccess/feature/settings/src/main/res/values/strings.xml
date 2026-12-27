@@ -25,7 +25,7 @@
     <string name="settings_privacy">Privacy policy</string>
     <string name="settings_delete_all">Delete all data</string>
     <string name="settings_delete_confirm_title">Delete all data?</string>
-    <string name="settings_delete_confirm_body">This resets every setting, including head control and the language, deletes every calibration and bookmark, closes the browser\'s tabs, clears its cookies, cache and site data, and starts the introduction again. It cannot be undone.</string>
+    <string name="settings_delete_confirm_body">This resets every setting, including head control and the language, deletes every calibration and bookmark, closes the browser\'s tabs, clears its cookies, cache and site data, and starts the introduction again. The pointer disappears, and someone will need to touch the phone to set up EyeAccess again. Deleting cannot be undone.</string>
     <string name="settings_delete_cancel">Cancel</string>
     <string name="settings_delete_confirm_yes">Yes, delete everything</string>
 
