@@ -28,7 +28,6 @@ import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.DwellOption
 import eyeaccess.core.ui.components.EyeAccessScreen
-import eyeaccess.core.ui.components.startHalf
 import java.util.Locale
 
 /**
@@ -97,27 +96,26 @@ fun TypingTestScreen(
                 modifier = modifier,
                 // The phrase to copy has to be seen whole.
                 sideShare = MAX_SIDE_SHARE,
-            ) { besideKeys ->
-                DwellButton(
-                    onClick = { stage = TypingStage.Confirm(session) },
-                    gazeId = "typing.end",
-                    modifier = if (besideKeys) Modifier else Modifier.startHalf(),
-                    style = DwellButtonStyle.Secondary,
-                ) {
-                    ButtonLabel(stringResource(R.string.typing_end))
-                }
-                Text(
-                    text = stringResource(R.string.typing_progress, session.index + 1, session.phrases.size) +
-                        " · " + stringResource(R.string.typing_copy),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Text(
-                    text = session.phrases[session.index],
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-            }
+                header = KeyboardHeader(
+                    texts = listOf(
+                        HeaderText(
+                            HeaderText.Kind.INSTRUCTION,
+                            stringResource(R.string.typing_progress, session.index + 1, session.phrases.size) + " · " + stringResource(R.string.typing_copy),
+                            MaterialTheme.typography.titleMedium,
+                        ),
+                        HeaderText(HeaderText.Kind.PHRASE, session.phrases[session.index], MaterialTheme.typography.headlineSmall),
+                    ),
+                ) { place ->
+                    DwellButton(
+                        onClick = { stage = TypingStage.Confirm(session) },
+                        gazeId = "typing.end",
+                        modifier = place,
+                        style = DwellButtonStyle.Secondary,
+                    ) {
+                        ButtonLabel(stringResource(R.string.typing_end))
+                    }
+                },
+            )
         }
 
         is TypingStage.Confirm -> {

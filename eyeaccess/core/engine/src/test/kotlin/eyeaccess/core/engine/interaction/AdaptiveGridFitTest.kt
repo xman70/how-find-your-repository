@@ -50,6 +50,17 @@ class AdaptiveGridFitTest {
         }
     }
 
+    /** Keys of 2.5 cm on a small phone held sideways: beside each other, each is 1.5 times as high as below each other. */
+    @Test
+    fun twoCellsWithoutRoomForThePitchAreAsLargeAsTheyCanBe() {
+        val sideways = AdaptiveGrid.inTwo(295f, 192f, 2.5)
+        assertEquals(GridLayout(2, 1, 147.5f, 192f, 2.5), sideways)
+        assertEquals(sideways, AdaptiveGrid.fit(2, sideways, 295f, 192f))
+        val upright = AdaptiveGrid.inTwo(150f, 250f, 2.5)
+        assertEquals(GridLayout(1, 2, 150f, 125f, 2.5), upright)
+        assertEquals(upright, AdaptiveGrid.fit(2, upright, 150f, 250f))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun moreItemsThanCellsAreRefused() {
         AdaptiveGrid.fit(36, area, 650f, 1000f)

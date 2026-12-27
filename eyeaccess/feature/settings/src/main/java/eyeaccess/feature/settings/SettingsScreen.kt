@@ -22,6 +22,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import eyeaccess.core.model.AppSettings
 import eyeaccess.core.model.DwellTimeLimits
+import eyeaccess.core.model.SpeechLanguage
+import eyeaccess.core.model.SpeechOutput
 import eyeaccess.core.model.TargetScale
 import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
@@ -30,6 +32,7 @@ import eyeaccess.core.ui.components.DwellOption
 import eyeaccess.core.ui.components.DwellToggle
 import eyeaccess.core.ui.components.EyeAccessScreen
 import eyeaccess.core.ui.components.NoticeCard
+import eyeaccess.core.ui.components.speechProblem
 
 /** The interface language offered on Android 13 and later (ADR-042). */
 enum class LanguageChoice { PHONE, ENGLISH, GREEK }
@@ -42,6 +45,8 @@ enum class LanguageChoice { PHONE, ENGLISH, GREEK }
  *
  * @param language the interface language chosen in EyeAccess, or null on Android 12 and earlier,
  *   where EyeAccess follows the phone's language.
+ * @param speech the speech output while speech is on; for each language it cannot speak, the
+ *   section says why and what can be done.
  */
 @Composable
 fun SettingsScreen(
@@ -54,6 +59,7 @@ fun SettingsScreen(
     onDeleteAllData: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    speech: SpeechOutput? = null,
 ) {
     EyeAccessScreen(
         title = stringResource(R.string.settings_title),
@@ -123,6 +129,11 @@ fun SettingsScreen(
             label = stringResource(R.string.settings_speech),
             gazeId = "settings.speech",
         )
+        if (speech != null) {
+            for (problem in SpeechLanguage.entries.mapNotNull { speechProblem(speech, it) }.distinct()) {
+                Text(text = problem, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
+            }
+        }
 
         LanguageSection(language = language, onChange = onLanguageChange)
 

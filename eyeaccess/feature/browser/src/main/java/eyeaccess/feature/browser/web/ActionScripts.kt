@@ -65,6 +65,18 @@ internal object ActionScripts {
             "  covered: !(hit && (hit === el || el.contains(hit))) }; })()"
     }
 
+    /**
+     * Works a checkbox or round button that the website hides, by a click on its label
+     * (DECISIONS.md ADR-029). A tap would be less certain here: Chromium gives a tap to a link or
+     * a control up to 16 density-independent pixels away, and a label often holds a link. The
+     * label is first brought into view. Returns `true` when it was in reach and clicked.
+     */
+    fun clickLabel(key: String, token: String): String =
+        "(function () { 'use strict';" + find(key, token, "false") +
+            "if (el.tagName !== 'LABEL') return false;" + SCROLL_INTO_VIEW +
+            "if (!(" + PageScripts.LABEL_IN_REACH + ")(el)) return false;" +
+            "el.click(); return true; })()"
+
     /** Focuses a text field after bringing it into view. Returns `true` when the element was found. */
     fun focus(key: String, token: String): String =
         "(function () { 'use strict';" + find(key, token, "false") + SCROLL_INTO_VIEW +

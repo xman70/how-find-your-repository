@@ -2,7 +2,6 @@
 <resources>
     <!-- The gaze keyboard (Phase 4, ARCHITECTURE §10). Key labels must fit on a key: keep them short. -->
     <string name="keyboard_cancel">Cancel</string>
-    <string name="keyboard_small_area">This screen is too small for keys of the size your calibration recommends, so the keys are smaller. Selecting them by eye may be unreliable.</string>
 
     <!-- The typed text above the keys -->
     <string name="keyboard_preview_empty">No text yet</string>
@@ -17,6 +16,7 @@
     <string name="keyboard_status_mark_tonos">Tonos on the next vowel</string>
     <string name="keyboard_status_mark_dialytika">Dialytika on the next vowel</string>
     <string name="keyboard_status_mark_both">Dialytika and tonos on the next vowel</string>
+    <string name="keyboard_status_small_keys">Keys smaller than recommended</string>
     <string name="keyboard_status_length">Characters: %1$d of %2$d</string>
     <string name="keyboard_status_full">Maximum length reached</string>
     <string name="keyboard_question_clear">Clear all the text?</string>

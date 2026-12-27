@@ -6,6 +6,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Test
@@ -56,18 +57,24 @@ class SpeechTest : ReleaseTest() {
         assertNotEquals("The engine's process had not ended", first.process, second.process)
     }
 
-    /** The app itself suggests installing a voice, so it must notice that someone has done it. */
+    /**
+     * *Settings* suggests installing a voice, so the app must notice that someone has done it. On the
+     * keyboard a few words stand in the place of *Speak* until then.
+     */
     @Test
     fun aVoiceInstalledMeanwhileIsUsed() {
         TestSpeechEngine.prepare(context, TestSpeechEngine.ENGLISH_VOICE)
         startWithSpeech()
+        val advice = noVoiceFor("core_ui_speech_language_el")
+        app.find("the advice about a Greek voice") { app.shown(advice) }
+        assertFalse("Settings misses an English voice too", app.shows(noVoiceFor("core_ui_speech_language_en")))
         back()
         awaitHome()
         openPracticeField("practice_field_message")
         keyboard.select("keyboard_key_language_to_greek")
         keyboard.type("Ναι")
-        val noVoice = noVoiceFor("core_ui_speech_language_el")
-        app.find("the note that there is no Greek voice") { app.shown(noVoice) }
+        val noVoice = app.texts["core_ui_speech_no_voice_brief", app.texts["core_ui_speech_language_el"]]
+        app.awaitCondition("the note that there is no Greek voice") { app.shows(noVoice) }
         Screenshots.save("en-27-no-greek-voice")
 
         installMeanwhile(TestSpeechEngine.GREEK_VOICE, "practice_field_message")

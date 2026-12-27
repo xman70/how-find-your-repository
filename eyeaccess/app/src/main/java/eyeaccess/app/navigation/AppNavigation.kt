@@ -302,6 +302,7 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
                             AppLanguage.set(context, choice)
                             language = AppLanguage.current(context)
                         },
+                        speech = speech,
                         onOpenPrivacy = { backStack.add(PrivacyRoute) },
                         onDeleteAllData = {
                             scope.launch {

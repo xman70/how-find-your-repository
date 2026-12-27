@@ -8,6 +8,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -33,6 +34,7 @@ class PageActionsTest {
         site = TestWebServer(ServerCertificates.valid())
         site.page("/form", testPage("form", FORM))
         site.page("/drawn", testPage("drawn", DRAWN))
+        site.page("/hidden", testPage("hidden", HIDDEN))
         site.page("/long", testPage("long", "<p id=\"top\">Top</p><div style=\"height: 6000px\"></div><p>Bottom</p>"))
     }
 
@@ -124,6 +126,35 @@ class PageActionsTest {
         logResult("Page actions drawn by the website: ticked, chosen and picked")
     }
 
+    /** Many others hide them altogether and draw their own beside the label, which then takes the touch. */
+    @Test
+    fun whatOnlyItsLabelWorksIsListedAndChosen() {
+        host.openPage(site.url("/hidden"), "hidden")
+        val news = host.element("News by email")
+        assertEquals(ElementKind.CHECKBOX, news.kind)
+        assertEquals(
+            listOf("News by email", "In the evening", "Dark colours", "I accept the terms of this website", "the terms of this website"),
+            host.elements().elements.map { it.name },
+        )
+        val controls = mapOf("news" to "News by email", "evening" to "In the evening", "dark" to "Dark colours", "terms" to "I accept the terms of this website")
+        for ((id, name) in controls) {
+            assertTrue("$name could not be chosen", host.activate(name))
+            assertTrue("$name was not ticked", waitUntil(WAIT_MILLIS) { host.evaluate("document.getElementById('$id').checked") == "true" })
+        }
+        // A click on a label that holds a link ticks the box and does not follow the link.
+        assertEquals("\"hidden\"", host.evaluate("window.testPage"))
+        assertEquals("The page was not told about each choice once", controls.keys.toList(), events().map { it.substringBefore(':') })
+        logResult("Page actions by label: ${events()}")
+
+        val again = host.element("News by email")
+        host.evaluate(
+            "(function () { var cover = document.createElement('div'); document.body.appendChild(cover);" +
+                "cover.setAttribute('style', 'position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: white;'); })()",
+        )
+        assertFalse("A covered label was clicked", runBlocking { host.tab.actions.activate(again) })
+        assertEquals("true", host.evaluate("document.getElementById('news').checked"))
+    }
+
     @Test
     fun upAndDownMoveThePage() {
         host.openPage(site.url("/long"), "long")
@@ -155,13 +186,27 @@ class PageActionsTest {
                 ".own input { position: absolute; left: 0; top: 0; width: 44px; height: 44px; min-height: 0; margin: 0; opacity: 0; z-index: 1; }" +
                 ".own label::before { content: ''; position: absolute; left: 0; top: 0; width: 40px; height: 40px; border: 2px solid; }</style>" +
                 "<div style=\"position: relative; z-index: 0;\"><p style=\"background: white;\">Tell us more</p>" +
-                "<input name=\"website\" type=\"text\" style=\"position: absolute; left: 0; top: 0; margin: 0; opacity: 0; z-index: -1;\"></div>" +
+                "<input name=\"website\" type=\"text\" style=\"position: absolute; left: 0; top: 0; height: 16px; min-height: 0; margin: 0; opacity: 0; z-index: -1;\"></div>" +
                 "<div class=\"own\"><input id=\"agree\" type=\"checkbox\"><label for=\"agree\">I agree</label></div>" +
                 "<div class=\"own\"><input id=\"post\" name=\"how\" type=\"radio\"><label for=\"post\">By post</label></div>" +
                 "<div style=\"position: relative; height: 60px;\">Cyprus<select id=\"country\" " +
                 "style=\"position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; opacity: 0;\">" +
                 "<option>Cyprus</option><option>Greece</option></select></div>" +
                 "<button type=\"button\" style=\"opacity: 0;\">Nobody sees this</button>"
+
+        /** Controls that nobody can touch: under the box their label draws, or not displayed. The page notes what it is told. */
+        const val HIDDEN =
+            "<style>.own { position: relative; margin: 20px 0; padding-left: 36px; } .own a { display: inline; margin: 0; }" +
+                ".own input { position: absolute; left: 0; z-index: -1; width: 20px; height: 20px; min-height: 0; margin: 0; opacity: 0; }" +
+                ".own label { position: relative; }" +
+                ".own label::before { content: ''; position: absolute; left: -36px; top: 0; width: 20px; height: 20px; border: 2px solid; }</style>" +
+                "<div class=\"own\"><input id=\"news\" type=\"checkbox\"><label for=\"news\">News by email</label></div>" +
+                "<div class=\"own\"><input id=\"evening\" name=\"when\" type=\"radio\"><label for=\"evening\">In the evening</label></div>" +
+                "<p><label>Dark colours <input id=\"dark\" type=\"checkbox\" style=\"display: none;\"></label></p>" +
+                "<div class=\"own\"><input id=\"terms\" type=\"checkbox\"><label for=\"terms\">I accept <a href=\"/long\">the terms of this website</a></label></div>" +
+                "<p><input id=\"gone\" type=\"checkbox\" style=\"display: none;\"><label for=\"gone\" style=\"visibility: hidden;\">Nobody sees this</label></p>" +
+                "<script>window.events = []; document.addEventListener('change', function (e) {" +
+                " window.events.push(e.target.id + ':' + e.type + ':' + e.isTrusted); });</script>"
 
         /** Labels outside their fields, so each field's name is exactly its label. */
         const val FORM =

@@ -36,6 +36,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import eyeaccess.core.model.KeyboardLanguage
+import eyeaccess.core.model.SpeechOutput
 import eyeaccess.core.model.TargetScale
 import eyeaccess.core.model.TextEntryRequest
 import eyeaccess.core.model.TextFieldKind
@@ -53,6 +54,7 @@ import org.junit.runner.RunWith
 import java.util.Collections
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import eyeaccess.core.ui.R as UiR
 import eyeaccess.feature.calibration.R as CalibrationR
 import eyeaccess.feature.keyboard.R as KeyboardR
 
@@ -61,8 +63,9 @@ import eyeaccess.feature.keyboard.R as KeyboardR
  * showed "Spac" above "e", which no accessibility check reports. The activity shows the real
  * keyboard, with every page, group and question open in turn, and the real Quick answers, in both
  * languages of the app, on a small phone upright and held sideways and on the whole screen, and with
- * the phone's largest type. Every layout of every label counts. Only a long suggested word may be
- * shortened, in its middle. Above the answers, the sentence that Help calls no one is whole too. The
+ * the phone's largest type. Every layout of every label counts, also of the few words that stand in
+ * the place of *Speak* when it cannot speak. Only a long suggested word may be shortened, in its
+ * middle. Above the answers, the sentence that Help calls no one is whole too. The
  * words of the other screens have their own test ([WholeWordsTest]).
  */
 @RunWith(AndroidJUnit4::class)
@@ -123,6 +126,12 @@ class LabelsTest {
                 pages()
                 showKeyboard(language, typed, size = null, text = "", fontScale = LARGEST_TYPE)
                 pages()
+                for (speech in listOf(FixedVoices.EVERY_LANGUAGE, FixedVoices.NO_LANGUAGE, FixedVoices.NO_ENGINE)) {
+                    for ((size, fontScale) in listOf(SMALL_SCREEN to 1f, SMALL_SCREEN to LARGEST_TYPE, SMALL_LANDSCAPE to LARGEST_TYPE)) {
+                        showKeyboard(language, typed, size, text = "", fontScale = fontScale, speech = speech)
+                        await(hasText(wordsForSpeech(typed, speech)), "\"${wordsForSpeech(typed, speech)}\"")
+                    }
+                }
             }
         }
         assertWhole("keys", atLeast = MANY_LABELS)
@@ -191,18 +200,30 @@ class LabelsTest {
         }
     }
 
+    /** The label of *Speak* or what stands in its place. */
+    private fun wordsForSpeech(typed: KeyboardLanguage, speech: FixedVoices): String = when (speech) {
+        FixedVoices.EVERY_LANGUAGE -> text(UiR.string.core_ui_speak)
+        FixedVoices.NO_ENGINE -> text(UiR.string.core_ui_speech_no_engine_brief)
+        else -> {
+            val greek = typed == KeyboardLanguage.GREEK
+            text(UiR.string.core_ui_speech_no_voice_brief, text(if (greek) UiR.string.core_ui_speech_language_el else UiR.string.core_ui_speech_language_en))
+        }
+    }
+
     // Showing one screen
 
     private fun showKeyboard(
         language: String, typed: KeyboardLanguage, size: DpSize?, text: String, pitchCm: Double? = null, fontScale: Float = 1f,
+        speech: SpeechOutput? = null,
     ) {
-        show("the $typed keyboard for \"$text\" with ${pitchCm ?: "the smallest"} cm per key", language, size, fontScale) {
+        show("the $typed keyboard for \"$text\" with ${pitchCm ?: "the smallest"} cm per key, speech: $speech", language, size, fontScale) {
             KeyboardScreen(
                 request = remember { TextEntryRequest(label = "Label test", initialText = text, kind = TextFieldKind.TEXT, language = typed) },
                 wordLists = container.wordLists,
                 screen = null,
                 pitchCm = pitchCm,
                 onResult = {},
+                speech = speech,
             )
         }
         await(isKey(), "The keys")

@@ -53,8 +53,11 @@ internal class PageActions(private val tab: BrowserTab) {
      * before the tap, after scrolling it into view if needed, by its token from the last
      * [collect]; nothing is listed again in between, so the tap cannot land on another element.
      * False when the element is gone, out of view or now covered by something else.
+     *
+     * A checkbox or round button that the website hides is worked by a click on its label instead.
      */
     suspend fun activate(element: PageElement): Boolean {
+        if (element.byLabel) return ScriptValues.isTrue(evaluate(ActionScripts.clickLabel(storeKey, element.token)))
         val width = viewWidth() ?: return false
         val target = TapTargetParser.parse(evaluate(ActionScripts.tapTarget(storeKey, element.token, width)))
         if (target == null || target.covered) return false

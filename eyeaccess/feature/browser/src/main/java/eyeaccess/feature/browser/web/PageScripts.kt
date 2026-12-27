@@ -29,6 +29,10 @@ internal object PageScripts {
      * file fields (uploads are not supported) and date, time, colour and range fields, whose
      * system pickers gaze cannot operate. Password fields are listed by label only: their
      * content is never read.
+     *
+     * Websites often hide a checkbox or a round button altogether and draw their own beside its
+     * label. Such a control is listed when its label is in reach, and its token stands for the
+     * label, which [ActionScripts.clickLabel] clicks.
      */
     fun collectElements(
         storeKey: String,
@@ -41,6 +45,18 @@ internal object PageScripts {
         return "(" + COLLECT_FUNCTION + ")(" +
             JsLiteral.string(storeKey) + "," + viewWidthPx + "," + maxItems + ")"
     }
+
+    /** Whether a label is in view and not covered: something of it is in the middle of one of its first lines. */
+    const val LABEL_IN_REACH = """function (label) {
+  var root = label.getRootNode ? label.getRootNode() : document;
+  var finder = root && typeof root.elementFromPoint === 'function' ? root : document;
+  var lines = label.getClientRects();
+  for (var i = 0; i < lines.length && i < 4; i++) {
+    var hit = finder.elementFromPoint((lines[i].left + lines[i].right) / 2, (lines[i].top + lines[i].bottom) / 2);
+    if (hit && label.contains(hit)) return true;
+  }
+  return false;
+}"""
 
     /**
      * ES5 with `Map`, so it also runs on the old WebView of an unupdated Android 9 device. The
@@ -172,6 +188,14 @@ internal object PageScripts {
     var hit = finder.elementFromPoint(cx, cy);
     return !!hit && (hit === el || el.contains(hit));
   }
+  var inReach = """ + LABEL_IN_REACH + """;
+  function labelOf(el) {
+    if (el.tagName !== 'INPUT' || (el.type !== 'checkbox' && el.type !== 'radio') || !el.labels) return null;
+    for (var i = 0; i < el.labels.length; i++) {
+      if (boundsOf(el.labels[i]) && inReach(el.labels[i])) return el.labels[i];
+    }
+    return null;
+  }
   var items = [];
   var more = false;
   var roots = [document];
@@ -185,11 +209,17 @@ internal object PageScripts {
       var c = classify(el);
       if (!c) continue;
       var b = boundsOf(el);
-      if (!b || !reachable(el, b.cx, b.cy)) continue;
+      var label = null;
+      if (!b || !reachable(el, b.cx, b.cy)) {
+        label = labelOf(el);
+        if (!label) continue;
+        b = boundsOf(label);
+      }
       if (items.length >= maxItems) { more = true; break outer; }
       var token = 'e' + (++count);
-      store.set(token, el);
+      store.set(token, label || el);
       var item = { t: token, k: c.k, n: nameOf(el), x: b.x, y: b.y, w: b.w, h: b.h };
+      if (label) item.l = true;
       if (c.k === 'link' && typeof el.href === 'string') item.u = el.href;
       if (c.k === 'field') {
         item.f = c.f;

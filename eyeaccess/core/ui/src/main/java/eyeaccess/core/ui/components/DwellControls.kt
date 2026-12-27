@@ -26,6 +26,7 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -45,6 +46,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eyeaccess.core.engine.interaction.TargetId
 import eyeaccess.core.engine.interaction.TargetRole
@@ -74,7 +77,8 @@ private val OutlineWidth = 2.dp
 
 /** The band of [DwellButtonStyle.Frame]: under the progress line, and a little more. */
 private val FrameBandWidth = ProgressStrokeWidth + 3.dp
-private val DefaultContentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+private val LabelPadding = 12.dp
+private val DefaultContentPadding = PaddingValues(horizontal = 24.dp, vertical = LabelPadding)
 private val CentredLines = TextStyle(textAlign = TextAlign.Center)
 
 /** The width of Material's switch. */
@@ -153,6 +157,13 @@ fun DwellButton(
         }
     }
 }
+
+/**
+ * The height of a [DwellButton] whose label takes one line, in type of [density]'s size and with
+ * [target] as the smallest height of a target. For layouts that have to know it beforehand.
+ */
+fun oneLineButtonHeight(target: Dp, type: Typography, density: Density): Dp =
+    maxOf(target, type.labelLarge.lineHeightIn(density) + LabelPadding * 2)
 
 /** Draws a band of [color] along the inside of the element's outline, under its content. */
 private fun Modifier.bandBehind(color: Color, shape: Shape): Modifier = drawBehind {

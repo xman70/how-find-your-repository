@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -41,7 +42,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import eyeaccess.core.engine.interaction.AdaptiveGrid
-import eyeaccess.core.engine.interaction.GridLayout
 import eyeaccess.core.engine.interaction.TargetId
 import eyeaccess.core.engine.keyboard.Key
 import eyeaccess.core.engine.keyboard.KeyboardLayouts
@@ -51,6 +51,7 @@ import eyeaccess.core.engine.keyboard.isSelectable
 import eyeaccess.core.model.KeyboardLanguage
 import eyeaccess.core.model.TextFieldKind
 import eyeaccess.core.ui.components.FittedLabel
+import eyeaccess.core.ui.components.lineHeightIn
 import eyeaccess.core.ui.gaze.LocalInteractionHost
 import eyeaccess.core.ui.gaze.dwellProgressOutline
 import eyeaccess.core.ui.gaze.gazeTarget
@@ -59,14 +60,14 @@ import eyeaccess.core.ui.gaze.gazeTarget
  * The typed text, its end always in view, with a caret. It always takes the height of [lines]
  * lines, or without them all the height it is given, so that the keys below stay in place while
  * the text grows: a longer text loses its first lines or, with one line, its first characters.
- * Passwords show only bullets; the snapshot never holds their characters in its visible text.
+ * Only whole lines are shown. Passwords show only bullets; the snapshot never holds their
+ * characters in its visible text.
  */
 @Composable
 internal fun TextPreview(snapshot: KeyboardSnapshot, modifier: Modifier = Modifier, lines: Int? = PREVIEW_LINES) {
     val colors = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.headlineSmall
-    val lineHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
-    val oneLine = lines == 1
+    val lineHeight = style.lineHeightIn(LocalDensity.current)
     val empty = snapshot.length == 0
     val shown = snapshot.visibleText.let { if (it.length > PREVIEW_CHARACTERS) "…" + it.takeLast(PREVIEW_CHARACTERS) else it }
     val description = when {
@@ -74,34 +75,47 @@ internal fun TextPreview(snapshot: KeyboardSnapshot, modifier: Modifier = Modifi
         snapshot.kind == TextFieldKind.PASSWORD -> stringResource(R.string.keyboard_preview_password_description, snapshot.length)
         else -> stringResource(R.string.keyboard_preview_description, snapshot.visibleText)
     }
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .border(BorderStroke(2.dp, colors.outline), MaterialTheme.shapes.medium)
             .padding(horizontal = 12.dp, vertical = PREVIEW_PADDING)
             .then(if (lines == null) Modifier.fillMaxHeight() else Modifier.height(lineHeight * lines))
-            .clipToBounds()
             .semantics {
                 contentDescription = description
                 liveRegion = LiveRegionMode.Polite
             },
     ) {
-        Text(
-            text = if (empty) stringResource(R.string.keyboard_preview_empty) else shown + CARET,
-            style = style,
-            color = if (empty) colors.onSurfaceVariant else colors.onSurface,
-            softWrap = !oneLine,
-            // A text that is larger than the box is aligned to its end; the box cuts the start.
-            modifier = Modifier
-                .then(
-                    if (oneLine) {
-                        Modifier.wrapContentWidth(Alignment.End, unbounded = true)
-                    } else {
-                        Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true)
-                    },
-                )
-                .clearAndSetSemantics { },
-        )
+        val wholeLines = lines ?: ((maxHeight + 1.dp) / lineHeight).toInt().coerceAtLeast(1)
+        if (empty) {
+            Text(
+                text = stringResource(R.string.keyboard_preview_empty),
+                style = style,
+                color = colors.onSurfaceVariant,
+                maxLines = wholeLines,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.clearAndSetSemantics { },
+            )
+            return@BoxWithConstraints
+        }
+        Box(modifier = Modifier.fillMaxWidth().height(lineHeight * wholeLines).clipToBounds()) {
+            Text(
+                text = shown + CARET,
+                style = style,
+                color = colors.onSurface,
+                softWrap = wholeLines > 1,
+                // A text that is larger than the box is aligned to its end; the box cuts the start.
+                modifier = Modifier
+                    .then(
+                        if (wholeLines == 1) {
+                            Modifier.wrapContentWidth(Alignment.End, unbounded = true)
+                        } else {
+                            Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true)
+                        },
+                    )
+                    .clearAndSetSemantics { },
+            )
+        }
     }
 }
 
@@ -111,14 +125,15 @@ internal fun TextPreview(snapshot: KeyboardSnapshot, modifier: Modifier = Modifi
  * not fit, its end is cut, and what matters most comes first. Accessibility services read all of
  * it. Beside the keys it may take [lines] lines. Only a question may take more, because its keys
  * replace the others anyway.
+ *
+ * @param smallKeys whether the keys are smaller than the user's calibration recommends.
  */
 @Composable
-internal fun KeyboardStatus(snapshot: KeyboardSnapshot, modifier: Modifier = Modifier, lines: Int = 1) {
-    val question = snapshot.confirmingClear || snapshot.confirmingCancel
+internal fun KeyboardStatus(snapshot: KeyboardSnapshot, smallKeys: Boolean, modifier: Modifier = Modifier, lines: Int = 1) {
+    val question = openQuestion(snapshot)
     val parts = buildList {
         when {
-            snapshot.confirmingClear -> add(stringResource(R.string.keyboard_question_clear))
-            snapshot.confirmingCancel -> add(stringResource(R.string.keyboard_question_cancel))
+            question != null -> add(question)
             else -> {
                 if (snapshot.isFull) add(stringResource(R.string.keyboard_status_full))
                 add(
@@ -132,6 +147,7 @@ internal fun KeyboardStatus(snapshot: KeyboardSnapshot, modifier: Modifier = Mod
                     ShiftState.LOCKED -> add(stringResource(R.string.keyboard_status_shift_locked))
                 }
                 snapshot.mark?.let { add(markDescription(it)) }
+                if (smallKeys) add(stringResource(R.string.keyboard_status_small_keys))
                 if (!snapshot.isFull) add(stringResource(R.string.keyboard_status_length, snapshot.length, snapshot.maxLength))
             }
         }
@@ -141,9 +157,17 @@ internal fun KeyboardStatus(snapshot: KeyboardSnapshot, modifier: Modifier = Mod
         modifier = modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onBackground,
-        maxLines = if (question) Int.MAX_VALUE else lines,
+        maxLines = if (question != null) Int.MAX_VALUE else lines,
         overflow = TextOverflow.Ellipsis,
     )
+}
+
+/** What the user has to confirm with one of two keys, or null while they type. */
+@Composable
+internal fun openQuestion(snapshot: KeyboardSnapshot): String? = when {
+    snapshot.confirmingClear -> stringResource(R.string.keyboard_question_clear)
+    snapshot.confirmingCancel -> stringResource(R.string.keyboard_question_cancel)
+    else -> null
 }
 
 /**
@@ -172,7 +196,7 @@ internal fun KeyGrid(
         val height = area.height.toFloat()
         val measured = AdaptiveGrid.layout(width, height, pixelsPerCm, pitchCm, MAX_COLUMNS, MAX_ROWS)
         val tooSmall = measured == null || measured.cellCount < KeyboardLayouts.MIN_CELLS
-        val grid = if (tooSmall) GridLayout(1, KeyboardLayouts.MIN_CELLS, width, height / KeyboardLayouts.MIN_CELLS, pitchCm) else measured
+        val grid = if (tooSmall) AdaptiveGrid.inTwo(width, height, pitchCm) else measured
         // Keyed on the state too: a new text entry or typing-test phrase brings a new state.
         LaunchedEffect(state, grid.cellCount, tooSmall) {
             state.setCells(grid.cellCount)
@@ -270,7 +294,7 @@ internal const val MAX_COLUMNS = 10
 private const val MAX_ROWS = 12
 
 private const val PREVIEW_CHARACTERS = 120
-private const val PREVIEW_LINES = 2
+internal const val PREVIEW_LINES = 2
 
 /** Above and below the typed text, inside its frame. */
 internal val PREVIEW_PADDING = 4.dp

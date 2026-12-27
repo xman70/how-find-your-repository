@@ -53,6 +53,18 @@ class PageElementParserTest {
     }
 
     @Test
+    fun onlyAHiddenCheckboxOrRoundButtonStandsForItsLabel() {
+        fun byLabel(kind: String, flag: String) =
+            PageElementParser.parse(result(item(kind = kind, url = null).dropLast(1) + ",\"l\":$flag}")).elements.single().byLabel
+        assertTrue(byLabel("checkbox", "true"))
+        assertTrue(byLabel("radio", "true"))
+        assertFalse(byLabel("checkbox", "false"))
+        assertFalse("Text is not a flag", byLabel("checkbox", "\"true\""))
+        assertFalse("A button is always tapped", byLabel("button", "true"))
+        assertFalse(PageElementParser.parse(result(item(kind = "checkbox", url = null))).elements.single().byLabel)
+    }
+
+    @Test
     fun theScriptsMoreFlagMarksTheResultIncomplete() {
         val complete = PageElementParser.parse("{\"v\":1,\"more\":false,\"items\":[${item()}]}")
         assertFalse(complete.incomplete)

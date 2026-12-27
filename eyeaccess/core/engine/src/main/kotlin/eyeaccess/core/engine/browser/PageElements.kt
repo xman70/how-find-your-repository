@@ -50,6 +50,8 @@ data class ViewRect(val left: Float, val top: Float, val width: Float, val heigh
  * @property url for links, the target address when the navigation policy allows it; else null.
  * @property field for text fields, their kind; null for everything else.
  * @property maxLength the field's own length limit, when it sets one.
+ * @property byLabel for a checkbox or round button that the website hides: [token] and [bounds]
+ *   are those of its label, which works it.
  */
 data class PageElement(
     val token: String,
@@ -59,6 +61,7 @@ data class PageElement(
     val field: PageFieldKind?,
     val maxLength: Int?,
     val bounds: ViewRect,
+    val byLabel: Boolean = false,
 ) {
     /** Only the kind and the name's length: page text never reaches logs or test output. */
     override fun toString(): String = "PageElement(token=$token, kind=$kind, field=$field, nameLength=${name.length})"
@@ -87,7 +90,7 @@ data class PageElements(
  * Expected form: `{"v":1,"more":false,"items":[{"t":"e12","k":"link","n":"Home","u":"https://…",
  * "x":10,"y":20,"w":100,"h":40}, …]}`. `more` is true when the script stopped early because the
  * page had more elements than it may report; `f` (field kind) and `m` (length limit) appear only
- * on text fields.
+ * on text fields, and `l` (`true`) only on a checkbox or round button that stands for its label.
  */
 object PageElementParser {
 
@@ -147,6 +150,7 @@ object PageElementParser {
             field = field,
             maxLength = maxLength,
             bounds = bounds,
+            byLabel = (kind == ElementKind.CHECKBOX || kind == ElementKind.RADIO) && (obj["l"] as? JsonPrimitive)?.isTrue() == true,
         )
     }
 

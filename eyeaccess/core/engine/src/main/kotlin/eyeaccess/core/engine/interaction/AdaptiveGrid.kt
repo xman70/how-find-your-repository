@@ -2,7 +2,7 @@ package eyeaccess.core.engine.interaction
 
 import kotlin.math.floor
 
-/** A grid of equal cells that fills an area. Cell sizes are in pixels and never below the pitch. */
+/** A grid of equal cells that fills an area. Cell sizes are in pixels and, but for [AdaptiveGrid.inTwo], never below the pitch. */
 data class GridLayout(
     val columns: Int,
     val rows: Int,
@@ -42,6 +42,15 @@ object AdaptiveGrid {
         if (columns < 1 || rows < 1) return null
         return GridLayout(columns, rows, areaWidthPx / columns, areaHeightPx / rows, pitchCm)
     }
+
+    /**
+     * Two cells for an area where two of [pitchCm] have no room: side by side in an area that is at
+     * least as wide as it is high, and otherwise one above the other, so that the shorter side of a
+     * cell is as long as it can be. The cells are smaller than the pitch, which the caller has to say.
+     */
+    fun inTwo(areaWidthPx: Float, areaHeightPx: Float, pitchCm: Double): GridLayout =
+        if (areaWidthPx >= areaHeightPx) GridLayout(2, 1, areaWidthPx / 2, areaHeightPx, pitchCm)
+        else GridLayout(1, 2, areaWidthPx, areaHeightPx / 2, pitchCm)
 
     /**
      * The arrangement of [itemCount] items in the area [layout] was made for, with cells as large

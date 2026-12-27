@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="keyboard_cancel">Ακύρωση</string>
-    <string name="keyboard_small_area">Η οθόνη είναι πολύ μικρή για πλήκτρα στο μέγεθος που προτείνει η βαθμονόμησή σας, γι\' αυτό τα πλήκτρα είναι μικρότερα. Η επιλογή τους με το βλέμμα μπορεί να μην είναι αξιόπιστη.</string>
 
     <string name="keyboard_preview_empty">Δεν υπάρχει ακόμα κείμενο</string>
     <string name="keyboard_preview_description">Κείμενο: %1$s</string>
@@ -14,6 +13,7 @@
     <string name="keyboard_status_mark_tonos">Τόνος στο επόμενο φωνήεν</string>
     <string name="keyboard_status_mark_dialytika">Διαλυτικά στο επόμενο φωνήεν</string>
     <string name="keyboard_status_mark_both">Διαλυτικά και τόνος στο επόμενο φωνήεν</string>
+    <string name="keyboard_status_small_keys">Πλήκτρα μικρότερα από το συνιστώμενο</string>
     <string name="keyboard_status_length">Χαρακτήρες: %1$d από %2$d</string>
     <string name="keyboard_status_full">Συμπληρώθηκε το μέγιστο μήκος</string>
     <string name="keyboard_question_clear">Να σβηστεί όλο το κείμενο;</string>

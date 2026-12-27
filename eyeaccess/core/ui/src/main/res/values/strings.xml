@@ -12,6 +12,8 @@
     <string name="core_ui_speak">Speak</string>
     <string name="core_ui_speech_no_engine">This phone has no text-to-speech engine that EyeAccess can use.</string>
     <string name="core_ui_speech_no_voice">No voice for %1$s that works without the internet is installed. Someone can install one in Android’s text-to-speech settings.</string>
+    <string name="core_ui_speech_no_engine_brief">No speech engine</string>
+    <string name="core_ui_speech_no_voice_brief">No voice for %1$s</string>
     <string name="core_ui_speech_language_en">English</string>
     <string name="core_ui_speech_language_el">Greek</string>
 </resources>

@@ -1,6 +1,7 @@
 package eyeaccess.app
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.util.Log
 import androidx.activity.compose.setContent
@@ -30,11 +31,13 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import eyeaccess.core.model.KeyboardLanguage
+import eyeaccess.core.model.SpeechOutput
 import eyeaccess.core.model.TextEntryRequest
 import eyeaccess.core.model.TextFieldKind
 import eyeaccess.core.ui.theme.EyeAccessTheme
@@ -48,6 +51,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import eyeaccess.core.ui.R as UiR
 import eyeaccess.feature.keyboard.R as KeyboardR
 
 /**
@@ -58,6 +62,8 @@ import eyeaccess.feature.keyboard.R as KeyboardR
  * - the end of a text that is longer than its preview stays in view;
  * - on a phone held sideways, the texts stand beside the keys. Above them, as before Phase 8, they
  *   left room for two keys on a page;
+ * - on a small phone, in large type, with speech or with large keys there are always keys, *Speak*
+ *   and a line of the typed text. Before Phase 8 there could be no key at all;
  * - the compact form, for the input-method spike (ADR-047), is only as high as its keys need and
  *   shows all of them on one page. Where there is less room it uses more pages, and its keys keep
  *   the smallest gaze size (ADR-008).
@@ -147,6 +153,45 @@ class KeyboardLayoutTest {
     }
 
     @Test
+    fun thereAreAlwaysKeysWhateverTheTextsNeed() {
+        for (window in listOf(SMALL_UPRIGHT, UPRIGHT, SMALL_SIDEWAYS, SIDEWAYS)) for (fontScale in listOf(1f, 1.3f, LARGEST_TYPE)) {
+            for (pitchCm in listOf(null, LARGE_PITCH_CM)) {
+                val places = listOf(null, FixedVoices.EVERY_LANGUAGE, FixedVoices.NO_LANGUAGE).associateWith { speech ->
+                    val where = "on $window, type x $fontScale, ${pitchCm ?: "the smallest"} cm per key, speech: $speech"
+                    show("", window = window, fontScale = fontScale, pitchCm = pitchCm, speech = speech, language = KeyboardLanguage.GREEK)
+                    val keys = keyPlaces()
+                    // Large keys: at least one and More. They may be smaller where not even two have room.
+                    val smallest = if (pitchCm == null) SMALLEST_PITCH - ROUNDING else LEAST_LARGE_KEY
+                    assertTrue("Only ${keys.size} keys $where", keys.size >= if (pitchCm == null) 4 else 2)
+                    assertTrue("Keys only ${smallestPitch(keys)} apart $where", smallestPitch(keys) >= smallest)
+                    assertTrue("Keys only ${dp(keys.minOf { it.height })} high $where", dp(keys.minOf { it.height }) >= KEY_HEIGHT)
+                    val typed = compose.onNode(preview("")).fetchSemanticsNode().boundsInRoot
+                    assertTrue("The typed text has only ${dp(typed.height)} $where", dp(typed.height) >= LINE_OF_TEXT - ROUNDING)
+                    if (speech == FixedVoices.EVERY_LANGUAGE) assertSpeakIsWhole(where)
+                    keys
+                }
+                assertEquals(
+                    "The keys move when a voice is missing on $window, type x $fontScale",
+                    places[FixedVoices.EVERY_LANGUAGE], places[FixedVoices.NO_LANGUAGE],
+                )
+                Log.i(
+                    TAG,
+                    "TP-INST-12 room for keys, $window, type x $fontScale, ${pitchCm ?: "the smallest"} cm: " +
+                        places.entries.joinToString { (speech, keys) -> "${keys.size} keys (speech: $speech)" },
+                )
+            }
+        }
+    }
+
+    private fun assertSpeakIsWhole(where: String) {
+        val speak = compose.onNode(hasText(screens.text(UiR.string.core_ui_speak)) and hasClickAction()).fetchSemanticsNode()
+        assertTrue(
+            "Speak is cut $where: ${speak.boundsInRoot} of ${speak.size}",
+            dp(speak.boundsInRoot.height) >= TARGET_HEIGHT - ROUNDING && speak.boundsInRoot.height >= speak.size.height - 1,
+        )
+    }
+
+    @Test
     fun theCompactKeyboardIsAsHighAsItsKeysNeed() {
         show("", ROOMY)
         val keys = keyPlaces()
@@ -170,12 +215,21 @@ class KeyboardLayoutTest {
     /**
      * Shows the keyboard alone with [text]; compact and at most [compactHeight] high when that is
      * given. A [window] of another shape is drawn smaller, so that all of it is on the display.
+     * With a [fontScale], the type is as large as on a phone with that setting.
      */
-    private fun show(text: String, compactHeight: Dp? = null, window: DpSize? = null) {
+    private fun show(
+        text: String, compactHeight: Dp? = null, window: DpSize? = null, fontScale: Float? = null, pitchCm: Double? = null,
+        speech: SpeechOutput? = null, language: KeyboardLanguage = KeyboardLanguage.ENGLISH,
+    ) {
         scenario.onActivity { activity ->
             val display = activity.resources.displayMetrics
-            pixelsPerDp = if (window == null) display.density else display.widthPixels / window.width.value
-            val density = Density(pixelsPerDp, activity.resources.configuration.fontScale)
+            pixelsPerDp = if (window == null) display.density else {
+                minOf(display.widthPixels / window.width.value, display.heightPixels * BETWEEN_THE_BARS / window.height.value)
+            }
+            val phone = activity.createConfigurationContext(
+                Configuration().apply { this.fontScale = fontScale ?: activity.resources.configuration.fontScale },
+            )
+            val density = PhoneDensity(pixelsPerDp, Density(phone))
             val size = when {
                 window != null -> Modifier.size(window)
                 compactHeight != null -> Modifier.heightIn(max = compactHeight)
@@ -187,13 +241,14 @@ class KeyboardLayoutTest {
                         // The window's insets are applied here, so the keyboard itself adds none.
                         Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
                             KeyboardScreen(
-                                request = remember(text) {
-                                    TextEntryRequest(label = LABEL, initialText = text, kind = TextFieldKind.TEXT, language = KeyboardLanguage.ENGLISH)
+                                request = remember(text, language) {
+                                    TextEntryRequest(label = LABEL, initialText = text, kind = TextFieldKind.TEXT, language = language)
                                 },
                                 wordLists = container.wordLists,
                                 screen = null,
-                                pitchCm = null,
+                                pitchCm = pitchCm,
                                 onResult = {},
+                                speech = speech,
                                 modifier = size.testTag(KEYBOARD),
                                 compact = compactHeight != null,
                             )
@@ -250,6 +305,13 @@ class KeyboardLayoutTest {
 
     private fun exists(matcher: SemanticsMatcher): Boolean = compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
 
+    /** [density] pixels to a dp and the type sizes of [phone], whose setting enlarges large letters less than small ones. */
+    private class PhoneDensity(override val density: Float, private val phone: Density) : Density {
+        override val fontScale: Float get() = phone.fontScale
+        override fun Dp.toSp(): TextUnit = with(phone) { toSp() }
+        override fun TextUnit.toDp(): Dp = with(phone) { toDp() }
+    }
+
     private companion object {
         const val TAG = "EyeAccessTest"
         const val KEYBOARD = "keyboard"
@@ -271,6 +333,24 @@ class KeyboardLayoutTest {
         /** What phones of 640 x 360 dp and 568 x 320 dp, held sideways, leave between their bars. */
         val SIDEWAYS = DpSize(592.dp, 336.dp)
         val SMALL_SIDEWAYS = DpSize(520.dp, 296.dp)
+
+        /** What phones of 320 x 570 dp and 360 x 640 dp leave between their bars. */
+        val SMALL_UPRIGHT = DpSize(320.dp, 500.dp)
+        val UPRIGHT = DpSize(360.dp, 592.dp)
+
+        /** The part of the display's height that a window may take here, so that no bar covers it. */
+        const val BETWEEN_THE_BARS = 0.85f
+
+        /** The largest type size in Android's settings (Android 14 and later). */
+        const val LARGEST_TYPE = 2f
+
+        /** Keys for a tracker that is a little less accurate than the pilot's goal. */
+        const val LARGE_PITCH_CM = 2.5
+        val LEAST_LARGE_KEY = 100.dp
+        val KEY_HEIGHT = 60.dp
+
+        /** A line of the typed text without its frame, in the normal type size. */
+        val LINE_OF_TEXT = 32.dp
 
         /** The height of a button with the default targets, and where the pause button ends: 8 dp lower. */
         val TARGET_HEIGHT = 80.dp
