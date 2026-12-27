@@ -2,6 +2,7 @@
 <!--
   The test APK of :feature:browser only (a library's instrumented tests run in their own APK).
   - TestHostActivity: an empty activity that holds the WebView under test.
+  - BrowserHostActivity: shows the browser's whole screen.
   - networkSecurityConfig: also trusts a certificate authority made for these tests, so a local
     HTTPS server can serve valid, expired and mismatched certificates (TEST_PLAN TP-SEC-01). The
     app's own configuration (app/src/main/res/xml) never trusts it.
@@ -14,6 +15,10 @@
             android:name="eyeaccess.feature.browser.TestHostActivity"
             android:exported="false"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+        <activity
+            android:name="eyeaccess.feature.browser.BrowserHostActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
     </application>
 
 </manifest>

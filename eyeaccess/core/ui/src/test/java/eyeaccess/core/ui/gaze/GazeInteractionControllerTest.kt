@@ -27,6 +27,8 @@ class GazeInteractionControllerTest {
     private val onButton = ScreenPoint(50f, 50f)
     private val pauseBounds = Bounds(200f, 0f, 300f, 100f)
     private val onPause = ScreenPoint(250f, 50f)
+    private val selectBounds = Bounds(0f, 400f, 300f, 500f)
+    private val onSelect = ScreenPoint(150f, 450f)
     private val nowhere = ScreenPoint(1_000f, 1_000f)
 
     private fun controller() = GazeInteractionController(ResolverConfig(magnetismRadiusPx = 0f, hysteresisMarginPx = 0f))
@@ -120,38 +122,66 @@ class GazeInteractionControllerTest {
         }
     }
 
+    /** Someone who cannot touch the phone pauses and resumes alone (ADR-023). */
     @Test
-    fun pauseToggleIsHandledByTheEngineWithoutRunningItsAction() {
+    fun thePointerPausesAndResumes() {
         val controller = controller()
         var clicks = 0
-        var pauseActions = 0
+        var changes = 0
         controller.registry.put(owner, GazeTarget(TargetId("button"), buttonBounds)) { clicks++ }
-        controller.registry.put(owner, GazeTarget(TargetId("pause"), pauseBounds, role = TargetRole.PAUSE_TOGGLE)) {
-            pauseActions++
-        }
+        controller.registry.put(owner, GazeTarget(TargetId("select"), selectBounds, role = TargetRole.SWITCH)) { clicks++ }
+        controller.registry.put(owner, GazeTarget(TargetId("pause"), pauseBounds, role = TargetRole.PAUSE_TOGGLE)) { changes++ }
 
-        // Pausing takes the normal dwell.
-        controller.look(0, 1_000, onPause, { pauseActions })
+        // Pausing takes the normal dwell. The button's action runs, so that the app knows.
+        assertEquals(listOf(1_000L), controller.look(0, 1_000, onPause, { changes }))
         assertTrue(controller.isPaused)
-        assertEquals(0, pauseActions)
 
-        // While paused, standard targets are inert.
-        controller.look(1_050, 1_500, nowhere, { clicks })
-        assertEquals(emptyList<Long>(), controller.look(1_550, 4_000, onButton, { clicks }))
+        // While paused, nothing else can be selected. To look at it is to look away from the pause button.
+        assertEquals(emptyList<Long>(), controller.look(1_050, 3_000, onButton, { clicks }))
+        assertEquals(emptyList<Long>(), controller.look(3_050, 5_000, onSelect, { clicks }))
+        assertTrue(controller.isPaused)
 
-        // Resuming needs 1.5 times the dwell: 1,500 ms from the first sample on the toggle.
-        controller.look(4_050, 4_500, nowhere, { clicks })
-        val resumeStart = 4_550L
-        var resumedAt = -1L
-        var t = resumeStart
-        while (t <= resumeStart + 2_000 && resumedAt < 0) {
-            controller.onSample(sample(t, onPause))
-            if (!controller.isPaused) resumedAt = t
-            t += stepMillis
-        }
-        assertEquals(resumeStart + 1_500, resumedAt)
+        // Resuming needs 1.5 times the dwell: 1,500 ms from the first sample on the button.
+        assertEquals(listOf(6_550L), controller.look(5_050, 7_000, onPause, { changes }))
         assertFalse(controller.isPaused)
-        assertEquals(0, pauseActions)
+        assertEquals(listOf(8_050L), controller.look(7_050, 8_100, onButton, { clicks }))
+    }
+
+    /** Otherwise it would change back and forth for as long as someone looks at it to read it. */
+    @Test
+    fun thePauseButtonAnswersAgainOnlyAfterALookElsewhere() {
+        val controller = controller()
+        var changes = 0
+        controller.registry.put(owner, GazeTarget(TargetId("pause"), pauseBounds, role = TargetRole.PAUSE_TOGGLE)) { changes++ }
+
+        assertEquals(listOf(1_000L), controller.look(0, 10_000, onPause, { changes }))
+        // A blink is no look elsewhere.
+        controller.look(10_050, 10_300, null, { changes })
+        assertEquals(emptyList<Long>(), controller.look(10_350, 20_000, onPause, { changes }))
+        assertTrue(controller.isPaused)
+
+        controller.look(20_050, 20_100, nowhere, { changes })
+        assertEquals(listOf(21_650L), controller.look(20_150, 30_000, onPause, { changes }))
+        assertFalse(controller.isPaused)
+    }
+
+    @Test
+    fun inScanningModeOnlyTheSelectBarAndThePauseButtonAnswer() {
+        val controller = controller()
+        val selected = mutableListOf<String>()
+        controller.registry.put(owner, GazeTarget(TargetId("button"), buttonBounds)) { selected += "button" }
+        controller.registry.put(owner, GazeTarget(TargetId("select"), selectBounds, role = TargetRole.SWITCH)) { selected += "select" }
+        controller.registry.put(owner, GazeTarget(TargetId("pause"), pauseBounds, role = TargetRole.PAUSE_TOGGLE)) { selected += "pause" }
+        controller.scanning = true
+
+        controller.look(0, 2_000, onButton, { selected.size })
+        controller.look(2_050, 4_000, onSelect, { selected.size })
+        controller.look(4_050, 6_000, onPause, { selected.size })
+        assertEquals(listOf("select", "pause"), selected)
+        controller.look(6_050, 8_000, onSelect, { selected.size })
+        controller.look(8_050, 10_000, onPause, { selected.size })
+        assertEquals(listOf("select", "pause", "pause"), selected)
+        assertFalse(controller.isPaused)
     }
 
     @Test

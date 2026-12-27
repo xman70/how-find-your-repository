@@ -41,8 +41,8 @@ internal object ActionScripts {
      * view's own pixels, as in [PageScripts.collectElements], with whether something else lies
      * over its centre. Read with TapTargetParser; null when the element is gone or out of view.
      */
-    fun tapTarget(key: String, token: String, viewWidthPx: Int, viewHeightPx: Int): String {
-        require(viewWidthPx > 0 && viewHeightPx > 0) { "the view has no size" }
+    fun tapTarget(key: String, token: String, viewWidthPx: Int): String {
+        require(viewWidthPx > 0) { "the view has no size" }
         return "(function () { 'use strict';" + find(key, token, "null") +
             "var vv = window.visualViewport;" +
             "function view() { return vv ? { x: vv.offsetLeft, y: vv.offsetTop, w: vv.width, h: vv.height }" +
@@ -59,9 +59,9 @@ internal object ActionScripts {
             "var root = el.getRootNode ? el.getRootNode() : document;" +
             "var finder = root && typeof root.elementFromPoint === 'function' ? root : document;" +
             "var hit = finder.elementFromPoint((left + right) / 2, (top + bottom) / 2);" +
-            "var sx = " + viewWidthPx + " / g.w, sy = " + viewHeightPx + " / g.h;" +
-            "return { v: 1, x: Math.round((left - g.x) * sx), y: Math.round((top - g.y) * sy)," +
-            "  w: Math.max(1, Math.round((right - left) * sx)), h: Math.max(1, Math.round((bottom - top) * sy))," +
+            "var scale = " + viewWidthPx + " / g.w;" +
+            "return { v: 1, x: Math.round((left - g.x) * scale), y: Math.round((top - g.y) * scale)," +
+            "  w: Math.max(1, Math.round((right - left) * scale)), h: Math.max(1, Math.round((bottom - top) * scale))," +
             "  covered: !(hit && (hit === el || el.contains(hit))) }; })()"
     }
 

@@ -1,6 +1,9 @@
 package eyeaccess.feature.browser
 
+import android.accessibilityservice.AccessibilityService
 import android.content.Context
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.webkit.CookieManager
 import androidx.annotation.StringRes
 import androidx.compose.runtime.DisposableEffect
@@ -23,7 +26,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.printToString
@@ -57,9 +60,11 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -91,7 +96,7 @@ import eyeaccess.core.ui.R as CoreUiR
 class BrowserScreenTest {
 
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<BrowserHostActivity>()
 
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val keyboard = ScriptedKeyboard()
@@ -123,7 +128,7 @@ class BrowserScreenTest {
                 "first",
                 "<h1>First page</h1><a href=\"/second\">Second page</a>" +
                     "<button onclick=\"window.presses = (window.presses || 0) + 1\">Press me</button>" +
-                    "<input id=\"q\" type=\"search\" aria-label=\"Search words\">",
+                    "<input id=\"q\" type=\"search\" aria-label=\"Search words\">" + NOTE_TOUCHES,
             ),
         )
         server.page("/second", testPage("second", "<h1>Second page</h1><a href=\"/\">First page</a>"))
@@ -143,6 +148,20 @@ class BrowserScreenTest {
                 "questions",
                 "<button onclick=\"window.sure = confirm('$LONG_QUESTION')\">Ask me</button>" +
                     "<button onclick=\"window.visitor = prompt('What is your name?', 'Nobody')\">Ask my name</button>",
+            ),
+        )
+        // Each button can make the page open a window of the phone's own: its keyboard, a calendar, a list.
+        server.page(
+            "/windows",
+            testPage(
+                "windows",
+                "<button onclick=\"document.getElementById('words').focus()\">Search here</button><input id=\"words\" type=\"text\">" +
+                    "<button id=\"calendar\" onclick=\"var day = document.getElementById('day'); if (day.showPicker) { day.showPicker(); } else { day.click(); }\">" +
+                    "Choose a day</button><input id=\"day\" type=\"date\">" +
+                    "<div role=\"button\" tabindex=\"0\" aria-label=\"Choose a colour\" style=\"position: relative; height: 60px;\">Red" +
+                    "<select style=\"position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; opacity: 0;\">" +
+                    "<option>Red</option><option>Blue</option></select></div>" +
+                    NOTE_TOUCHES,
             ),
         )
         server.page("/cookie", testPage("cookie", "<p>This page sets a cookie.</p>"), "Set-Cookie" to "screen=1; Max-Age=3600; Secure; Path=/")
@@ -294,6 +313,7 @@ class BrowserScreenTest {
         awaitCondition("the typed text in the page's field") {
             evaluateOrNull("document.getElementById('q').value") == JSONObject.quote("eye control")
         }
+        assertFalse("The phone's own keyboard is open", phoneKeyboardShown())
 
         select(hasText(text(R.string.browser_links)), "Links")
         select(hasText(element(R.string.browser_kind_link, "Second page")), "The link in the list")
@@ -321,7 +341,57 @@ class BrowserScreenTest {
         }
         select(hasText(text(R.string.browser_back)), "Back on the first page")
         assertEquals("Back on the first page did not leave the browser", 1, closeRequests)
+        assertFalse("The phone's own keyboard is open", phoneKeyboardShown())
         logResult("TP-INST-09 without a touch: $selections controls selected with the pointer")
+    }
+
+    /**
+     * After the app's own tap a page counts as touched. Its script could then open a window of the
+     * phone's own, which the pointer cannot use, so none may open (ADR-054). After a finger's touch
+     * the calendar does open, which also shows that this emulator has one to open.
+     */
+    @Test
+    fun aPageOpensNoWindowOfThePhoneAfterTheAppsOwnTap() {
+        typeAddress(server.url("/windows"))
+        awaitPage("windows")
+        for ((index, name) in listOf("Search here", "Choose a day", "Choose a colour").withIndex()) {
+            click(text(R.string.browser_links))
+            click(element(R.string.browser_kind_button, name))
+            awaitCondition("the app's tap on $name") { number("window.touches.length") == index + 1.0 }
+            Thread.sleep(WINDOW_OPENS_MILLIS)
+            assertTrue("A window of the phone opened after the tap on $name", pageHasWindowFocus())
+            assertFalse("The phone's own keyboard opened after the tap on $name", phoneKeyboardShown())
+            if (index == 0) assertEquals("\"words\"", evaluate("document.activeElement.id"))
+        }
+
+        Thread.sleep(BrowserSession.OWN_TAP_COUNTS_MILLIS)
+        touch("#calendar")
+        awaitCondition("the phone's calendar after a finger's touch") { !pageHasWindowFocus() }
+        InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+        awaitCondition("the phone's calendar to close") { pageHasWindowFocus() }
+        logResult("ADR-054: keyboard, calendar and list stayed closed after the app's taps; the calendar opened after a touch")
+    }
+
+    /** Whoever touches a text field of a page gets EyeAccess's keyboard too, because the phone's stays closed (ADR-054). */
+    @Test
+    fun aTouchOnAFieldOpensEyeAccessKeyboard() {
+        typeAddress(server.url("/"))
+        awaitPage("first")
+        val before = keyboard.requests.size
+        keyboard.willType("by touch")
+        touch("#q")
+        awaitCondition("the typed text in the touched field") {
+            evaluateOrNull("document.getElementById('q').value") == JSONObject.quote("by touch")
+        }
+        assertEquals(text(R.string.browser_field_label, "Search words"), keyboard.requests[before].label)
+        assertFalse("The phone's own keyboard is open", phoneKeyboardShown())
+
+        // Anywhere else a touch only does what the page makes of it.
+        touch("button")
+        awaitCondition("the touched button to be pressed") { evaluateOrNull("window.presses") == "1" }
+        compose.waitForIdle()
+        assertEquals("The touches asked for text", before + 1, keyboard.requests.size)
+        logResult("ADR-054: a touched field was typed into with EyeAccess's keyboard")
     }
 
     @Test
@@ -737,9 +807,37 @@ class BrowserScreenTest {
     // The page
 
     /** Waits until the tab shows the test page called [name], loaded completely. */
-    private fun awaitPage(name: String) = awaitCondition("the test page $name") {
-        evaluateOrNull("window.testPage === " + JSONObject.quote(name) + " && document.readyState === 'complete'") == "true" &&
-            session.currentTab?.state?.value?.loading == false
+    private fun awaitPage(name: String) = try {
+        awaitCondition("the test page $name") {
+            evaluateOrNull("window.testPage === " + JSONObject.quote(name) + " && document.readyState === 'complete'") == "true" &&
+                session.currentTab?.state?.value?.loading == false
+        }
+    } catch (failure: AssertionError) {
+        throw AssertionError("Touches of the page that is shown instead: ${evaluateOrNull("window.touches")}. ${failure.message}", failure)
+    }
+
+    private fun pageHasWindowFocus(): Boolean = onMain { checkNotNull(tab.webView).hasWindowFocus() }
+
+    /** A short touch in the middle of the page's first element that [selector] finds. It goes through the window, as a finger's does. */
+    private fun touch(selector: String) {
+        val view = checkNotNull(tab.webView)
+        val corner = IntArray(2)
+        onMain { view.getLocationOnScreen(corner) }
+        val place = JSONArray(
+            evaluate(
+                "(function () { var r = document.querySelector(" + JSONObject.quote(selector) + ").getBoundingClientRect();" +
+                    "return [(r.left + r.right) / 2 / window.innerWidth, (r.top + r.bottom) / 2 / window.innerHeight]; })()",
+            ),
+        )
+        val x = corner[0] + (place.getDouble(0) * view.width).toFloat()
+        val y = corner[1] + (place.getDouble(1) * view.height).toFloat()
+        val start = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x, y, 0)
+            InstrumentationRegistry.getInstrumentation().sendPointerSync(event)
+            event.recycle()
+            Thread.sleep(TOUCH_MILLIS)
+        }
     }
 
     private fun number(script: String): Double = evaluateOrNull(script)?.toDoubleOrNull() ?: Double.NaN
@@ -770,6 +868,12 @@ class BrowserScreenTest {
         const val TIMEOUT_MILLIS = 15_000L
         const val SCRIPT_TIMEOUT_MILLIS = 5_000L
 
+        /** How long a finger's touch lasts. */
+        const val TOUCH_MILLIS = 60L
+
+        /** Longer than a window of the phone needs to open. */
+        const val WINDOW_OPENS_MILLIS = 2_000L
+
         /** More than the longest notice or question of these tests needs. */
         const val MAX_PRESSES = 12
 
@@ -777,6 +881,11 @@ class BrowserScreenTest {
         const val POINTER_STEP_NANOS = 50_000_000L
         const val POINTER_STEPS = 60
         const val POINTER_STEPS_BESIDE = 12
+
+        /** A page's script that lists what was touched and where, and how large the page's view was then. */
+        const val NOTE_TOUCHES = "<script>window.touches = []; document.addEventListener('pointerdown', function (e) {" +
+            "window.touches.push(e.target.tagName + ' at ' + Math.round(e.clientX) + ',' + Math.round(e.clientY) +" +
+            "' in ' + window.innerWidth + 'x' + window.innerHeight); }, true);</script>"
 
         /** Longer than any phone has room for beside its buttons. */
         val LONG_QUESTION = "This is a long question of a website. ".repeat(20) + "Are you sure?"

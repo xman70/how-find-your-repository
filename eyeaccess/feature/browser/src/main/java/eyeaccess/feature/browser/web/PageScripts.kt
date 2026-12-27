@@ -18,9 +18,11 @@ internal object PageScripts {
      * Lists the links, buttons, fields and other controls on the visible part of the page, at
      * most [maxItems], as `{"v":1,"more":…,"items":[…]}` (see [PageElementParser]). Rectangles
      * are in the web view's own pixels: the script converts from CSS pixels with the visual
-     * viewport's offset and the ratio of the view's size ([viewWidthPx], [viewHeightPx]) to the
-     * visual viewport's CSS size, so pinch zoom and page scale are included. Each element gets a
-     * token, valid until the next listing, kept in a non-enumerable page property [storeKey].
+     * viewport's offset and the ratio of the view's width ([viewWidthPx]) to the visual
+     * viewport's CSS width, so pinch zoom and page scale are included. A page is scaled alike in
+     * both directions, and the height is no measure: while the view changes it, the page still
+     * has the old one. Each element gets a token, valid until the next listing, kept in a
+     * non-enumerable page property [storeKey].
      *
      * Not listed: hidden or disabled elements, elements whose centre is covered by something
      * else (a banner or a dialog: a tap would not reach them, ADR-029), elements inside frames,
@@ -31,14 +33,13 @@ internal object PageScripts {
     fun collectElements(
         storeKey: String,
         viewWidthPx: Int,
-        viewHeightPx: Int,
         maxItems: Int = PageElementParser.MAX_ELEMENTS,
     ): String {
         require(STORE_KEY.matches(storeKey)) { "invalid store key" }
-        require(viewWidthPx > 0 && viewHeightPx > 0) { "the view has no size" }
+        require(viewWidthPx > 0) { "the view has no size" }
         require(maxItems in 1..PageElementParser.MAX_ELEMENTS) { "maxItems out of range" }
         return "(" + COLLECT_FUNCTION + ")(" +
-            JsLiteral.string(storeKey) + "," + viewWidthPx + "," + viewHeightPx + "," + maxItems + ")"
+            JsLiteral.string(storeKey) + "," + viewWidthPx + "," + maxItems + ")"
     }
 
     /**
@@ -46,7 +47,7 @@ internal object PageScripts {
      * name follows the usual order of accessible-name sources (aria-label, aria-labelledby,
      * label, the control's own text, alt, title) without trying to be complete.
      */
-    private const val COLLECT_FUNCTION = """function (key, viewW, viewH, maxItems) {
+    private const val COLLECT_FUNCTION = """function (key, viewW, maxItems) {
   'use strict';
   var vv = window.visualViewport;
   var offX = vv ? vv.offsetLeft : 0;
@@ -54,8 +55,7 @@ internal object PageScripts {
   var cssW = vv ? vv.width : window.innerWidth;
   var cssH = vv ? vv.height : window.innerHeight;
   if (!(cssW > 0) || !(cssH > 0)) return { v: 1, more: false, items: [] };
-  var sx = viewW / cssW;
-  var sy = viewH / cssH;
+  var scale = viewW / cssW;
   var store = new Map();
   try {
     Object.defineProperty(window, key, { value: store, configurable: true, enumerable: false, writable: false });
@@ -131,6 +131,9 @@ internal object PageScripts {
       if (el.placeholder) return el.placeholder;
     } else if (el.tagName === 'TEXTAREA' && el.placeholder) {
       return el.placeholder;
+    } else if (el.tagName === 'SELECT') {
+      var chosen = el.options[el.selectedIndex];
+      if (chosen && chosen.text) return chosen.text;
     } else {
       var text = textOf(el);
       if (text.trim()) return text;
@@ -148,12 +151,15 @@ internal object PageScripts {
     var bottom = Math.min(r.bottom, offY + cssH);
     if (right - left < 1 || bottom - top < 1) return null;
     var style = window.getComputedStyle(el);
-    if (style.visibility === 'hidden' || style.visibility === 'collapse' || Number(style.opacity) === 0) return null;
+    if (style.visibility === 'hidden' || style.visibility === 'collapse') return null;
+    // Websites make a checkbox or a list transparent and draw their own under it. A tap still gets it.
+    var control = el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA';
+    if (Number(style.opacity) === 0 && !control) return null;
     return {
-      x: Math.round((left - offX) * sx),
-      y: Math.round((top - offY) * sy),
-      w: Math.max(1, Math.round((right - left) * sx)),
-      h: Math.max(1, Math.round((bottom - top) * sy)),
+      x: Math.round((left - offX) * scale),
+      y: Math.round((top - offY) * scale),
+      w: Math.max(1, Math.round((right - left) * scale)),
+      h: Math.max(1, Math.round((bottom - top) * scale)),
       cx: (left + right) / 2,
       cy: (top + bottom) / 2
     };

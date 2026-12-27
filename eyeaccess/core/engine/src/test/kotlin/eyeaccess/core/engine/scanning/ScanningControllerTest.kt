@@ -18,12 +18,13 @@ class ScanningControllerTest {
     private fun target(id: String, left: Float, top: Float, width: Float = 100f, height: Float = 100f, role: TargetRole = TargetRole.STANDARD) =
         GazeTarget(TargetId(id), Bounds(left, top, left + width, top + height), role)
 
-    /** A 3 × 3 grid of keys, registered in a scrambled order, plus a Select bar. */
+    /** A 3 × 3 grid of keys, registered in a scrambled order, plus the Select bar and the pause button. */
     private val grid = listOf(
         target("c3", 240f, 240f), target("a1", 0f, 0f), target("b2", 120f, 120f),
         target("a3", 240f, 0f), target("c1", 0f, 240f), target("b1", 0f, 120f),
         target("a2", 120f, 0f), target("c2", 120f, 240f), target("b3", 240f, 120f),
         target("select", 0f, 400f, width = 360f, role = TargetRole.SWITCH),
+        target("pause", 360f, 0f, role = TargetRole.PAUSE_TOGGLE),
     )
 
     private fun ScanFocus?.ids() = this?.members?.map { it.value }
@@ -52,7 +53,7 @@ class ScanningControllerTest {
     }
 
     @Test
-    fun theSelectBarIsNeverHighlightedAndRowBoundsCoverTheRow() {
+    fun theSelectBarAndThePauseButtonAreNeverHighlightedAndRowBoundsCoverTheRow() {
         val scan = ScanningController(config)
         val focus = scan.update(grid, 0L, hold = false) as ScanFocus.Row
         assertEquals(Bounds(0f, 0f, 340f, 100f), focus.bounds)

@@ -20,14 +20,14 @@ enum class TargetRole {
     /**
      * The pause and resume control. While interaction is paused it is the only target
      * that can be selected, and selecting it needs a longer dwell (ARCHITECTURE.md §9.1).
+     * Scanning never highlights it, and in scanning mode it still responds to dwell (ADR-036).
      */
     PAUSE_TOGGLE,
 
     /**
-     * A control of gaze interaction itself: the Select bar of scanning mode, which selects the
-     * highlighted row or item, and the pause button (ADR-036). Scanning never highlights it, and
-     * in scanning mode it still responds to dwell. While [PauseController] pauses the engine it
-     * cannot be selected.
+     * The Select bar of scanning mode, which selects the highlighted row or item (ADR-036).
+     * Scanning never highlights it, and in scanning mode it still responds to dwell. While
+     * interaction is paused it cannot be selected.
      */
     SWITCH,
 }

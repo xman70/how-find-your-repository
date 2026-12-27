@@ -91,6 +91,13 @@ class PageElementParserTest {
     }
 
     @Test
+    fun aPlaceIsInsideAnElementUpToItsEdges() {
+        val bounds = ViewRect(10f, 20f, 100f, 40f)
+        for ((x, y) in listOf(10f to 20f, 60f to 40f, 109f to 59f)) assertTrue("$x, $y", bounds.contains(x, y))
+        for ((x, y) in listOf(9f to 40f, 110f to 40f, 60f to 19f, 60f to 60f)) assertFalse("$x, $y", bounds.contains(x, y))
+    }
+
+    @Test
     fun malformedOrUnexpectedResultsGiveNoElements() {
         val bad = listOf(
             null, "", "null", "[]", "{}", "42", "\"text\"", "{\"v\":2,\"items\":[]}", "{\"v\":\"1\",\"items\":[]}",

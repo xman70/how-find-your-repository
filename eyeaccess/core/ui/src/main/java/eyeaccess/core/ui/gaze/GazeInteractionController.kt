@@ -18,9 +18,9 @@ import eyeaccess.core.model.ScreenPoint
  * Connects the pure [InteractionEngine] to the targets on screen.
  *
  * For every pointer sample it resolves the target, advances the dwell and, when a dwell
- * completes on a standard target or on the Select bar, runs that target's action, which is the
- * same action a tap performs. Plain Kotlin, so it is unit-tested on the JVM. Not thread-safe:
- * call it from the main thread.
+ * completes, runs the target's action, which is the same action a tap performs. A dwell on the
+ * pause button has then already paused or resumed the engine; its action tells the app. Plain
+ * Kotlin, so it is unit-tested on the JVM. Not thread-safe: call it from the main thread.
  */
 class GazeInteractionController(
     resolverConfig: ResolverConfig,
@@ -43,8 +43,9 @@ class GazeInteractionController(
     }
 
     /**
-     * Scanning mode (ADR-036): only the Select bar ([TargetRole.SWITCH]) and the pause control
-     * respond to dwell; the screen's own controls are reached by scanning.
+     * Scanning mode (ADR-036): only the Select bar ([TargetRole.SWITCH]) and the pause button
+     * ([TargetRole.PAUSE_TOGGLE]) respond to dwell; the screen's own controls are reached by
+     * scanning.
      */
     var scanning: Boolean = false
 
@@ -80,7 +81,7 @@ class GazeInteractionController(
         }
         accumulate(selected, sample)
         val target = registry.target(selected)
-        if (target != null && (target.role == TargetRole.STANDARD || target.role == TargetRole.SWITCH)) {
+        if (target != null) {
             if (target.role == TargetRole.STANDARD && sample.inputKind == InputKind.EYE_GAZE && pointCount > 0) {
                 onEyeSelection?.invoke(ScreenPoint((sumX / pointCount).toFloat(), (sumY / pointCount).toFloat()), target.bounds)
             }

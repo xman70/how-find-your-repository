@@ -31,8 +31,8 @@ android {
         applicationId = publisherText("applicationId")
         minSdk = 28
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.8.1-phase8"
+        versionCode = 9
+        versionName = "0.8.2-phase8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         for ((field, name) in listOf("DEVELOPER_NAME" to "developerName", "PRIVACY_CONTACT" to "privacyContact", "PRIVACY_POLICY_ADDRESS" to "privacyPolicyAddress")) {
             val text = publisherText(name).replace("\\", "\\\\").replace("\"", "\\\"")

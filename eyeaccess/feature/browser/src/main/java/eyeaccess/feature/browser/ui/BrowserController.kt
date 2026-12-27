@@ -269,6 +269,19 @@ internal class BrowserController(
         closePanel()
     }
 
+    /**
+     * Someone touched the page at ([x], [y]), in the web view's own pixels. The phone's own keyboard
+     * stays closed in EyeAccess (ADR-054), so a text field there is typed into as a chosen one is.
+     */
+    fun pageTouched(x: Float, y: Float) {
+        val current = tab ?: return
+        screenScope.launch {
+            val field = current.actions.collect().elements
+                .firstOrNull { it.kind == ElementKind.TEXT_FIELD && it.bounds.contains(x, y) }
+            if (field != null) typeInto(current, field)
+        }
+    }
+
     /** Uses the chosen element: follows or presses it, types into it, or opens its list. */
     fun choose(element: PageElement) {
         val current = tab ?: return
@@ -316,7 +329,7 @@ internal class BrowserController(
         val maxLength = (element.maxLength ?: TextEntryRequest.DEFAULT_MAX_LENGTH)
             .coerceIn(1, TextEntryRequest.MAX_LENGTH_LIMIT)
         screenScope.launch {
-            // As a tap on the field would: the page sees its field focused (no system keyboard, ADR-029).
+            // As a tap on the field would: the page sees its field focused (ADR-029).
             current.actions.focus(element)
             val initial = if (password) "" else current.actions.readText(element, maxLength).orEmpty()
             val kind = keyboardKind(element.field)

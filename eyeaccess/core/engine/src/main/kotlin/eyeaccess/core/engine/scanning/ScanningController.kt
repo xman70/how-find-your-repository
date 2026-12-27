@@ -172,7 +172,7 @@ class ScanningController(config: ScanConfig) {
     /** Groups [targets] and keeps the highlight on the same target or row when it still exists. */
     private fun relayout(targets: List<GazeTarget>) {
         val previous = focus
-        val ordered = readingOrderRows(targets.filter { it.enabled && it.role != TargetRole.SWITCH })
+        val ordered = readingOrderRows(targets.filter { it.enabled && it.role == TargetRole.STANDARD })
         val count = ordered.sumOf { it.size }
         val nowLinear = count <= config.maxLinearTargets
         rows = if (nowLinear && count > 0) listOf(ordered.flatten()) else ordered

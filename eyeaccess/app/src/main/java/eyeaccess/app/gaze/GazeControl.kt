@@ -11,9 +11,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -97,10 +94,9 @@ fun GazeCursor(samples: StateFlow<GazeSample?>, modifier: Modifier = Modifier) {
 }
 
 /**
- * Pause and resume for gaze control. While paused, the camera keeps running but only the
- * resume button reacts to gaze, so a user who cannot touch the screen can still resume.
- * [onBounds] reports the button's window bounds for that filter. It is a control of gaze
- * interaction itself, so scanning skips it and it responds to dwell in scanning mode too
+ * Pause and resume for gaze control. While paused, the camera keeps running and the interaction
+ * engine lets only this button answer ([TargetRole.PAUSE_TOGGLE]), so a user who cannot touch the
+ * screen can still resume. Scanning skips it, and it responds to dwell in scanning mode too
  * (ADR-036).
  */
 @Composable
@@ -108,15 +104,14 @@ fun GazePauseButton(
     paused: Boolean,
     headControl: Boolean,
     onToggle: () -> Unit,
-    onBounds: (Rect) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     DwellButton(
         onClick = onToggle,
         gazeId = "gaze-pause",
-        modifier = modifier.onGloballyPositioned { onBounds(it.boundsInWindow()) },
+        modifier = modifier,
         style = if (paused) DwellButtonStyle.Primary else DwellButtonStyle.Secondary,
-        gazeRole = TargetRole.SWITCH,
+        gazeRole = TargetRole.PAUSE_TOGGLE,
     ) {
         // One word, because the button lies over the top of every screen and web page. Accessibility
         // services read what is paused; head control is never called eye control (ADR-037).

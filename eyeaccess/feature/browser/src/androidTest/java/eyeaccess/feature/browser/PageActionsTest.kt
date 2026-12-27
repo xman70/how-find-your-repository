@@ -32,6 +32,7 @@ class PageActionsTest {
         host = TabTestHost.start()
         site = TestWebServer(ServerCertificates.valid())
         site.page("/form", testPage("form", FORM))
+        site.page("/drawn", testPage("drawn", DRAWN))
         site.page("/long", testPage("long", "<p id=\"top\">Top</p><div style=\"height: 6000px\"></div><p>Bottom</p>"))
     }
 
@@ -105,6 +106,24 @@ class PageActionsTest {
         assertTrue("The page was not told about the choice", waitUntil(WAIT_MILLIS) { events().contains("change:colour") })
     }
 
+    /** Many websites make a checkbox, a round button or a list transparent and draw their own under it. */
+    @Test
+    fun whatAWebsiteDrawsItselfIsListedAndChosen() {
+        host.openPage(site.url("/drawn"), "drawn")
+        val agree = host.element("I agree")
+        assertEquals(ElementKind.CHECKBOX, agree.kind)
+        assertTrue("The tap was not delivered", runBlocking { host.tab.actions.activate(agree) })
+        assertTrue("The checkbox was not ticked", waitUntil(WAIT_MILLIS) { host.evaluate("document.getElementById('agree').checked") == "true" })
+        assertTrue(host.activate("By post"))
+        assertTrue("The round button was not chosen", waitUntil(WAIT_MILLIS) { host.evaluate("document.getElementById('post').checked") == "true" })
+        // A list without a name of its own is called what it shows.
+        assertTrue(runBlocking { host.tab.actions.chooseOption(host.element("Cyprus"), 1) })
+        assertEquals("\"Greece\"", host.evaluate("document.getElementById('country').value"))
+        // What nobody can see or touch stays out: a trap for robots under the text, a transparent button.
+        assertEquals(listOf("I agree", "By post", "Greece"), host.elements().elements.map { it.name })
+        logResult("Page actions drawn by the website: ticked, chosen and picked")
+    }
+
     @Test
     fun upAndDownMoveThePage() {
         host.openPage(site.url("/long"), "long")
@@ -129,6 +148,20 @@ class PageActionsTest {
         const val ENGLISH = "Hello EyeAccess, it's 10 o'clock"
         const val GREEK = "Καλημέρα, κόσμε! Ώρα για καφέ; Ϊ ΐ ΰ τέλος"
         const val MIXED = "Ελληνικά and English, 2026"
+
+        /** Transparent controls over what the website draws, as many websites have them. */
+        const val DRAWN =
+            "<style>.own { position: relative; min-height: 48px; margin: 12px 0; padding-left: 60px; }" +
+                ".own input { position: absolute; left: 0; top: 0; width: 44px; height: 44px; min-height: 0; margin: 0; opacity: 0; z-index: 1; }" +
+                ".own label::before { content: ''; position: absolute; left: 0; top: 0; width: 40px; height: 40px; border: 2px solid; }</style>" +
+                "<div style=\"position: relative; z-index: 0;\"><p style=\"background: white;\">Tell us more</p>" +
+                "<input name=\"website\" type=\"text\" style=\"position: absolute; left: 0; top: 0; margin: 0; opacity: 0; z-index: -1;\"></div>" +
+                "<div class=\"own\"><input id=\"agree\" type=\"checkbox\"><label for=\"agree\">I agree</label></div>" +
+                "<div class=\"own\"><input id=\"post\" name=\"how\" type=\"radio\"><label for=\"post\">By post</label></div>" +
+                "<div style=\"position: relative; height: 60px;\">Cyprus<select id=\"country\" " +
+                "style=\"position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; opacity: 0;\">" +
+                "<option>Cyprus</option><option>Greece</option></select></div>" +
+                "<button type=\"button\" style=\"opacity: 0;\">Nobody sees this</button>"
 
         /** Labels outside their fields, so each field's name is exactly its label. */
         const val FORM =

@@ -219,7 +219,7 @@ private fun PageArea(
 ) {
     val hasPage = tab != null && state?.url != null
     if (tab != null && state != null && hasPage) {
-        WebViewHost(tab, state.generation, Modifier.fillMaxSize())
+        WebViewHost(tab, state.generation, onTouch = controller::pageTouched, modifier = Modifier.fillMaxSize())
     } else if (!panelOpen) {
         StartPage(controller, state, stored, safeBrowsing, coverScroll)
     }

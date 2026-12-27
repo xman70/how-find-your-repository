@@ -21,14 +21,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
@@ -63,11 +60,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 
 /** Root composable: theme from the user's settings, the interaction host and navigation. */
 @Composable
@@ -91,6 +85,7 @@ fun EyeAccessApp(container: AppContainer) {
             InteractionHost(
                 samples = controls.samples,
                 dwellTimeMillis = current.dwellTimeMillis,
+                paused = controls.paused,
                 scanStepMillis = controls.scanStepMillis,
                 switchPresses = controls.switchPresses,
                 onEyeSelection = { mean, bounds -> container.gazeTracker.reportSelection(mean, bounds) },
@@ -149,8 +144,8 @@ private class GazeControls(
  * pose, ADR-037), runs the background camera session while the pointer is ready, eye control is
  * on and the camera is allowed, draws the cursor, and offers pause and resume.
  *
- * - While paused, only the resume button reacts to gaze; every other sample loses its point
- *   (ADR-023).
+ * - While paused, the interaction engine lets only the resume button answer (ADR-023). It still gets
+ *   every sample: the button answers again only after the pointer was seen elsewhere.
  * - While the camera follows the eyes or the head, also when paused, the screen stays on (ADR-022).
  * - With eye control off (Settings, ADR-022) the camera runs only for screens that ask for it,
  *   the interaction host gets no samples, the cursor and pause button are hidden, and the
@@ -200,21 +195,7 @@ private fun GazeRoot(
 
     var paused by rememberSaveable { mutableStateOf(false) }
     val currentPaused by rememberUpdatedState(paused)
-    val resumeBounds = remember { mutableStateOf<Rect?>(null) }
-    val scope = rememberCoroutineScope()
-    val samples = remember(paused, eyeControl) {
-        if (!eyeControl) {
-            MutableStateFlow<GazeSample?>(null)
-        } else if (!paused) {
-            container.gazeSamples
-        } else {
-            container.gazeSamples.map { sample ->
-                val point = sample?.point ?: return@map sample
-                val bounds = resumeBounds.value
-                if (bounds != null && bounds.contains(Offset(point.x, point.y))) sample else sample.copy(point = null, confidence = 0f)
-            }.stateIn(scope, SharingStarted.WhileSubscribed(), null)
-        }
-    }
+    val samples = remember(eyeControl) { if (eyeControl) container.gazeSamples else MutableStateFlow<GazeSample?>(null) }
 
     // Scanning (ADR-036) runs while the pointer is ready: it keeps time with the pointer's samples.
     val scanning = eyeControl && pointerReady && !dotsShown && settings.selectionMode == SelectionMode.SCANNING
@@ -279,7 +260,6 @@ private fun GazeRoot(
                         paused = paused,
                         headControl = headControl,
                         onToggle = { paused = !paused },
-                        onBounds = { resumeBounds.value = it },
                         modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(8.dp).endHalf(),
                     )
                     ScanHighlight()

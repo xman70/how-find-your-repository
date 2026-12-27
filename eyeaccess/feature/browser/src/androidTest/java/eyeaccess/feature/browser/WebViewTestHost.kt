@@ -3,6 +3,7 @@ package eyeaccess.feature.browser
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
 import android.view.InputDevice
@@ -34,6 +35,14 @@ internal const val TEST_TAG = "EyeAccessTest"
 
 internal fun logResult(message: String) {
     Log.i(TEST_TAG, message)
+}
+
+/** Whether the phone's own keyboard is open, as Android itself reports it. */
+internal fun phoneKeyboardShown(): Boolean {
+    val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("dumpsys input_method")
+    val report = ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes().decodeToString() }
+    check("mInputShown=" in report) { "Android's report does not say whether its keyboard is open" }
+    return "mInputShown=true" in report
 }
 
 /** Runs [block] on the main thread and returns its result, or throws what it threw. */
@@ -152,8 +161,8 @@ internal class WebViewTestHost private constructor(
 
     /** Lists the page's elements with the browser's own script and parser. */
     fun collectElements(): PageElements {
-        val (width, height) = onMain { webView.width to webView.height }
-        return PageElementParser.parse(evaluate(PageScripts.collectElements(STORE_KEY, width, height)))
+        val width = onMain { webView.width }
+        return PageElementParser.parse(evaluate(PageScripts.collectElements(STORE_KEY, width)))
     }
 
     fun element(elements: PageElements, name: String): PageElement =

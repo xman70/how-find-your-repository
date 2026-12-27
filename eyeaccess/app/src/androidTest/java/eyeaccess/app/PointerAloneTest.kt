@@ -218,13 +218,20 @@ class PointerAloneTest {
 
     @Test
     fun anOpenMouthSelectsWhatIsHighlighted() {
+        select(button(R.string.home_keyboard_practice), "Try the keyboard")
+        screens.assertHeading(KeyboardR.string.practice_title)
+        val withThePointer = eye.selections
         change { it.copy(selectionMode = SelectionMode.SCANNING, gestureSwitch = FacialGesture.OPEN_MOUTH) }
         screens.awaitNode(button(CoreUiR.string.core_ui_scan_select), "The Select bar of scanning")
-        // Scanning keeps time with the pointer's samples. Its first step is the first control of Home.
+        // Scanning keeps time with the pointer's samples. Its first step is the first control: Back.
         lookAway()
-        assertEquals("Selections by the pointer", 0, eye.selections)
         openTheMouth()
-        screens.assertHeading(CalibrationR.string.camera_setup_title)
+        screens.assertHeading(R.string.app_name)
+        // Home stands where it was left, so its first step is one of its links, and each of them opens a screen.
+        val home = hasText(text(R.string.app_name)) and isHeading()
+        openTheMouth()
+        screens.awaitCondition("the first link in sight on Home to open its screen") { !exists(home) }
+        assertEquals("Selections by the pointer in scanning mode", withThePointer, eye.selections)
     }
 
     @Test
@@ -258,13 +265,20 @@ class PointerAloneTest {
         lookAway()
     }
 
-    /** Rests the pointer on the pause button or the resume button, which count as no selection, until [done]. */
+    /**
+     * Rests the pointer on the pause button or the resume button, which count as no selection, until
+     * [done] and then some time longer, as someone does who reads what it says now.
+     */
     private fun rest(control: SemanticsMatcher, what: String, done: () -> Boolean) {
         val place = middleOf(control)
         var steps = 0
         while (!done()) {
             if (steps++ > STEPS_OF_A_LONG_DWELL) throw AssertionError("$what did not answer to the pointer at $place. Screen:\n${screens.screen()}")
             eye.point(place, STEP_MILLIS)
+        }
+        repeat(4 * STEPS_OF_A_DWELL) {
+            eye.point(place, STEP_MILLIS)
+            assertTrue("$what changed back while the pointer was still on it", done())
         }
         lookAway()
     }
@@ -278,14 +292,18 @@ class PointerAloneTest {
     private fun bringIntoView(control: SemanticsMatcher, what: String) {
         screens.awaitNode(control, what)
         repeat(MAX_PAGES) {
-            val node = compose.onNode(control).fetchSemanticsNode()
-            if (node.boundsInWindow.height >= node.size.height / 2f) return
-            val move = if (node.isAbove()) CoreUiR.string.core_ui_scroll_up else CoreUiR.string.core_ui_scroll_down
+            if (canBeSeen(control)) return
+            val above = compose.onNode(control).fetchSemanticsNode().isAbove()
+            val move = if (above) CoreUiR.string.core_ui_scroll_up else CoreUiR.string.core_ui_scroll_down
             selectAt(middleOf(button(move)), "The button that moves the page")
             scrolls++
         }
         throw AssertionError("$what cannot be brought into view with the page's own buttons. Screen:\n${screens.screen()}")
     }
+
+    /** Whether at least half of [control] can be seen. */
+    private fun canBeSeen(control: SemanticsMatcher): Boolean =
+        compose.onNode(control).fetchSemanticsNode().let { it.boundsInWindow.height >= it.size.height / 2f }
 
     /** Whether the part of it that cannot be seen lies above the page. Its bounds leave that part out, its position does not. */
     private fun SemanticsNode.isAbove(): Boolean =

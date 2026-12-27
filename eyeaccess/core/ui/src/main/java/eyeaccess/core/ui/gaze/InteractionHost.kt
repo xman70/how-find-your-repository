@@ -75,15 +75,15 @@ class InteractionHostState internal constructor(private val controller: GazeInte
         return if (current.focusedTarget == id) current.progress else 0f
     }
 
-    fun pause() {
-        controller.pause()
-        isPaused = true
-        frame = null
-    }
-
-    fun resume() {
-        controller.resume()
-        isPaused = false
+    /**
+     * Pauses or resumes for the app, for example after a touch on the pause button. After a dwell
+     * on that button nothing is left to do here: the engine has changed by itself, and it must keep
+     * its memory of that dwell, or the button would change back while the pointer still rests on it.
+     */
+    internal fun setPaused(paused: Boolean) {
+        if (paused == controller.isPaused) return
+        if (paused) controller.pause() else controller.resume()
+        isPaused = paused
         frame = null
     }
 
@@ -129,7 +129,8 @@ class InteractionHostState internal constructor(private val controller: GazeInte
         isPaused = next.paused
         val scanner = scanner ?: return
         // While the pointer rests on the Select bar or the pause button, the highlight stays.
-        val holding = next.focusedTarget?.let { controller.registry.target(it)?.role } == TargetRole.SWITCH
+        val role = next.focusedTarget?.let { controller.registry.target(it)?.role }
+        val holding = role != null && role != TargetRole.STANDARD
         scanFocus = scanner.update(controller.registry.targets(), sample.timestampNanos, hold = holding)
     }
 }
@@ -150,9 +151,13 @@ private val HysteresisMargin: Dp = 12.dp
  * completed dwell runs the action of the target. Null samples are ignored. The samples come from
  * the camera pipeline; EyeAccess never simulates them.
  *
+ * @param paused whether interaction is paused (ADR-023). Then only the pause button
+ *   ([TargetRole.PAUSE_TOGGLE]) can be selected, with a longer dwell. Its action must change this
+ *   value, as a tap on it does. Keep passing every sample: the button can be selected again only
+ *   after the pointer was seen elsewhere.
  * @param scanStepMillis the scanning step (ADR-036), or null for dwell, the default. In scanning
- *   mode the highlight moves on with the samples, and only the Select bar and the pause button
- *   ([TargetRole.SWITCH]) respond to dwell.
+ *   mode the highlight moves on with the samples, and only the Select bar ([TargetRole.SWITCH])
+ *   and the pause button respond to dwell.
  * @param switchPresses presses of the scanning select input from outside the screen: a key or
  *   the facial-gesture switch. Pass a remembered flow.
  * @param onEyeSelection called after a dwell with eye gaze selects an ordinary target, with the
@@ -162,6 +167,7 @@ private val HysteresisMargin: Dp = 12.dp
 fun InteractionHost(
     samples: StateFlow<GazeSample?>,
     dwellTimeMillis: Int,
+    paused: Boolean = false,
     scanStepMillis: Int? = null,
     switchPresses: Flow<Unit>? = null,
     onEyeSelection: ((pointerMean: ScreenPoint, target: Bounds) -> Unit)? = null,
@@ -179,6 +185,7 @@ fun InteractionHost(
     }
     SideEffect {
         state.dwellTimeMillis = dwellTimeMillis
+        state.setPaused(paused)
         state.setScanStep(scanStepMillis)
         state.onEyeSelection = onEyeSelection
     }

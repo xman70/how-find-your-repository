@@ -37,12 +37,12 @@ internal class PageActions(private val tab: BrowserTab) {
 
     /** The elements on the visible part of the page, in the web view's own pixels. */
     suspend fun collect(): PageElements {
-        val size = viewSize() ?: return PageElements.EMPTY
-        return PageElementParser.parse(evaluate(PageScripts.collectElements(storeKey, size.first, size.second)))
+        val width = viewWidth() ?: return PageElements.EMPTY
+        return PageElementParser.parse(evaluate(PageScripts.collectElements(storeKey, width)))
     }
 
-    private suspend fun viewSize(): Pair<Int, Int>? = withContext(Dispatchers.Main.immediate) {
-        tab.webView?.let { it.width to it.height }?.takeIf { it.first > 0 && it.second > 0 }
+    private suspend fun viewWidth(): Int? = withContext(Dispatchers.Main.immediate) {
+        tab.webView?.takeIf { it.width > 0 && it.height > 0 }?.width
     }
 
     /**
@@ -55,8 +55,8 @@ internal class PageActions(private val tab: BrowserTab) {
      * False when the element is gone, out of view or now covered by something else.
      */
     suspend fun activate(element: PageElement): Boolean {
-        val size = viewSize() ?: return false
-        val target = TapTargetParser.parse(evaluate(ActionScripts.tapTarget(storeKey, element.token, size.first, size.second)))
+        val width = viewWidth() ?: return false
+        val target = TapTargetParser.parse(evaluate(ActionScripts.tapTarget(storeKey, element.token, width)))
         if (target == null || target.covered) return false
         return tap(target.bounds.centerX, target.bounds.centerY)
     }
@@ -99,6 +99,7 @@ internal class PageActions(private val tab: BrowserTab) {
     private suspend fun tap(x: Float, y: Float): Boolean = withContext(Dispatchers.Main.immediate) {
         val view: WebView = tab.webView ?: return@withContext false
         if (x < 0f || y < 0f || x >= view.width || y >= view.height) return@withContext false
+        tab.beforeOwnTap()
         val downTime = SystemClock.uptimeMillis()
         val down = touchEvent(MotionEvent.ACTION_DOWN, downTime, downTime, x, y)
         val handled = try {

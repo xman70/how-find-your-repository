@@ -3,6 +3,7 @@ package eyeaccess.app
 import android.content.Context
 import android.os.Build
 import android.util.Log
+import android.view.WindowManager
 import android.view.contentcapture.ContentCaptureManager
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -254,6 +255,15 @@ class AppNavigationTest {
             val manager = activity.getSystemService(ContentCaptureManager::class.java)
             Log.i(TAG, "Content Capture manager on API ${Build.VERSION.SDK_INT}: ${if (manager == null) "absent" else "present"}")
             assertFalse("Content Capture is on for the activity", manager?.isContentCaptureEnabled == true)
+        }
+    }
+
+    /** The phone's own keyboard can never open over the app, where the pointer could not use it (ADR-054). */
+    @Test
+    fun thePhonesKeyboardStaysClosed() {
+        scenario.onActivity { activity ->
+            val flag = WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+            assertEquals("The window can have the phone's keyboard", flag, activity.window.attributes.flags and flag)
         }
     }
 

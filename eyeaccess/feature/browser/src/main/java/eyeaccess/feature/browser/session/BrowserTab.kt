@@ -30,10 +30,13 @@ import kotlin.coroutines.resume
  * and replaced, and the user decides whether to reload (an automatic reload could crash again).
  *
  * Main thread only.
+ *
+ * @property beforeOwnTap to be called before the app itself taps the page ([PageActions]).
  */
 internal class BrowserTab(
     val id: Long,
     private val context: Context,
+    val beforeOwnTap: () -> Unit,
     private val safeBrowsing: () -> Boolean,
 ) : BrowserWebViewClient.Listener, BrowserChromeClient.Listener {
 

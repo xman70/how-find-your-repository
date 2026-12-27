@@ -93,9 +93,9 @@ private const val MIN_LABEL_EMS = 7.5f
  * @param gazeId unique among the gaze targets on screen.
  * @param contentPadding the space around the label; toolbars with several buttons in a row
  *   pass a smaller one, so the labels fit (the browser, Phase 5).
- * @param gazeRole [TargetRole.SWITCH] for the controls of gaze interaction itself (the Select bar
- *   and the pause button), which scanning skips and which still respond to dwell in scanning mode
- *   (ADR-036).
+ * @param gazeRole [TargetRole.SWITCH] for the Select bar and [TargetRole.PAUSE_TOGGLE] for the pause
+ *   button: the controls of gaze interaction itself, which scanning skips and which still respond
+ *   to dwell in scanning mode (ADR-036).
  */
 @Composable
 fun DwellButton(

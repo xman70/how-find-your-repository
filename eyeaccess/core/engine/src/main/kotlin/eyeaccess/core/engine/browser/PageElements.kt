@@ -38,6 +38,8 @@ data class ViewRect(val left: Float, val top: Float, val width: Float, val heigh
 
     fun intersects(other: ViewRect): Boolean =
         left < other.right && other.left < right && top < other.bottom && other.top < bottom
+
+    fun contains(x: Float, y: Float): Boolean = x >= left && x < right && y >= top && y < bottom
 }
 
 /**

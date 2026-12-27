@@ -8,6 +8,7 @@ import android.view.contentcapture.ContentCaptureManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import eyeaccess.core.ui.keepPhoneKeyboardClosed
 
 /** The only activity (ADR-001). */
 class MainActivity : ComponentActivity() {
@@ -17,6 +18,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        window.keepPhoneKeyboardClosed()
         // No screenshot of the app in the recent-apps overview (ADR-033): it can show the user's
         // face (camera setup, calibration), typed text and web pages. API 33 and later; earlier
         // versions have no equivalent short of blocking screenshots altogether.

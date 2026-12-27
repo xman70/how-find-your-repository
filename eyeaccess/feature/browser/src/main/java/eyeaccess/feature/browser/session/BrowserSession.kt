@@ -2,6 +2,8 @@ package eyeaccess.feature.browser.session
 
 import android.content.Context
 import android.content.MutableContextWrapper
+import android.os.Handler
+import android.os.Looper
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +19,7 @@ import kotlinx.coroutines.withContext
  *
  * Every tab's WebView is created with one [MutableContextWrapper]: while the browser is on
  * screen it wraps the activity, and afterwards the application, so a WebView never keeps a
- * finished activity alive.
+ * finished activity alive. After the app's own taps it wraps the application too (ADR-054).
  *
  * Main thread only, except where a function says otherwise.
  */
@@ -25,6 +27,9 @@ class BrowserSession(context: Context) {
 
     private val applicationContext: Context = context.applicationContext
     private val webViewContext = MutableContextWrapper(applicationContext)
+    private var activity: Context? = null
+    private val mainThread = Handler(Looper.getMainLooper())
+    private val giveActivityBack = Runnable { webViewContext.baseContext = activity ?: applicationContext }
     private var nextId = 1L
 
     private val tabList = MutableStateFlow<List<BrowserTab>>(emptyList())
@@ -45,7 +50,19 @@ class BrowserSession(context: Context) {
 
     /** The browser screen passes its activity while shown, and null when it leaves. */
     internal fun useActivity(activity: Context?) {
-        webViewContext.baseContext = activity ?: applicationContext
+        this.activity = activity
+        giveActivityBack.run()
+    }
+
+    /**
+     * The app itself is about to tap a page. For as long as the page can take that for a touch, its
+     * WebView has no activity, and without one it opens no window of the phone's own: no calendar,
+     * colour picker or list. The pointer cannot use such a window, nor can EyeAccess close it (ADR-054).
+     */
+    private fun beforeOwnTap() {
+        webViewContext.baseContext = applicationContext
+        mainThread.removeCallbacks(giveActivityBack)
+        mainThread.postDelayed(giveActivityBack, OWN_TAP_COUNTS_MILLIS)
     }
 
     /**
@@ -80,7 +97,9 @@ class BrowserSession(context: Context) {
     /** Opens a new tab and shows it; null when [MAX_TABS] are open already. */
     internal fun openTab(): BrowserTab? {
         if (tabList.value.size >= MAX_TABS) return null
-        val tab = BrowserTab(nextId++, webViewContext) { safeBrowsing }
+        // A WebView is created with the activity, also just after a tap on another page.
+        giveActivityBack.run()
+        val tab = BrowserTab(nextId++, webViewContext, ::beforeOwnTap) { safeBrowsing }
         tabList.value = tabList.value + tab
         select(tab.id)
         pendingNotice?.let { notice ->
@@ -158,5 +177,8 @@ class BrowserSession(context: Context) {
     companion object {
         /** The most tabs open at once (PROJECT_PLAN Phase 5). */
         const val MAX_TABS: Int = 4
+
+        /** Longer than a tap counts as a touch for the page: 5 seconds (Chromium, `kActivationLifespan`). */
+        internal const val OWN_TAP_COUNTS_MILLIS = 6_000L
     }
 }
