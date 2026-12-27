@@ -62,7 +62,8 @@ import eyeaccess.feature.keyboard.R as KeyboardR
  * keyboard, with every page, group and question open in turn, and the real Quick answers, in both
  * languages of the app, on a small phone upright and held sideways and on the whole screen, and with
  * the phone's largest type. Every layout of every label counts. Only a long suggested word may be
- * shortened, in its middle. The words of the other screens have their own test ([WholeWordsTest]).
+ * shortened, in its middle. Above the answers, the sentence that Help calls no one is whole too. The
+ * words of the other screens have their own test ([WholeWordsTest]).
  */
 @RunWith(AndroidJUnit4::class)
 class LabelsTest {
@@ -143,10 +144,25 @@ class LabelsTest {
                     }
                     val answer = text(CalibrationR.string.quick_recalibrate)
                     await(hasText(answer) and hasClickAction(), "The answer \"$answer\"")
+                    checkBeginning(text(CalibrationR.string.quick_help_note))
                 }
             }
         }
         assertWhole("answers", atLeast = LANGUAGES.size * ANSWERS)
+    }
+
+    /** Of a text that begins with [beginning], and may have to scroll, at least that much can be read at once. */
+    private fun checkBeginning(beginning: String) {
+        val matcher = hasText(beginning, substring = true)
+        await(matcher, "\"$beginning\"")
+        val node = compose.onNode(matcher).fetchSemanticsNode()
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.runOnIdle { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) }
+        val layout = layouts.single()
+        val end = node.positionInRoot.y + layout.getLineBottom(layout.getLineForOffset(beginning.lastIndex))
+        if (end > node.boundsInRoot.bottom + 1f) {
+            problems += "\"$beginning\" ends at $end, and only what is above ${node.boundsInRoot.bottom} can be seen ($showing)"
+        }
     }
 
     private fun assertWhole(what: String, atLeast: Int) {

@@ -44,6 +44,14 @@ class VoiceChoiceTest {
     }
 
     @Test
+    fun aLanguageMayBeNamedWithTwoLettersOrWithThree() {
+        val voices = listOf(voice("eng-voice", "eng"), voice("ell-voice", "ell"), voice("odd", "x"), voice("none", ""))
+        assertEquals("eng-voice", VoiceChoice.choose(voices, SpeechLanguage.ENGLISH)?.name)
+        assertEquals("ell-voice", VoiceChoice.choose(voices, SpeechLanguage.GREEK)?.name)
+        assertNull("Ancient Greek is another language", VoiceChoice.choose(listOf(voice("grc", "grc")), SpeechLanguage.GREEK))
+    }
+
+    @Test
     fun greekLettersMakeTextGreek() {
         assertEquals(SpeechLanguage.GREEK, VoiceChoice.languageOf("Καλημέρα"))
         assertEquals(SpeechLanguage.GREEK, VoiceChoice.languageOf("News: ειδήσεις"))

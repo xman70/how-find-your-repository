@@ -2,7 +2,7 @@ package eyeaccess.app
 
 import eyeaccess.app.language.AppLanguage
 import eyeaccess.app.notices.NoticeLibrary
-import eyeaccess.app.speech.AndroidSpeechOutput
+import eyeaccess.app.speech.AndroidSpeechEngine
 import eyeaccess.feature.settings.LanguageChoice
 import eyeaccess.app.textentry.TextEntryCoordinator
 import eyeaccess.core.model.ScreenGeometry
@@ -20,6 +20,7 @@ import eyeaccess.core.model.BookmarkRepository
 import eyeaccess.core.model.CalibrationRepository
 import eyeaccess.core.model.DataEraser
 import eyeaccess.core.engine.gaze.FaceGazeTracker
+import eyeaccess.core.engine.speech.SpeechSession
 import eyeaccess.core.model.GazeSample
 import eyeaccess.core.model.GazeTracker
 import eyeaccess.core.model.SettingsRepository
@@ -142,18 +143,28 @@ class AppContainer(context: Context) {
     /** Space or Enter presses while scanning; the gaze root passes them to the interaction host. */
     val switchKeyPresses = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
 
-    private var speechOutput: AndroidSpeechOutput? = null
+    private var speechSession: SpeechSession? = null
 
     /**
      * The speech output (ADR-041), started on first use while speech is on. Main thread only.
      * Nothing it speaks is kept.
      */
-    fun speech(): SpeechOutput = speechOutput ?: AndroidSpeechOutput(applicationContext).also { speechOutput = it }
+    fun speech(): SpeechOutput = speechSession
+        ?: SpeechSession(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) { AndroidSpeechEngine(applicationContext) }
+            .also { speechSession = it }
+
+    /**
+     * For the moment when the app comes back to the front: someone may have installed a voice, as the
+     * app itself suggests, or Android may have updated the speech engine. Main thread only.
+     */
+    fun refreshSpeech() {
+        speechSession?.refresh()
+    }
 
     /** Releases the speech engine when speech is turned off. Main thread only. */
     fun releaseSpeech() {
-        speechOutput?.shutdown()
-        speechOutput = null
+        speechSession?.close()
+        speechSession = null
     }
 
     /** Pointer samples for gaze interaction, from [gazeTracker]. */

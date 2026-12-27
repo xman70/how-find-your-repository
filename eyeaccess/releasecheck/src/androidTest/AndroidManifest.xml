@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added to the manifest of the release check's test APK. No part of the app. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- The speech engine of SpeechTest. An engine must be exported: every app that speaks binds to
+             the one the phone's owner has chosen. It has a process of its own, so that the test can end
+             it. It is chosen only while that test runs. -->
+        <service
+            android:name="eyeaccess.releasecheck.TestSpeechEngine"
+            android:exported="true"
+            android:label="Speech engine of the EyeAccess release check"
+            android:process=":speech">
+            <intent-filter>
+                <action android:name="android.intent.action.TTS_SERVICE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

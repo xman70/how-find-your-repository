@@ -1,6 +1,8 @@
 package eyeaccess.core.engine.speech
 
 import eyeaccess.core.model.SpeechLanguage
+import java.util.Locale
+import java.util.MissingResourceException
 
 /** What EyeAccess needs to know about one voice of the speech engine (ADR-041). */
 data class VoiceInfo(
@@ -20,9 +22,19 @@ object VoiceChoice {
     /** The best installed, offline voice for [language], or null when there is none. */
     fun choose(voices: Collection<VoiceInfo>, language: SpeechLanguage): VoiceInfo? =
         voices
-            .filter { it.languageCode.equals(language.languageCode, ignoreCase = true) && isOffline(it) }
+            .filter { threeLetters(it.languageCode) == threeLetters(language.languageCode) && isOffline(it) }
             .sortedWith(compareByDescending<VoiceInfo> { it.quality }.thenBy { it.name })
             .firstOrNull()
+
+    /**
+     * A language code with three letters. Android's interface for speech engines names languages with
+     * three ("ell") and most engines name those of their voices with two ("el"); both are the same.
+     */
+    private fun threeLetters(code: String): String = try {
+        Locale.forLanguageTag(code).isO3Language
+    } catch (_: MissingResourceException) {
+        code
+    }
 
     /** The languages that have an installed, offline voice. */
     fun offlineLanguages(voices: Collection<VoiceInfo>): Set<SpeechLanguage> =

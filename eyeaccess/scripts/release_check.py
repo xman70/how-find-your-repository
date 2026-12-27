@@ -569,6 +569,7 @@ class ReleaseCheck:
         self.attempt("An update while the app is in the background", self.update)
         self.instrument("KeyboardTest#wordsAreTypedAndSuggestedInEnglishAndGreek")
         self.instrument("KeyboardTest#aHalfTypedTextStaysWhenTheDeviceIsTurned")
+        self.instrument("SpeechTest")
         if not self.args.camera_last:
             self.camera_session()
         reports, typed = self.instrument("KeyboardTest#aCanaryIsTypedAndItsScreenClosed")

@@ -31,14 +31,7 @@ fun SpeakButton(
     modifier: Modifier = Modifier,
     label: String = stringResource(R.string.core_ui_speak),
 ) {
-    val voices by speech.voices.collectAsState()
-    val current = voices
-    val problem: String? = when {
-        current is SpeechVoices.NoEngine -> stringResource(R.string.core_ui_speech_no_engine)
-        current is SpeechVoices.Ready && language !in current.offline ->
-            stringResource(R.string.core_ui_speech_no_voice, stringResource(language.nameRes()))
-        else -> null
-    }
+    val problem = speechProblem(speech, language)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         DwellButton(
             onClick = { speech.speak(text, language) },
@@ -51,6 +44,19 @@ fun SpeakButton(
         if (problem != null) {
             Text(text = problem, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
         }
+    }
+}
+
+/** Why [speech] cannot speak [language], for the person to read; null when it can, or has not answered yet. */
+@Composable
+fun speechProblem(speech: SpeechOutput, language: SpeechLanguage): String? {
+    val voices by speech.voices.collectAsState()
+    val current = voices
+    return when {
+        current is SpeechVoices.NoEngine -> stringResource(R.string.core_ui_speech_no_engine)
+        current is SpeechVoices.Ready && language !in current.offline ->
+            stringResource(R.string.core_ui_speech_no_voice, stringResource(language.nameRes()))
+        else -> null
     }
 }
 

@@ -49,6 +49,14 @@ abstract class ReleaseTest {
         app.awaitHeading(app.texts[heading])
     }
 
+    /** Opens the gaze keyboard for this field of the practice screen. */
+    internal fun openPracticeField(label: String) {
+        openFromHome("home_keyboard_practice", "practice_title")
+        app.click(app.texts[label])
+        app.awaitHeading(app.texts[label])
+        TouchTyping(app).awaitKeys()
+    }
+
     internal fun back() = app.click(app.texts["core_ui_back"])
 
     /** Asks for the camera on a screen that needs it, and says yes to Android's own question. */

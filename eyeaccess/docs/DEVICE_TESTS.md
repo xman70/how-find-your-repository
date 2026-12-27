@@ -343,11 +343,13 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
    2. Select *Recalibrate*: the calibration opens.
    3. Turn on *Reduced motion*: the answers stand still and work by dwell and touch.
 5. **Rest reminders** (ADR-039). Set 10 minutes. Use eye control for 10 minutes: the banner appears at the top, blocks nothing and disappears after 20 seconds. Then pause for a minute and resume: the count starts again.
-6. **Speech** (ADR-041). *Settings*, *Speak text aloud*.
+6. **Speech** (ADR-041). Turn up the phone's media volume, which Android uses for speech. *Settings*, *Speak text aloud*.
    1. With an offline voice installed for English and for Greek (in the phone's text-to-speech settings), *Speak* in the keyboard and in the browser's *Links* list speaks in the language of the text, and so does choosing *Yes*, *No* or *Help* in *Quick answers*.
    2. Put the phone in airplane mode and repeat: speech still works.
    3. Remove or disable the offline voice of one language: EyeAccess says that no offline voice is available and speaks nothing.
    4. The password field shows no *Speak* button.
+   5. Leave EyeAccess without closing it, install that voice again, and come back: *Speak* works at once.
+   6. Leave EyeAccess again. In the phone's settings, under *Apps*, force the speech engine to stop (often *Speech Services by Google*). Come back: *Speak* still works.
 7. **Language** (ADR-042). On Android 13 or later: *Settings*, *Language*, *Ελληνικά*: EyeAccess shows itself again in Greek; the phone's *App languages* page for EyeAccess shows Greek. Then *Delete all data*: EyeAccess returns to the phone's language. On Android 9 to 12: the *Language* section says that EyeAccess follows the phone's language.
 8. **Drift correction** (ADR-038). Turn on *Correct drift from my selections*. Use eye gaze for 5 minutes: selection still works. Switch to head control: the setting has no effect (it is for eye gaze only).
 9. **Storage after Phase 6.** Run D-7 again with these settings on: no new file holds camera images, typed text or browsing activity.
@@ -515,7 +517,7 @@ D-13 PHASE 6 CONTROL METHODS  (step: as written yes / no + note)
   3 Gesture switch:  3.1 each gesture:  3.2 natural blinks counted in 60 s:  3.3:
   4 Quick answers:  4.1 Yes / No / Help by following:  4.2:  4.3:
   5 Rest reminder:
-  6 Speech:  6.1 English / Greek:  6.2 airplane mode:  6.3 message:  6.4:
+  6 Speech:  6.1 English / Greek:  6.2 airplane mode:  6.3 message:  6.4:  6.5 voice installed meanwhile:  6.6 engine stopped:
   7 Language:
   8 Drift correction:
   9 Storage check result:

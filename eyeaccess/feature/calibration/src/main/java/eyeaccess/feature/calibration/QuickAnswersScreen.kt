@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -37,7 +38,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -54,6 +58,7 @@ import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
 import eyeaccess.core.ui.components.FittedLabel
+import eyeaccess.core.ui.components.speechProblem
 import eyeaccess.core.ui.components.startHalf
 import eyeaccess.core.ui.theme.targetHeight
 import kotlinx.coroutines.flow.StateFlow
@@ -77,14 +82,20 @@ private val LARGEST_ANSWER_LABEL = 36.dp
 private val CHOSEN_ANSWER_TYPE = 45.dp
 private val CHOSEN_ANSWER_LINE = 52.dp
 
+/** The title and the help get smaller in these steps where the phone's type size leaves no room. */
+private const val TYPE_SCALE_STEP = 0.1f
+
+/** The smallest type size that Android's own settings offer. */
+private const val SMALLEST_TYPE_SCALE = 0.85f
+
 /**
  * Quick answers (ADR-040): an experimental screen, off by default. Yes, No, Help and Recalibrate
  * move together round one circle; following one with the eyes selects it (pursuits), without a
  * calibration. Every answer also works by dwell and by touch. With reduced motion on, the answers
  * stand still and pursuits are off.
  *
- * Yes, No and Help show the word in large letters and speak it when speech is on. Help does not
- * call anyone. Recalibrate opens the calibration.
+ * Yes, No and Help show the word in large letters and speak it when speech is on; without a voice for
+ * it the screen says so (ADR-041). Help does not call anyone. Recalibrate opens the calibration.
  *
  * The camera runs while this screen is shown (the caller asks for it). Nothing is stored.
  */
@@ -145,11 +156,14 @@ fun QuickAnswersScreen(
         }
     }
 
-    // The note comes first: where the help has to scroll, the note is what everyone must see.
-    val help = stringResource(R.string.quick_help_note) + " " +
-        stringResource(if (reducedMotion) R.string.quick_help_still else R.string.quick_help_moving)
+    // Where the help has to scroll, its beginning is what everyone sees: that Help calls no one, and,
+    // when speech is on but the phone has no voice for the answers, that nobody will hear them.
+    val note = stringResource(R.string.quick_help_note)
+    val silent = speech?.let { speechProblem(it, VoiceChoice.languageOf(words.getValue(QuickAnswer.HELP))) }
+    val how = stringResource(if (reducedMotion) R.string.quick_help_still else R.string.quick_help_moving)
+    val help = listOfNotNull(note, silent, how).joinToString(" ")
     val answer = shown?.let { words.getValue(it) }
-    val texts: @Composable (Modifier, Modifier) -> Unit = { place, backPlace -> QuickTexts(answer, help, onBack, place, backPlace) }
+    val texts: @Composable (Modifier, Modifier) -> Unit = { place, backPlace -> QuickTexts(answer, note, help, onBack, place, backPlace) }
     val answers: @Composable (Modifier) -> Unit = { place ->
         Box(modifier = place.onSizeChanged { panel = it }) {
             val answerWidth = layout?.answerWidthPx ?: 0f
@@ -196,28 +210,19 @@ fun QuickAnswersScreen(
 }
 
 /**
- * Back, the title, the help and the chosen answer. The answers beside or below them get their room
- * first, so on a small screen or with large type the help scrolls, by touch.
+ * Back, the title, the [help], which begins with [note], and the chosen answer. The answers beside or
+ * below them get their room first.
  */
 @Composable
-private fun QuickTexts(answer: String?, help: String, onBack: () -> Unit, modifier: Modifier, backModifier: Modifier) {
+private fun QuickTexts(
+    answer: String?, note: String, help: String, onBack: () -> Unit, modifier: Modifier, backModifier: Modifier,
+) {
     val color = MaterialTheme.colorScheme.onBackground
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(GAP)) {
         DwellButton(onClick = onBack, gazeId = "quick.back", modifier = backModifier, style = DwellButtonStyle.Secondary) {
             ButtonLabel(stringResource(R.string.quick_back))
         }
-        Text(
-            text = stringResource(R.string.quick_title),
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-            color = color,
-        )
-        Text(
-            text = help,
-            modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-            style = MaterialTheme.typography.bodyMedium,
-            color = color,
-        )
+        TitleAndHelp(note, help, Modifier.weight(1f, fill = false))
         // The chosen answer, in large type for the person's communication partner, and a live
         // region for a screen reader. Before any answer it says so in words, so that a screen
         // reader never focuses an element with nothing to read (TP-A11Y-01).
@@ -234,6 +239,50 @@ private fun QuickTexts(answer: String?, help: String, onBack: () -> Unit, modifi
             textAlign = TextAlign.Center,
             color = color,
         )
+    }
+}
+
+/**
+ * The title and the [help] in the phone's type size, or in smaller type where the title and [note]
+ * would otherwise not be whole: that Help calls no one must not be something that only a finger can
+ * scroll to. The rest of the help may have to scroll, by touch.
+ */
+@Composable
+private fun TitleAndHelp(note: String, help: String, modifier: Modifier) {
+    val title = stringResource(R.string.quick_title)
+    val titleStyle = MaterialTheme.typography.titleLarge
+    val helpStyle = MaterialTheme.typography.bodyMedium
+    val measurer = rememberTextMeasurer()
+    val phone = LocalDensity.current
+    BoxWithConstraints(modifier = modifier) {
+        val room = constraints
+        val density = remember(title, note, titleStyle, helpStyle, measurer, phone, room) {
+            fun fits(density: Density): Boolean {
+                val heights = listOf(title to titleStyle, note to helpStyle).sumOf { (text, style) ->
+                    measurer.measure(text, style, constraints = Constraints(maxWidth = room.maxWidth), density = density).size.height
+                }
+                return heights + with(density) { GAP.roundToPx() } <= room.maxHeight
+            }
+            if (phone.fontScale <= SMALLEST_TYPE_SCALE || fits(phone)) {
+                phone
+            } else {
+                generateSequence(phone.fontScale - TYPE_SCALE_STEP) { it - TYPE_SCALE_STEP }
+                    .takeWhile { it > SMALLEST_TYPE_SCALE }
+                    .map { Density(phone.density, it) }
+                    .firstOrNull(::fits) ?: Density(phone.density, SMALLEST_TYPE_SCALE)
+            }
+        }
+        CompositionLocalProvider(LocalDensity provides density) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(GAP)) {
+                Text(
+                    text = title,
+                    modifier = Modifier.semantics { heading() },
+                    style = titleStyle,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Text(text = help, style = helpStyle, color = MaterialTheme.colorScheme.onBackground)
+            }
+        }
     }
 }
 

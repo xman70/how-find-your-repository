@@ -10,6 +10,8 @@ import eyeaccess.core.model.TextEntryResult
 import eyeaccess.feature.keyboard.KeyboardPracticeScreen
 import eyeaccess.feature.keyboard.KeyboardScreen
 import eyeaccess.feature.keyboard.TypingTestScreen
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -97,10 +99,11 @@ fun AppNavigation(settings: AppSettings, container: AppContainer) {
     val textEntry by container.textEntry.current.collectAsStateWithLifecycle()
 
     // Optional speech (ADR-041): the engine starts when speech is turned on and is released when
-    // it is turned off.
+    // it is turned off. Whenever the app comes to the front, it looks again for voices.
     val speechEnabled = settings.speechEnabled
     val speechOutput: SpeechOutput? = remember(speechEnabled) { if (speechEnabled) container.speech() else null }
     LaunchedEffect(speechEnabled) { if (!speechEnabled) container.releaseSpeech() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { container.refreshSpeech() }
     val speech by rememberUpdatedState(speechOutput)
 
     // The keyboard screen follows the open text request (TextEntryCoordinator): it opens with a

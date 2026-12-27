@@ -16,6 +16,7 @@ class KeyboardTest : ReleaseTest() {
 
     @Test
     fun wordsAreTypedAndSuggestedInEnglishAndGreek() {
+        startAtHome()
         openPracticeField("practice_field_message")
 
         // A message starts with a capital: Shift is on for the first letter.
@@ -42,6 +43,7 @@ class KeyboardTest : ReleaseTest() {
     /** Android builds the screen anew when the phone is turned. What was typed so far has to stay (ADR-027). */
     @Test
     fun aHalfTypedTextStaysWhenTheDeviceIsTurned() {
+        startAtHome()
         openPracticeField("practice_field_message")
         keyboard.type("Hel")
         try {
@@ -72,6 +74,7 @@ class KeyboardTest : ReleaseTest() {
     fun aCanaryIsTypedAndItsScreenClosed() {
         // A letter twice in a row needs the same key of the same group twice.
         val canary = "zqss" + List(CANARY_RANDOM_LETTERS) { ('a'..'z').random() }.joinToString("")
+        startAtHome()
         openPracticeField("practice_field_search")
         keyboard.type(canary)
         keyboard.select("keyboard_key_done")
@@ -79,14 +82,6 @@ class KeyboardTest : ReleaseTest() {
         back()
         awaitHome()
         report("canary", canary)
-    }
-
-    private fun openPracticeField(label: String) {
-        startAtHome()
-        openFromHome("home_keyboard_practice", "practice_title")
-        app.click(app.texts[label])
-        app.awaitHeading(app.texts[label])
-        keyboard.awaitKeys()
     }
 
     private companion object {
