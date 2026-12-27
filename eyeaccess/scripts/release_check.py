@@ -592,7 +592,8 @@ class ReleaseCheck:
             # The rest is measured, and its pictures are here, before the camera can stop the emulator.
             self.fetch_pictures()
             self.may_stop = True
-            self.camera_session()
+            if self.camera_session():
+                self.calibration()
             self.attempt("No crash or hang of the app with the camera", self.check_faults, "No crash or hang of the app with the camera")
         return audit
 
@@ -617,6 +618,7 @@ class ReleaseCheck:
         lines = graphics_log(self.recorder.content().decode("utf-8", "replace"), self.app_id)
         log("What the app's own log says about OpenGL:\n      " + ("\n      ".join(lines) or "nothing"))
         self.attempt("TP-PRIV-03 storage after the camera session", self.check_storage, passed)
+        return passed
 
     # The privacy review (TP-REL-05)
 
