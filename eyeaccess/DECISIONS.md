@@ -36,15 +36,15 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 | 020 | MediaPipe without usage logging: its own no-op logger, set at build time; data transport and LiteRT-LM excluded | Accepted (Phase 2) |
 | 021 | Gaze model: ridge regression chosen by leave-one-target-out cross-validation and the one-standard-error rule | Accepted (Phase 3; awaits pilot data) |
 | 022 | Background gaze session: image analysis only, no preview, only while a profile is active, eye control is on and the app is visible | Accepted (Phase 3; amended in Phases 4 and 8) |
-| 023 | Pause keeps the camera on; only Resume reacts to gaze | Accepted (Phase 3) |
+| 023 | Pause keeps the camera on; only Resume reacts to gaze | Accepted (Phase 3; amended in Phase 8) |
 | 024 | Live cursor without fixation gating; I-DT only for validation | Accepted (Phase 3; review with TP-UX-01) |
 | 025 | Calibration storage: parameters only; replay traces kept outside the repository | Accepted (Phase 3) |
 | 026 | Keyboard layouts: generated alphabetical pages; phone-keypad letter groups at Level B | Accepted (Phase 4; review with TP-UX-02) |
 | 027 | Text entry: one request at a time through `TextEntryRequester`, served by a full-screen keyboard route | Accepted (Phase 4) |
 | 028 | Typing-test measures from counts and times only, shown on screen; the MSD error rate bounds the not corrected error rate | Accepted (Phase 4; awaits TP-UX-02) |
-| 029 | Page actions (risk R7): a measured finger tap for links and controls, script focus for fields; covered elements are not listed | Accepted (Phase 5) |
+| 029 | Page actions (risk R7): a measured finger tap for links and controls, script focus for fields; covered elements are not listed | Accepted (Phase 5; amended in Phase 8) |
 | 030 | Navigation policy: https pages only, nothing opens another app, no search engine | Accepted (Phase 5) |
-| 031 | Tabs live as long as the app process; nothing about browsing is saved | Accepted (Phase 5) |
+| 031 | Tabs live as long as the app process; nothing about browsing is saved | Accepted (Phase 5; amended in Phase 8) |
 | 032 | WebView hardening, one network security configuration, and Safe Browsing only by the user's choice | Accepted (Phase 5; amends ADR-009) |
 | 033 | No screenshot in the recent-apps overview, from Android 13 | Accepted (Phase 5; not yet checked on a device) |
 | 034 | Bookmarks: a private file of https addresses and titles, saved only on request; no history | Accepted (Phase 5; TP-PRIV-07 not yet run) |
@@ -67,6 +67,7 @@ The evidence references point to the [feasibility report](docs/FEASIBILITY_REPOR
 | 051 | The privacy policy comes from the app's own texts, and says what others learn | Accepted (Phase 8; the publisher's data is open, D8) |
 | 052 | What lies over a web page has two colours; the tests cover all four colour schemes | Accepted (Phase 8) |
 | 053 | The calibration's report says when the pointer hardly follows the eyes, and leaves the choice to the person | Accepted (Phase 8; the limit awaits pilot data) |
+| 054 | No window of the phone itself opens for the pointer: no keyboard, calendar, colour picker or list | Accepted (Phase 8) |
 
 ---
 
@@ -644,7 +645,11 @@ The privacy screen has become the complete privacy policy (ADR-051).
 
 - **Status.** Accepted in Phase 3.
 - **Context.** A user who cannot touch the screen must be able to stop gaze selection (reading, resting, talking) and to start it again alone.
-- **Decision.** Pause keeps tracking but removes the point from every sample outside the Resume button, so nothing else can be selected; the cursor stays visible. Resume is a dwell target in the same place.
+- **Decision.** Pause keeps tracking, and nothing but the Resume button can be selected; the cursor stays visible. Resume is a dwell target in the same place and needs one and a half times the dwell time.
+- **Changed in Phase 8: the dwell engine itself knows about the pause.**
+  - Up to and including version 0.8.1 the app took the point out of every sample outside the Resume button. The engine lets a target answer again only after the pointer was seen elsewhere, and a sample without a point counts as a blink, not as a look elsewhere (ADR-007). After a pause by dwell it therefore waited for ever, and Resume did not answer until the camera had lost the face once.
+  - Now every sample reaches the engine. Its `PauseController`, there since Phase 1 but used by no screen, lets only a target with the role `PAUSE_TOGGLE` answer while paused. The app tells it about a pause by touch (`InteractionHost`, `paused`).
+  - Resting on the button after a pause does not switch it back: it answers again after a look elsewhere, and a blink is none. TP-UNIT-04, TP-INST-16 and `GazeTargetOnDeviceTest` check this.
 - **Changed in Phase 8: the button covers no other control.**
   - It lies over the top right of every screen. "Παύση ελέγχου με το βλέμμα" made it so wide that on a phone 360 dp wide it covered about 88 % of the width of Back, and it overlapped Back on every phone narrower than about 445 dp (computed from the font's widths). In every language it lay over two cells of the selection test.
   - It now reads only **Pause** or **Resume** ("Παύση", "Συνέχιση"). Accessibility services read what is paused: "Pause eye control" or "Pause head control" (ADR-037).
@@ -713,7 +718,7 @@ The privacy screen has become the complete privacy policy (ADR-051).
 
 ## ADR-029: Page actions (risk R7): a measured finger tap for links and controls, script focus for fields; covered elements are not listed
 
-- **Status.** Accepted in Phase 5. Activation and focus were measured in CI run 48612020473; text insertion and the certificate follow-up in CI run 48619815259 (commit `079925c`), where the whole spike ran on both emulators and repeated the activation and focus results.
+- **Status.** Accepted in Phase 5; amended in Phase 8. Activation and focus were measured in CI run 48612020473; text insertion and the certificate follow-up in CI run 48619815259 (commit `079925c`), where the whole spike ran on both emulators and repeated the activation and focus results.
 - **Context.** Risk R7: a gaze browser must follow links, press buttons and fill fields in pages it does not control, without a JavaScript bridge (ARCHITECTURE §11). The R7 spike (`R7SpikeTest`, `:feature:browser` instrumented tests) compared a script's `click()`/`focus()` with a synthetic finger tap sent to the WebView at the element's centre, on a test page with an ordinary link, a `target="_blank"` link, a button, a button under a transparent overlay, text fields and a far link reached by scrolling, at page scale 1 and 2.
 - **Evidence (CI run 48612020473, emulators; API 28 with WebView 69.0.3497.100 and API 36 with WebView 133.0.6943.137; results identical on both unless noted).**
   - Ordinary link: followed by script click (`hasGesture` false) and by tap (`hasGesture` true).
@@ -735,8 +740,13 @@ The privacy screen has become the complete privacy policy (ADR-051).
   - **Text fields:** script `focus()`, never a tap, so the system keyboard is not woken; then the field's text (never a password's) is read for editing, the gaze keyboard is shown, and the field's text is selected and replaced with the browser's own `insertText` editing command: in the spike it was the only method that gave the page a trusted `input` event and updated a page script's copy of the value, in every field kind and in both languages, without waking the input method. If the command reports failure or the text does not match afterwards, the element type's value setter with `input` and `change` events is used instead (the setter result above); for an editable element, its text is set directly.
   - **Lists (`<select>`):** the options are read by script and chosen in EyeAccess's own list; the choice is set by script with `input` and `change` events (a native picker cannot be operated by gaze).
   - **Certificate errors:** the notice is shown from `onReceivedSslError` itself when the refused address is on the site the main frame is loading, because WebView may report no main-frame error at all afterwards (TLS probe). A later main-frame error does not replace the notice, and an `ERROR_FAILED_SSL_HANDSHAKE` without one maps to the same notice.
+- **Changed in Phase 8.**
+  - *The phone's keyboard.* The spike had focused fields only on pages that nobody had tapped yet. Once a page has been tapped, also by the app, a script's `focus()` brings up the phone's keyboard as well. ADR-054 keeps it closed.
+  - *The place of a tap* follows from the view's width alone. A page is scaled alike in both directions, and while the view changes its height the page still reports the old one, so that a tap worked out from the height missed its place.
+  - *Transparent controls* are listed: an input, a list or a text area with opacity 0, when a tap at its centre reaches it. Many websites make the real control transparent and draw their own, for example the GOV.UK design system its checkboxes and round buttons (Government Digital Service, n.d.a; n.d.b). Transparent links and buttons stay out, and so do the fields that websites hide under other content as a trap for robots.
+  - *A list without a label* is named by its current choice, and no longer by all its choices run together.
 - **Alternatives.** Script `click()` for everything (fails `target="_blank"` links and pages that need trusted or pointer events, and reaches covered elements a user cannot see); a tap on fields too (wakes the system keyboard); listing covered elements and falling back to script click (surprising actions on hidden elements); direct dwell on page elements (elements are usually too small for front-camera gaze, ARCHITECTURE §9).
-- **Consequences.** Pages see trusted input as from a finger, so they behave as for touch users; pop-up blockers treat a tap as a user gesture, and the browser still opens new-window links in the same tab. A covered element is unreachable until whatever covers it is closed, as for a touch user. Custom controls whose real input is hidden (opacity 0) are not listed. Whether a phone shows its own keyboard after a tap on a non-field element is checked in TP-UX-03.
+- **Consequences.** Pages see trusted input as from a finger, so they behave as for touch users; pop-up blockers treat a tap as a user gesture, and the browser still opens new-window links in the same tab. A covered element is unreachable until whatever covers it is closed, as for a touch user. Until Phase 8 this record also listed two open points as consequences, custom controls whose real input is transparent and the phone's own keyboard after a tap; both were faults for people who cannot touch the phone.
 - **Review trigger.** Any TP-UX-03 task that fails because of activation or text entry; a site whose fields reject the inserted text; a WebView release that changes gesture, popup or editing-command handling (the run's WebView versions are the only ones measured).
 
 ## ADR-030: Navigation policy: https pages only, nothing opens another app, no search engine
@@ -761,11 +771,11 @@ The privacy screen has become the complete privacy policy (ADR-051).
 
 ## ADR-031: Tabs live as long as the app process; nothing about browsing is saved
 
-- **Status.** Accepted in Phase 5.
+- **Status.** Accepted in Phase 5; amended in Phase 8.
 - **Context.** The gaze keyboard is a full-screen route that covers the browser (ADR-027), and Navigation 3 removes covered entries from composition, so a WebView owned by the browser screen would be destroyed, with its page and the field being filled, whenever the keyboard opens. The brief says "Do not record user activity", and ARCHITECTURE §11 rules out saved history and session restore.
 - **Decision.**
   - `BrowserSession` in `:feature:browser`, created by `AppContainer` the first time it is needed, owns up to 4 tabs, each with its own WebView, for the life of the app process. The browser screen shows the current tab's WebView and only detaches it when it leaves.
-  - Every WebView is created with one `MutableContextWrapper`, which wraps the activity while the browser is on screen and the application otherwise, so a tab never keeps a finished activity alive.
+  - Every WebView is created with one `MutableContextWrapper`, which wraps the activity while the browser is on screen and the application otherwise, so a tab never keeps a finished activity alive. *Since Phase 8* it also wraps the application for 6 seconds after each tap by the app, so that the page cannot open a window of the phone (ADR-054).
   - A tab that is not on screen is paused (`WebView.onPause`); while EyeAccess is in the background, the shared JavaScript timers are paused as well (`pauseTimers`), and both resume when it returns.
   - Nothing about the tabs is saved: no history, no session restore. When the process ends, the tabs are gone.
   - *Changed in Phase 8.* A page's name is read from WebView's own list of the tab's pages (`copyBackForwardList`, in memory) whenever the page changes. WebView reports a title only when it differs from the one it already has for that page, so after Back, Forward or Reload none came, and the tab, or a bookmark made then, was named by the page's address (Chromium's `WebContentsImpl::UpdateTitleForEntry`: "Nothing changed, don't bother"; read at tags 69.0.3497.100 and 133.0.6943.137).
@@ -1292,7 +1302,7 @@ The privacy screen has become the complete privacy policy (ADR-051).
   3. **The policy names what others learn:** what every website receives, what Google gets when the user turns Safe Browsing on, what the phone's speech engine gets, and that Android may send Google crash reports if the user has agreed to that in Android.
   4. **The header stays.** Replacing it on every request (`Profile.addCustomHeader`, Android Developers, 2026bb) would make requests to other sites need the site's permission first, according to Chromium's source (`cors_url_loader.cc`), and would break pages. That was read, not measured. Instead the policy discloses the header, and the owner is advised to choose an application ID that says nothing about eyes or disability (ADR-018).
   5. **What a web page keeps.** Text entered in a web page can appear in it again after *Back*, and the policy says so. According to Chromium's source, a tab keeps the state of form fields with each page of its history, but not of password fields and not where the page has turned autocomplete off (`html_form_control_element_with_state.cc`, `password_input_type.cc`); the same record has a place for the data of a form that was sent (`page_state_serialization.h`). EyeAccess never saves a tab's state, so all this ends when the tab closes. That was read, not measured.
-  6. **Every sentence was checked against the code** on 24 December 2026. The check found what the policy had left out: that a calibration stores how wide the eyes are usually open and the estimated distance from the screen; that quick answers are spoken without *Speak*; that a touch on a field of a web page can open the phone's own keyboard (seen in the R7 spike, ADR-029); and what the gesture switch looks at. It also found that eye control stayed off when head control was set up (ADR-022).
+  6. **Every sentence was checked against the code** on 24 December 2026. The check found what the policy had left out: that a calibration stores how wide the eyes are usually open and the estimated distance from the screen; that quick answers are spoken without *Speak*; that a touch on a field of a web page could open the phone's own keyboard, another app (since ADR-054 it opens the gaze keyboard, and the policy says that instead); and what the gesture switch looks at. It also found that eye control stayed off when head control was set up (ADR-022).
   7. **Data safety:** the draft answer is that no data is collected or shared; the reasons are in [docs/PLAY_DECLARATIONS.md](docs/PLAY_DECLARATIONS.md) §3. The owner confirms it.
 - **Alternatives.** A policy generator or a template: it would describe an app in general, not this one. A separate web page: see "One source".
 - **Consequences.** Any change to the way the app handles data must change the policy text in both languages, the web pages and the declarations. The release guide says so.
@@ -1331,3 +1341,28 @@ The privacy screen has become the complete privacy policy (ADR-051).
 - **Consequences.** Below the limit the report says nothing about whether the result is good enough; its numbers stay. After a quick recalibration it still shows the numbers of the last check (ARCHITECTURE §8).
 - **Evidence.** TP-UNIT-11, TP-INST-15 (TEST_PLAN §3.8). No data from people.
 - **Review trigger.** Pilot data (TP-ACC-01, TP-UX-01): how often the notice comes, and whether people above the limit could still select what they meant.
+
+## ADR-054: No window of the phone itself opens for the pointer: no keyboard, calendar, colour picker or list
+
+- **Status.** Accepted in Phase 8.
+- **Context.** Whoever points with the eyes or the head can select only what EyeAccess draws. A window of the phone itself lies over EyeAccess or takes half of its room. The pointer cannot use it, and EyeAccess, which has no accessibility service (ADR-010), cannot close it.
+  - EyeAccess presses a page's links and buttons with a tap (ADR-029), and the page takes that for a touch. According to Chromium's source, two things follow. After the first tap, every field that gets the focus brings up the phone's keyboard: "bring up the keyboard if there's been any gesture since load" (`element.cc`). And for 5 seconds after a tap (`user_activation_state.h`) a page's script can open a calendar, a clock, a colour picker or a list.
+  - **The keyboard was seen** in CI run 51702108232 on API 36: after the pointer had pressed a button and filled a field, the page had about a fifth of the screen's height left. The other windows were found by reading the source. No test had a page that asks for one.
+- **Decision.**
+  1. **The phone's keyboard stays closed in the whole app.** The window has the flag `FLAG_ALT_FOCUSABLE_IM`, which "prevents this window from becoming the target of the input method" (Android Developers, 2026bi). It is set before the window is shown and never cleared.
+  2. **A touch on a page's text field opens the gaze keyboard for it.** So a helper who touches a field gets the same keyboard as someone who chooses it in *Links*.
+  3. **For 6 seconds after each tap by the app, the web views have no activity** (ADR-031). WebView then opens no calendar, clock or colour picker, and a list closes at once with nothing chosen (`DateTimeChooserAndroid`, `ColorChooserAndroid`, `ColorPickerBridge` and `SelectPopupDialog`, read for WebView 69, 83, 109 and 133). After a finger's touch these windows open as in any browser. EyeAccess offers a page's own lists in a window of its own (ADR-029).
+- **Alternatives.**
+  - *Allow the phone's keyboard after a finger's touch and forbid it for the pointer.* In real use a helper touches the page first, and then the person goes on with the eyes. Android 9 can also show the keyboard for a window that was allowed to have it earlier, according to its source.
+  - *Close the keyboard whenever it opens.* It would still appear for a moment and move the page while a tap is on its way, and the page can ask for it again at any time.
+  - *Never give the web views an activity.* Nobody could use a page's calendar any more, not even by touch, and Android's documentation asks for an activity.
+  - *Give them an activity only after a finger's touch.* TalkBack and Switch Access press without one, and their users would lose the calendar.
+- **Consequences.**
+  - No other keyboard app works in EyeAccess's web pages, and neither does its voice typing. The keys of a connected keyboard do.
+  - **Fields inside a frame cannot be typed into at all**, except with a connected keyboard: *Links* does not list them, and a touch on one brings up no keyboard. Many card payments use such frames.
+  - With TalkBack or Switch Access, activating a page's text field brings up no keyboard. *Links* offers the field.
+  - A page's button that opens a calendar, a colour picker or a list does nothing for the pointer. Fields for a date, a time, a colour or a range are not listed. A form that needs one cannot be completed without a touch.
+  - During the 6 seconds these windows do not open for a finger either.
+  - On a tablet a page's list can open as a drop-down window (`SelectPopupDropdown`). Whether it stays closed was not checked.
+- **Evidence.** TP-INST-09 on emulators with Android 9 and Android 16 (`browsingNeedsNoTouch`, `aPageOpensNoWindowOfThePhoneAfterTheAppsOwnTap`, `aTouchOnAFieldOpensEyeAccessKeyboard`), and `AppNavigationTest.thePhonesKeyboardStaysClosed`. Phone makers' own keyboards: D-15, step 3, not yet run.
+- **Review trigger.** TP-UX-03 or testers who need a date field, a payment form or another keyboard. Then: a setting for helpers, or a calendar of EyeAccess's own.

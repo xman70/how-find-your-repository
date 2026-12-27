@@ -88,7 +88,7 @@ The gaze pilot's labelling applies here too: the results are **non-representativ
 ### 6.2 Set-up
 
 - As §2: a mount, eyes 30 to 40 cm from the screen, ordinary indoor light, portrait, rotation locked.
-- **App version 0.8.1-phase8 or later, and the same version for every participant.** In every earlier version no calibration can finish (PROJECT_PLAN §8.9, item 24). In some of them the keyboard's keys also moved while the typed text grew (corrected in Phase 7, PROJECT_PLAN §8.8), and on small phones the words on some keys were broken (corrected in Phase 8, §8.9), so their results must not be mixed in. The same holds for the browsing pilot (§7), which uses this keyboard.
+- **App version 0.8.2-phase8 or later, and the same version for every participant.** Before 0.8.1 no calibration can finish (PROJECT_PLAN §8.9, item 24). Before 0.8.2 a participant who pauses with the eyes cannot resume with them (item 27), and in the browser the phone's own keyboard can cover the page (item 28). In some earlier versions the keyboard's keys also moved while the typed text grew (corrected in Phase 7, PROJECT_PLAN §8.8), and on small phones the words on some keys were broken (corrected in Phase 8, §8.9), so their results must not be mixed in. The same holds for the browsing pilot (§7), which uses this keyboard.
 - Eye control is on (*Settings*, *Use eye control*), and the phone has a calibration made in the same session (§6.3). The typing test sizes the keys from it. If the typing test shows *Eye control is not calibrated*, stop and calibrate: results typed by touch are not study results.
 - The participant types **by gaze only**. The experimenter touches the phone only to start a block, and records any other touch.
 - For each session, record:
@@ -180,7 +180,7 @@ The study lead then does a **dry run** on the study phone, by gaze. A task that 
 
 - As §6.2: a mount, eyes 30 to 40 cm from the screen, ordinary indoor light, portrait, rotation locked, Wi-Fi. Eye control is on, with a calibration made in the same session.
 - **Before each session:** in the browser, *Menu*, *Clear browsing data*, *Clear*; in *Menu*, *Bookmarks*, no bookmark is listed. Google Safe Browsing stays off, the default. Close the browser.
-- Record: the device, the Android version, the version of Android System WebView (About screen), the calibration report's median error, and the keyboard level (letters on their own keys, Level A, or in groups, Level B).
+- Record: the device, the Android version, the version of Android System WebView (About screen), the calibration report's median error, the keyboard level (letters on their own keys, Level A, or in groups, Level B), and whether a window of the phone itself, such as its own keyboard, ever appeared (none should, ADR-054).
 - The participant uses **gaze only**. The experimenter touches the phone only as §7.4 allows, and records every touch.
 
 ### 7.4 Procedure

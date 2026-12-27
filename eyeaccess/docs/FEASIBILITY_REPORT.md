@@ -622,6 +622,8 @@ Android Developers (2026bg) *Keep the screen on*. Last updated 23 December 2026.
 
 Android Developers (2026bh) *CameraX use case rotations*. Last updated 23 December 2026. Available at: https://developer.android.com/media/camera/camerax/orientation-rotation (Accessed: 25 December 2026). *(Added in Phase 8.)*
 
+Android Developers (2026bi) *WindowManager.LayoutParams* (Android API reference). Last updated 17 December 2026. Available at: https://developer.android.com/reference/android/view/WindowManager.LayoutParams (Accessed: 27 December 2026). *(Added in Phase 8.)*
+
 Arif, A.S. and Stuerzlinger, W. (2009) 'Analysis of text entry performance metrics', in *2009 IEEE Toronto International Conference: Science and Technology for Humanity (TIC-STH)*. IEEE. doi: 10.1109/TIC-STH.2009.5444533. *(Added in Phase 4.)*
 
 Betke, M., Gips, J. and Fleming, P. (2002) 'The Camera Mouse: visual tracking of body features to provide computer access for people with severe disabilities', *IEEE Transactions on Neural Systems and Rehabilitation Engineering*. doi: 10.1109/TNSRE.2002.1021581. *(Added in Phase 6. The SciSpace record names an IEEE EMBS conference as the venue; its publisher field and the DOI are those of the journal named here.)*
@@ -713,6 +715,10 @@ Google Play Console Help (n.d.ac) *Understanding Google Play's app account delet
 Google Play Console Help (n.d.ad) *Publish your app*. Available at: https://support.google.com/googleplay/android-developer/answer/9859751 (Accessed: 23 December 2026; read directly). *(Added in Phase 8.)*
 
 Google Play Help (n.d.) *Use Google Play Protect to help keep your apps safe & your data private*. Available at: https://support.google.com/googleplay/answer/2812853 (Accessed: 24 December 2026; read directly). *(Added in Phase 8.)*
+
+Government Digital Service (n.d.a) *GOV.UK Frontend: checkboxes* (source file `_mixin.scss`). Available at: https://raw.githubusercontent.com/alphagov/govuk-frontend/main/packages/govuk-frontend/src/govuk/components/checkboxes/_mixin.scss (Accessed: 27 December 2026). *(Added in Phase 8.)*
+
+Government Digital Service (n.d.b) *GOV.UK Frontend: radios* (source file `_mixin.scss`). Available at: https://raw.githubusercontent.com/alphagov/govuk-frontend/main/packages/govuk-frontend/src/govuk/components/radios/_mixin.scss (Accessed: 27 December 2026). *(Added in Phase 8.)*
 
 Grishchenko, I., Yan, G., Zanfir, A. and Bazavan, E.G. (2022) *Model card: Blendshape V2*. Google. Available at: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Blendshape%20V2.pdf (Accessed: 9 December 2026).
 

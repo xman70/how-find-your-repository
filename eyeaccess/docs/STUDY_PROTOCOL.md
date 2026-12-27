@@ -8,7 +8,7 @@
 | **Short title** | EyeAccess intended-user study |
 | **Protocol version** | Draft 0.4, 24 December 2026. Draft 0.1 (18 December 2026) was changed for the selection test and key sizes with head control (§1 item 8, §9.3, §9.4, §18); draft 0.2 (20 December 2026) and draft 0.3 (22 December 2026) for the build to study (§1 item 8). |
 | **Status** | **Draft for ethics review. Not submitted and not approved. No participant has been recruited and no data exists.** Nothing in this document reports a result. |
-| **App version studied** | 0.8.1-phase8 (commit `{{COMMIT}}` or later), or a later version fixed before the first session (§1, item 8). The version is recorded at every session and never changed during a participant's sessions. |
+| **App version studied** | 0.8.2-phase8 (commit `{{COMMIT}}` or later), or a later version fixed before the first session (§1, item 8). The version is recorded at every session and never changed during a participant's sessions. |
 | **Sponsor** | To be named (owner decision D5) |
 | **Chief investigator** | To be named |
 | **Clinical partners** | To be named: occupational therapists, speech and language therapists, or the participants' own clinicians (D5) |
@@ -35,9 +35,9 @@
 5. **Insurance or indemnity** for the sponsor and the investigators, as the sponsor requires.
 6. **Pilots and device checks done first:**
    - the Phase 3 to 5 pilots with adults without motor impairments (owner decision D4; [pilot protocol](PILOT_PROTOCOL.md)), so that the study is not the first use of each task by anyone;
-   - the [device tests](DEVICE_TESTS.md) D-1 to D-3 and D-11 to D-13, and step 3 of D-15 (the screen stays on), on every study phone, with results recorded. A study phone that fails D-1, D-2, D-13 or the screen check is not used.
+   - the [device tests](DEVICE_TESTS.md) D-1 to D-3 and D-11 to D-13, and step 3 of D-15 (calibrating, pausing and browsing with the eyes, and a screen that stays on), on every study phone, with results recorded. A study phone that fails D-1, D-2, D-13 or the screen check is not used.
 7. **Participant materials in each language** (English, Greek or both). Each translation is checked by a bilingual clinician, with back-translation where the committee requires it.
-8. **The study build is fixed and recorded.** It is the Phase 8 build (version 0.8.1-phase8, commit `{{COMMIT}}` or later; the debug or release build, never the `spike` build) or a later one. **No earlier build may be used:** in none of them could a calibration finish (PROJECT_PLAN §8.9, item 24), and no release build before Phase 8 could follow a face (ADR-049). In this build the selection test (TP-UX-01) also works with head control, key sizes from an eye-gaze calibration are not used with head control (ADR-037), the gaze keyboard's keys stay in place while the typed text grows (PROJECT_PLAN §8.8), the words on keys and quick answers are never broken (§8.9), and the screen stays on while the app follows the eyes or the head (ADR-022). Every study phone runs the same build for the whole study.
+8. **The study build is fixed and recorded.** It is the Phase 8 build (version 0.8.2-phase8, commit `{{COMMIT}}` or later; the debug or release build, never the `spike` build) or a later one. **No earlier build may be used:** before 0.8.1 no calibration could finish (PROJECT_PLAN §8.9, item 24), before 0.8.2 a participant who paused with the eyes could not resume with them (item 27), and no release build before Phase 8 could follow a face (ADR-049). In this build the selection test (TP-UX-01) also works with head control, key sizes from an eye-gaze calibration are not used with head control (ADR-037), the gaze keyboard's keys stay in place while the typed text grows (PROJECT_PLAN §8.8), the words on keys and quick answers are never broken (§8.9), and the screen stays on while the app follows the eyes or the head (ADR-022). Every study phone runs the same build for the whole study.
 
 ---
 
