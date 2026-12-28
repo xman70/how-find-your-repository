@@ -346,7 +346,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 6. **Speech** (ADR-041). Turn up the phone's media volume, which Android uses for speech. *Settings*, *Speak text aloud*.
    1. With an offline voice installed for English and for Greek (in the phone's text-to-speech settings), *Speak* in the keyboard and in the browser's *Links* list speaks in the language of the text, and so does choosing *Yes*, *No* or *Help* in *Quick answers*.
    2. Put the phone in airplane mode and repeat: speech still works.
-   3. Remove or disable the offline voice of one language: EyeAccess says that no offline voice is available and speaks nothing.
+   3. Remove or disable the offline voice of one language: on the keyboard, *No voice for* and the language stand in the place of *Speak* when you type in that language; *Settings* says below the speech switch what can be done; nothing is spoken in that language.
    4. The password field shows no *Speak* button.
    5. Leave EyeAccess without closing it, install that voice again, and come back: *Speak* works at once.
    6. Leave EyeAccess again. In the phone's settings, under *Apps*, force the speech engine to stop (often *Speech Services by Google*). Come back: *Speak* still works.
