@@ -3,7 +3,9 @@ package eyeaccess.releasecheck
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,7 +55,36 @@ class BrowserTest : ReleaseTest() {
         inspect("22-browser-bookmark")
         app.click(bookmark)
         app.awaitCondition("the bookmarked page", PAGE_TIMEOUT_MILLIS) { shownAddress() == first }
+        app.awaitCondition("the content of the bookmarked page", PAGE_TIMEOUT_MILLIS) { showsPage("GOV.UK") }
+        assertThePageStaysWhenTheDeviceIsTurned(first)
         assertAccessible()
+    }
+
+    /**
+     * Android builds the screen anew, and the open page has to stay. On a phone held sideways its
+     * buttons stand beside it; below it, they left it a third of the height, and Area selection had
+     * nothing to choose.
+     */
+    private fun assertThePageStaysWhenTheDeviceIsTurned(address: String) {
+        try {
+            app.turn(sideways = true)
+            app.awaitCondition("the page on the turned device") { showsPage("GOV.UK") }
+            assertEquals("The address after the turn", address, shownAddress())
+            val page = app.await("the page's place") { app.all(By.clazz("android.webkit.WebView")).firstOrNull()?.visibleBounds }
+            val screen = app.device.displayHeight
+            assertTrue("The page has only ${page.height()} of $screen pixels", page.height() * 2 > screen)
+            Screenshots.save("en-29-browser-sideways")
+            app.clickDescription(app.texts["browser_select_area_description"])
+            app.await("an area to choose") { app.described(app.texts["browser_area_cell", 1]) }
+            Screenshots.save("en-30-browser-area-sideways")
+            app.click(app.texts["browser_cancel"])
+            app.turn(sideways = false)
+            app.awaitCondition("the page on the device held upright again") { showsPage("GOV.UK") }
+            assertEquals("The address after the second turn", address, shownAddress())
+            report("browser-turned", "the page stayed; sideways it had ${page.height()} of $screen pixels")
+        } finally {
+            app.device.unfreezeRotation()
+        }
     }
 
     /**
@@ -86,7 +117,8 @@ class BrowserTest : ReleaseTest() {
         repeat(RELOADS) {
             if (!app.shows(failed)) return@repeat
             app.click(app.texts["browser_notice_reload"])
-            app.awaitCondition("the page loading again") { !app.shows(failed) }
+            // An attempt that fails at once brings the notice back before the screen is read again.
+            app.comesTrue(RELOAD_MILLIS) { !app.shows(failed) }
             awaitAnswer()
         }
         assumeTrue("The test website could not be reached:\n${app.screen()}", !app.shows(failed))
@@ -206,7 +238,10 @@ class BrowserTest : ReleaseTest() {
         const val PAGE_TIMEOUT_MILLIS = 90_000L
 
         /** How often a website that does not answer is asked again. */
-        const val RELOADS = 2
+        const val RELOADS = 4
+
+        /** How long to look for a notice that goes away; also the pause between two attempts. */
+        const val RELOAD_MILLIS = 5_000L
         const val SECONDS_ON_PAGE = 60L
         const val SECONDS_AFTER_CLEARING = 300L
     }

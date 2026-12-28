@@ -6,10 +6,16 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.webkit.CookieManager
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.ScrollAxisRange
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -30,6 +36,9 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.printToString
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import eyeaccess.core.model.Bookmark
@@ -67,6 +76,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -107,6 +117,9 @@ class BrowserScreenTest {
     private lateinit var server: TestWebServer
     private lateinit var session: BrowserSession
     private var showBrowser by mutableStateOf(true)
+
+    /** The size of the window that the screen is shown in; null for the emulator's own. */
+    private var window by mutableStateOf<DpSize?>(null)
 
     @Volatile
     private var browserLeft = false
@@ -173,14 +186,17 @@ class BrowserScreenTest {
                 EyeAccessTheme {
                     // As in the app, where every screen is inside the interaction host.
                     InteractionHost(pointer, DwellTimeLimits.MIN_MILLIS, onEyeSelection = { _, _ -> selections++ }) {
-                        BrowserScreen(
-                            session = session,
-                            bookmarks = bookmarks,
-                            textEntry = keyboard,
-                            requestScope = requestScope,
-                            safeBrowsing = false,
-                            onClose = { closeRequests++ },
-                        )
+                        // The insets are those of the emulator's own window.
+                        Box(window?.let { Modifier.requiredSize(it).consumeWindowInsets(WindowInsets.safeDrawing) } ?: Modifier) {
+                            BrowserScreen(
+                                session = session,
+                                bookmarks = bookmarks,
+                                textEntry = keyboard,
+                                requestScope = requestScope,
+                                safeBrowsing = false,
+                                onClose = { closeRequests++ },
+                            )
+                        }
                     }
                 }
             }
@@ -419,6 +435,52 @@ class BrowserScreenTest {
         click(text(R.string.browser_cancel))
         control(text(R.string.browser_links)).assertIsEnabled()
         logResult("TP-INST-09 area selection: areas 1 and 5 listed their own elements")
+    }
+
+    /**
+     * On a phone held sideways the buttons stand beside the page. Below it, they left a page hardly
+     * any height, and Area selection had no cells to choose. The window is the smallest one: what a
+     * small phone held sideways leaves beside the Select bar of scanning.
+     */
+    @Test
+    fun inALowWindowTheButtonsStandBesideThePage() {
+        typeAddress(server.url("/areas"))
+        awaitPage("areas")
+        val view = checkNotNull(tab.webView)
+        fun pageSize() = onMain { with(compose.density) { DpSize(view.width.toDp(), view.height.toDp()) } }
+        val before = pageSize()
+
+        window = LOW_WINDOW
+        awaitCondition("the page over the whole height") { pageSize().height > LOW_WINDOW.height - 1.dp }
+        val page = pageSize()
+        assertTrue("The page is only ${page.width} wide", page.width > 159.dp)
+        val buttons = (listOf(R.string.browser_back, R.string.browser_menu) + PAGE_CONTROLS).map { hasText(text(it)) } + addressButton(tab.state.value.url)
+        val lowest = buttons.minOf { heightOf(it and hasClickAction(), "A button beside the page") }
+        assertTrue("A button is only $lowest high", lowest >= LEAST_HEIGHT)
+
+        click(text(R.string.browser_select_area))
+        assertShown(hasText(text(R.string.browser_area_title)), "The area instructions")
+        assertActionsLabelled("Area selection in a low window")
+        heightOf(hasText(text(R.string.browser_cancel)) and hasClickAction(), "Cancel")
+        val cells = generateSequence(1) { it + 1 }.map(::areaCell).takeWhile { compose.onAllNodes(it).fetchSemanticsNodes().isNotEmpty() }.toList()
+        assertEquals("Areas to choose from", 4, cells.size)
+        val lowestCell = cells.minOf { heightOf(it, "An area") }
+        assertTrue("An area is only $lowestCell high", lowestCell >= LEAST_HEIGHT)
+        click(areaCell(1), "Area 1")
+        assertShown(hasText(element(R.string.browser_kind_link, "Top link")), "The top link in area 1")
+        assertShown(hasText(text(R.string.browser_links_range, 1, 1, 1)), "One element in area 1")
+        click(text(CoreUiR.string.core_ui_back))
+        click(text(R.string.browser_select_area))
+        click(areaCell(3), "Area 3")
+        assertShown(hasText(element(R.string.browser_kind_button, "Bottom button")), "The bottom button in area 3")
+        assertShown(hasText(text(R.string.browser_links_range, 1, 1, 1)), "One element in area 3")
+        click(text(CoreUiR.string.core_ui_back))
+
+        window = null
+        awaitCondition("the page above its buttons again") { pageSize() == before }
+        assertSame("The page was opened anew", view, tab.webView)
+        assertEquals("The page was loaded again", 1, server.requestsTo("/areas"))
+        logResult("TP-INST-09 a window of $LOW_WINDOW: page $page, buttons at least $lowest high, ${cells.size} areas at least $lowestCell high")
     }
 
     @Test
@@ -757,6 +819,15 @@ class BrowserScreenTest {
         assertEquals("$what is cut off. Screen:\n${screen()}", node.size.height.toFloat(), node.boundsInRoot.height, 1f)
     }
 
+    /** The height of a control that is whole. */
+    private fun heightOf(matcher: SemanticsMatcher, what: String): Dp {
+        assertWhole(matcher, what)
+        return with(compose.density) { compose.onNode(matcher).fetchSemanticsNode().size.height.toDp() }
+    }
+
+    /** A narrow cell shows only its number; a screen reader always reads the whole name. */
+    private fun areaCell(number: Int): SemanticsMatcher = hasContentDescription(text(R.string.browser_area_cell, number)) and hasClickAction()
+
     /** How far the text that begins with [title] is moved, and how far it can be. */
     private fun scrollRange(title: String): ScrollAxisRange {
         val moves = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and hasAnyDescendant(hasText(title))
@@ -873,6 +944,12 @@ class BrowserScreenTest {
 
         /** Longer than a window of the phone needs to open. */
         const val WINDOW_OPENS_MILLIS = 2_000L
+
+        /** 520 x 296 dp, what a phone of 568 x 320 dp leaves between its bars, less the Select bar of 120 dp. */
+        val LOW_WINDOW = DpSize(400.dp, 296.dp)
+
+        /** Of a target in the size that the app starts with, but for what is lost in rounding to pixels. */
+        val LEAST_HEIGHT = 79.dp
 
         /** More than the longest notice or question of these tests needs. */
         const val MAX_PRESSES = 12

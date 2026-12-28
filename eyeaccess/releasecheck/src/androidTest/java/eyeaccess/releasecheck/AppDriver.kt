@@ -91,6 +91,16 @@ internal class AppDriver(var texts: AppTexts) {
         await(what, timeoutMillis) { if (condition()) Unit else null }
     }
 
+    /** Whether [condition] was seen to be true within [timeoutMillis]: for what may pass too quickly to be seen. */
+    fun comesTrue(timeoutMillis: Long, condition: () -> Boolean): Boolean {
+        val deadline = SystemClock.uptimeMillis() + timeoutMillis
+        while (attempt(condition) != true) {
+            if (SystemClock.uptimeMillis() > deadline) return false
+            SystemClock.sleep(POLL_MILLIS)
+        }
+        return true
+    }
+
     /** Waits for the screen with this heading. It stands at the top of every screen, above the content or as its beginning. */
     fun awaitHeading(text: String, timeoutMillis: Long = TIMEOUT_MILLIS) {
         awaitCondition("the heading \"$text\"", timeoutMillis) { showsHeading(text) }
