@@ -91,7 +91,7 @@ internal class AppDriver(var texts: AppTexts) {
         await(what, timeoutMillis) { if (condition()) Unit else null }
     }
 
-    /** Waits for the screen with this heading. Every screen's heading is in its fixed header. */
+    /** Waits for the screen with this heading. It stands at the top of every screen, above the content or as its beginning. */
     fun awaitHeading(text: String, timeoutMillis: Long = TIMEOUT_MILLIS) {
         awaitCondition("the heading \"$text\"", timeoutMillis) { showsHeading(text) }
         settle()

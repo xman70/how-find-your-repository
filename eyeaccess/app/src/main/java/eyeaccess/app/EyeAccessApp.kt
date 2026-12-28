@@ -2,21 +2,14 @@ package eyeaccess.app
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +43,8 @@ import eyeaccess.core.model.SelectionMode
 import eyeaccess.core.model.StoredProfiles
 import eyeaccess.core.model.TrackingState
 import eyeaccess.core.tracking.GazeCameraSession
-import eyeaccess.core.ui.components.ScanSelectBar
+import eyeaccess.core.ui.components.LocalPauseButtonShown
+import eyeaccess.core.ui.components.ScreensWithSelectBar
 import eyeaccess.core.ui.components.endHalf
 import eyeaccess.core.ui.gaze.InteractionHost
 import eyeaccess.core.ui.gaze.ScanHighlight
@@ -91,28 +85,13 @@ fun EyeAccessApp(container: AppContainer) {
                 onEyeSelection = { mean, bounds -> container.gazeTracker.reportSelection(mean, bounds) },
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        // With the Select bar below, the screens no longer reach the bottom edge,
-                        // so the bar takes the bottom insets and the screens do not pad for them.
-                        val bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                                .then(if (controls.selectBar) Modifier.consumeWindowInsets(bottom) else Modifier),
-                        ) {
+                    ScreensWithSelectBar(controls.selectBar, controls.paused) {
+                        CompositionLocalProvider(LocalPauseButtonShown provides controls.pauseButtonShown) {
                             AppNavigation(settings = current, container = container)
                         }
-                        if (controls.selectBar) {
-                            ScanSelectBar(
-                                paused = controls.paused,
-                                modifier = Modifier
-                                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                                    .padding(8.dp),
-                            )
-                        }
+                        controls.overScreens(this)
                     }
-                    controls.overlay(this)
+                    controls.overAll()
                 }
             }
         }
@@ -135,7 +114,11 @@ private class GazeControls(
     val switchPresses: Flow<Unit>,
     val selectBar: Boolean,
     val paused: Boolean,
-    val overlay: @Composable BoxScope.() -> Unit,
+    val pauseButtonShown: Boolean,
+    /** The pause button and the rest reminder, placed by the edges of the screens, clear of the Select bar. */
+    val overScreens: @Composable BoxScope.() -> Unit,
+    /** The pointer and the scanning highlight, drawn last over the whole window, so that nothing hides them. */
+    val overAll: @Composable () -> Unit,
 )
 
 /**
@@ -254,28 +237,34 @@ private fun GazeRoot(
                 switchPresses = switchPresses,
                 selectBar = scanning,
                 paused = paused,
-            ) {
-                if (controlsShown) {
-                    GazePauseButton(
-                        paused = paused,
-                        headControl = headControl,
-                        onToggle = { paused = !paused },
-                        modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(8.dp).endHalf(),
-                    )
-                    ScanHighlight()
-                    GazeCursor(container.gazeSamples)
-                }
-                if (restDue && !dotsShown) {
-                    // Below the pause button, which stays reachable.
-                    RestReminderBanner(
-                        onDismiss = { restDue = false },
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .safeDrawingPadding()
-                            .padding(start = 8.dp, end = 8.dp, top = targetHeight() + 16.dp),
-                    )
-                }
-            },
+                pauseButtonShown = controlsShown,
+                overScreens = {
+                    if (controlsShown) {
+                        GazePauseButton(
+                            paused = paused,
+                            headControl = headControl,
+                            onToggle = { paused = !paused },
+                            modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(8.dp).endHalf(),
+                        )
+                    }
+                    if (restDue && !dotsShown) {
+                        // Below the pause button, which stays reachable.
+                        RestReminderBanner(
+                            onDismiss = { restDue = false },
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .safeDrawingPadding()
+                                .padding(start = 8.dp, end = 8.dp, top = targetHeight() + 16.dp),
+                        )
+                    }
+                },
+                overAll = {
+                    if (controlsShown) {
+                        ScanHighlight()
+                        GazeCursor(container.gazeSamples)
+                    }
+                },
+            ),
         )
     }
 }

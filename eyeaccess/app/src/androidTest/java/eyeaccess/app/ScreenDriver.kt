@@ -96,8 +96,8 @@ internal class ScreenDriver(private val compose: ComposeTestRule, private val co
 }
 
 /**
- * Scrolls the node into view when it is inside scrolling content. Controls in a screen's fixed
- * header (Back, the heading) or its scroll bar have no scrolling parent and are already shown.
+ * Scrolls the node into view when it is inside scrolling content. Back, the scroll buttons and a
+ * heading that stands above the content have no scrolling parent and are already shown.
  */
 internal fun SemanticsNodeInteraction.scrollToIfScrollable(): SemanticsNodeInteraction {
     var parent = fetchSemanticsNode().parent

@@ -4,8 +4,10 @@ import android.Manifest
 import android.content.Context
 import android.util.Log
 import androidx.annotation.StringRes
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -197,6 +199,7 @@ class PointerAloneTest {
         assertFalse("The reminder came too early", exists(reminder))
         letMinutesPass(2)
         screens.assertShown(reminder, "The rest reminder")
+        assertThePointerIsSeenOver(reminder, "the rest reminder")
         select(button(R.string.rest_reminder_ok), "OK")
         screens.awaitCondition("the reminder to go after OK") { !exists(reminder) }
 
@@ -319,6 +322,18 @@ class PointerAloneTest {
     private fun select(control: SemanticsMatcher, what: String) {
         bringIntoView(control, what)
         selectAt(middleOf(control), what)
+    }
+
+    /** Looks once at the middle of [text] and compares its picture before and after: the pointer must be drawn there. */
+    private fun assertThePointerIsSeenOver(text: SemanticsMatcher, what: String) {
+        fun picture() = compose.onNode(text).captureToImage().toPixelMap()
+        val before = picture()
+        eye.point(middleOf(text), STEP_MILLIS)
+        val after = picture()
+        val changed = (0 until minOf(before.height, after.height)).sumOf { y -> (0 until minOf(before.width, after.width)).count { x -> before[x, y] != after[x, y] } }
+        Log.i(TAG, "TP-INST-16 the pointer over $what: $changed pixels")
+        assertTrue("The pointer is hidden behind $what: $changed pixels changed", changed >= LEAST_POINTER_PIXELS)
+        lookAway()
     }
 
     /** Rests the pointer on [place] until the app selects what is there. */
@@ -448,6 +463,9 @@ class PointerAloneTest {
         const val LOOK_AWAY_STEPS = 12
         val CORNER = ScreenPoint(1f, 1f)
         const val MAX_PAGES = 8
+
+        /** Far fewer than the pointer has where it crosses a line of text. */
+        const val LEAST_POINTER_PIXELS = 50
 
         /** The selection test: 30 prompts, each at most 10 seconds, and two minutes of reading. */
         const val PROMPTS = 30

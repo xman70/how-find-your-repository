@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -32,8 +33,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -54,9 +59,10 @@ import kotlinx.coroutines.launch
  *   move it by most of a screen, so that it can be read and reached by gaze alone.
  *
  * The content's room comes first. In very large type, or on a small phone, the heading scrolls with
- * the content; without Back it stands beside the gaze pause button, in smaller type. On a phone held
- * sideways the scroll targets stand beside the content too. Back and the scroll targets are always
- * in view, because without a touch nothing else leads out of a screen or through it.
+ * the content. On a phone held sideways the scroll targets stand beside the content too. Back and the
+ * scroll targets are always in view, because without a touch nothing else leads out of a screen or
+ * through it. Where the gaze pause button is shown and there is no Back, the heading stands beside the
+ * pause button, in smaller type if need be ([LocalPauseButtonShown]).
  */
 @Composable
 fun EyeAccessScreen(
@@ -72,9 +78,10 @@ fun EyeAccessScreen(
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
             val low = isLowWindow(maxWidth, maxHeight)
-            val titleStays = !low && titleLeavesRoom(title, hasBack = onBack != null, maxWidth, maxHeight)
+            val besidePause = onBack == null && LocalPauseButtonShown.current
+            val titleStays = !low && !besidePause && titleLeavesRoom(title, hasBack = onBack != null, maxWidth, maxHeight)
             Column(modifier = Modifier.fillMaxSize()) {
-                ScreenTop(title, onBack, titleStays)
+                ScreenTop(title, onBack, titleStays, besidePause)
                 // One place for the content in every form, so that it keeps what it remembers when the
                 // phone is turned.
                 Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -86,7 +93,7 @@ fun EyeAccessScreen(
                             .padding(horizontal = SIDE_PADDING, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        if (!titleStays && onBack != null) ScreenTitle(title)
+                        if (!titleStays && !besidePause) ScreenTitle(title)
                         content()
                     }
                     if (low && scrollState.maxValue > 0) {
@@ -113,9 +120,18 @@ fun EyeAccessScreen(
     }
 }
 
-/** Back, and the heading where [titleStays]. At least as high as the gaze pause button at the top right, so that nothing scrolls below it. */
+/**
+ * Whether the gaze pause button lies over the top right corner of the screens. Only the app's root
+ * knows it, and it says so here, so that a heading without Back above it keeps out of its way.
+ */
+val LocalPauseButtonShown = compositionLocalOf { false }
+
+/**
+ * Back, and the heading where [titleStays] or where it stands [besidePause]. With Back or the pause
+ * button it is at least as high as they are, so that nothing scrolls below them.
+ */
 @Composable
-private fun ScreenTop(title: String, onBack: (() -> Unit)?, titleStays: Boolean) {
+private fun ScreenTop(title: String, onBack: (() -> Unit)?, titleStays: Boolean, besidePause: Boolean) {
     Column(
         modifier = Modifier.padding(start = SIDE_PADDING, end = SIDE_PADDING, top = if (titleStays) 16.dp else 8.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -127,12 +143,18 @@ private fun ScreenTop(title: String, onBack: (() -> Unit)?, titleStays: Boolean)
         }
         if (titleStays) {
             ScreenTitle(title, if (onBack == null) Modifier.heightIn(min = targetHeight()).wrapContentHeight() else Modifier)
-        } else if (onBack == null) {
+        } else if (besidePause) {
+            val style = MaterialTheme.typography.headlineMedium
             FittedLabel(
                 text = title,
-                maxSize = with(LocalDensity.current) { MaterialTheme.typography.headlineMedium.fontSize.toDp() },
-                modifier = Modifier.startHalf().height(targetHeight()).semantics(mergeDescendants = true) { heading() },
+                maxSize = with(LocalDensity.current) { style.fontSize.toDp() },
+                // Text and heading on one node, as in any other heading: Android reads both from the node itself.
+                modifier = Modifier.startHalf().height(targetHeight()).clearAndSetSemantics {
+                    text = AnnotatedString(title)
+                    heading()
+                },
                 color = MaterialTheme.colorScheme.onBackground,
+                fontWeight = style.fontWeight ?: FontWeight.Normal,
             )
         }
     }

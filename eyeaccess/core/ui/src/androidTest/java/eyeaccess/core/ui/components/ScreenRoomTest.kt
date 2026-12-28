@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsNode
@@ -46,8 +48,9 @@ import org.junit.runner.RunWith
 
 /**
  * TP-INST-19: the room that the shared screen layout leaves for a screen's content on small phones,
- * upright and sideways, in the phone's largest type. Before, a long title and the buttons could take
- * all of it, and nothing on the screen could be seen or reached.
+ * upright and sideways, up to the phone's largest type, also beside or above the Select bar of
+ * scanning. Until Phase 8 a long title and the buttons could take all of it, and nothing on the
+ * screen could be seen or reached.
  */
 @RunWith(AndroidJUnit4::class)
 class ScreenRoomTest {
@@ -55,32 +58,50 @@ class ScreenRoomTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private data class Case(val window: DpSize, val fontScale: Float, val targets: TargetScale, val hasBack: Boolean)
+    /** What stands over or in the top of a screen: most have Back, Home has only the gaze pause button, and before a calibration there is neither. */
+    private enum class Top { BACK, PAUSE_ONLY, NOTHING }
 
-    private var case by mutableStateOf(Case(UPRIGHT, 1f, TargetScale.LARGE, hasBack = true))
+    private data class Case(val window: DpSize, val fontScale: Float, val targets: TargetScale, val top: Top, val scanning: Boolean = false) {
+        val isSideways get() = window.width > window.height
+        val hasPause get() = top != Top.NOTHING
+    }
+
+    private var case by mutableStateOf(Case(UPRIGHT, 1f, TargetScale.LARGE, Top.BACK))
     private var chosen by mutableStateOf("")
     private var pixelsPerDp = 1f
     private var target = 0.dp
 
     @Test
-    fun theContentHasRoomAndEverythingCanBeReached() {
+    fun theContentHasRoomAndEverythingCanBeReached() =
+        check(listOf(SMALL_UPRIGHT, UPRIGHT, SMALL_SIDEWAYS, SIDEWAYS), listOf(1f, 1.3f, LARGEST_TYPE), scanning = false)
+
+    @Test
+    fun theContentHasRoomBesideTheSelectBarToo() = check(listOf(SMALL_UPRIGHT, SMALL_SIDEWAYS), listOf(1f, LARGEST_TYPE), scanning = true)
+
+    private fun check(windows: List<DpSize>, fontScales: List<Float>, scanning: Boolean) {
         showCases()
-        for (window in listOf(SMALL_UPRIGHT, UPRIGHT, SMALL_SIDEWAYS, SIDEWAYS)) for (fontScale in listOf(1f, 1.3f, LARGEST_TYPE)) {
-            for (targets in listOf(TargetScale.LARGE, TargetScale.EXTRA_LARGE)) for (hasBack in listOf(true, false)) {
-                val next = Case(window, fontScale, targets, hasBack)
+        for (window in windows) for (fontScale in fontScales) {
+            for (targets in listOf(TargetScale.LARGE, TargetScale.EXTRA_LARGE)) for (top in Top.entries) {
+                val next = Case(window, fontScale, targets, top, scanning)
                 compose.runOnIdle { case = next }
                 compose.waitForIdle()
                 val area = compose.onNode(hasScrollAction()).fetchSemanticsNode().boundsInRoot
-                assertTrue("Only ${dp(area.height)} for the content in $next", dp(area.height) >= target * 1.5f)
-                assertTrue("The content lies under the pause button in $next", dp(area.top) >= target + 8.dp)
-                compose.onAllNodes(isHeading()).assertCountEquals(1)
-                for (button in listOfNotNull(R.string.core_ui_back.takeIf { hasBack }, R.string.core_ui_scroll_up, R.string.core_ui_scroll_down)) {
+                // Upright, the Select bar takes a part of the height, and one button must have room.
+                val least = if (scanning && !next.isSideways) target else target * 1.5f
+                assertTrue("Only ${dp(area.height)} for the content in $next", dp(area.height) >= least)
+                if (next.hasPause) assertTrue("The content lies under the pause button in $next", dp(area.top) >= target + 8.dp)
+                // Unmerged, as Android's accessibility services see it: the title and the heading mark belong to one node.
+                compose.onAllNodes(hasText(LONG_TITLE) and isHeading(), useUnmergedTree = true).assertCountEquals(1)
+                compose.onAllNodes(isHeading(), useUnmergedTree = true).assertCountEquals(1)
+                for (button in listOfNotNull(R.string.core_ui_back.takeIf { top == Top.BACK }, R.string.core_ui_scroll_up, R.string.core_ui_scroll_down)) {
                     val node = compose.onNode(button(button)).fetchSemanticsNode()
                     assertTrue("\"${text(button)}\" is cut in $next", node.isWhole())
                     assertTrue("\"${text(button)}\" is ${dp(node.boundsInRoot.height)} high in $next", dp(node.boundsInRoot.height) >= LEAST_BUTTON)
                 }
+                if (next.hasPause) assertNothingLiesUnderThePauseButton(next)
+                if (scanning) assertTheSelectBarStandsFree(next)
                 if (fontScale == LARGEST_TYPE) assertTheLastChoiceCanBeReached(next)
-                Log.i(TAG, "TP-INST-19 $window, type x $fontScale, $targets, Back $hasBack: ${dp(area.height)} for the content")
+                Log.i(TAG, "TP-INST-19 $window, type x $fontScale, $targets, $top, scanning $scanning: ${dp(area.height)} for the content")
             }
         }
     }
@@ -89,9 +110,33 @@ class ScreenRoomTest {
     fun theContentKeepsWhatItRemembersWhenThePhoneIsTurned() {
         showCases(rebuild = false)
         repeat(2) { compose.onNode(hasText(COUNTER, substring = true) and hasClickAction()).performClick() }
-        compose.runOnIdle { case = case.copy(window = SIDEWAYS) }
-        compose.waitForIdle()
-        compose.onNode(hasText("$COUNTER 2") and hasClickAction()).assertExists("The content was built anew")
+        // The phone is turned, scanning comes and goes, the phone is turned back, and on Home the pause button comes.
+        val home = case.copy(top = Top.NOTHING)
+        for (next in listOf(case.copy(window = SIDEWAYS), case.copy(window = SIDEWAYS, scanning = true), case.copy(scanning = true), home, home.copy(top = Top.PAUSE_ONLY))) {
+            compose.runOnIdle { case = next }
+            compose.waitForIdle()
+            compose.onNode(hasText("$COUNTER 2") and hasClickAction()).assertExists("The content was built anew for $next")
+        }
+    }
+
+    /** Neither Back nor the title, however wide the pause button is in a language and type size. */
+    private fun assertNothingLiesUnderThePauseButton(case: Case) {
+        val pause = compose.onNode(hasText(PAUSE) and hasClickAction()).fetchSemanticsNode()
+        val others = compose.onAllNodes(hasClickAction() or isHeading()).fetchSemanticsNodes().filter { it.id != pause.id }.map { it.boundsInRoot }
+        val place = pause.boundsInRoot.deflate(ROUNDING.value * pixelsPerDp)
+        assertTrue("The pause button $place covers something in $case: $others", others.none { it.overlaps(place) })
+    }
+
+    /** At the left of a sideways window, over its whole height, and otherwise at the bottom, over its whole width. */
+    private fun assertTheSelectBarStandsFree(case: Case) {
+        val bar = compose.onNode(button(R.string.core_ui_scan_select)).fetchSemanticsNode()
+        assertTrue("The Select bar is cut in $case", bar.isWhole())
+        val place = bar.boundsInRoot
+        val shorter = dp(minOf(place.width, place.height))
+        assertTrue("The Select bar is only $shorter wide in $case", shorter >= SELECT_BAR * case.targets.factor - ROUNDING)
+        val others = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().filter { it.id != bar.id }.map { it.boundsInRoot }
+        assertTrue("The Select bar $place covers a control in $case: $others", others.none { it.overlaps(place) })
+        assertEquals("Whether the Select bar stands upright in $case", case.isSideways, place.height > place.width)
     }
 
     private fun assertTheLastChoiceCanBeReached(case: Case) {
@@ -134,11 +179,21 @@ class ScreenRoomTest {
 
     @Composable
     private fun Screen(shown: Case) {
-        EyeAccessScreen(title = LONG_TITLE, modifier = Modifier.size(shown.window), onBack = if (shown.hasBack) ({}) else null) {
-            var count by remember { mutableIntStateOf(0) }
-            DwellButton(onClick = { count++ }, gazeId = "test.counter", modifier = Modifier.fillMaxWidth()) { ButtonLabel("$COUNTER $count") }
-            for (choice in listOf("Second", "Third", "Fourth", LAST_CHOICE)) {
-                DwellButton(onClick = { chosen = choice }, gazeId = "test.$choice", modifier = Modifier.fillMaxWidth()) { ButtonLabel(choice) }
+        ScreensWithSelectBar(shown.scanning, paused = false, Modifier.size(shown.window)) {
+            CompositionLocalProvider(LocalPauseButtonShown provides shown.hasPause) {
+                EyeAccessScreen(title = LONG_TITLE, onBack = if (shown.top == Top.BACK) ({}) else null) {
+                    var count by remember { mutableIntStateOf(0) }
+                    DwellButton(onClick = { count++ }, gazeId = "test.counter", modifier = Modifier.fillMaxWidth()) { ButtonLabel("$COUNTER $count") }
+                    for (choice in listOf("Second", "Third", "Fourth", LAST_CHOICE)) {
+                        DwellButton(onClick = { chosen = choice }, gazeId = "test.$choice", modifier = Modifier.fillMaxWidth()) { ButtonLabel(choice) }
+                    }
+                }
+            }
+            if (shown.hasPause) {
+                // In the place of the gaze pause button, as the app puts it over its screens, and as wide as it may ever be.
+                DwellButton(onClick = {}, gazeId = "test.pause", modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).endHalf().fillMaxWidth()) {
+                    ButtonLabel(PAUSE)
+                }
             }
         }
     }
@@ -156,6 +211,7 @@ class ScreenRoomTest {
 
         /** The longest title of the app: the results of the typing test. */
         const val LONG_TITLE = "Αποτελέσματα δοκιμής πληκτρολόγησης"
+        const val PAUSE = "Παύση"
         const val COUNTER = "Pressed"
         const val LAST_CHOICE = "Last"
         const val LARGEST_TYPE = 2f
@@ -167,7 +223,13 @@ class ScreenRoomTest {
         val SMALL_SIDEWAYS = DpSize(520.dp, 296.dp)
         val SIDEWAYS = DpSize(592.dp, 336.dp)
 
-        /** The height of large targets, the default, less what rounding to pixels can take. */
-        val LEAST_BUTTON = 79.dp
+        /** What rounding to pixels can take. */
+        val ROUNDING = 1.dp
+
+        /** The height of large targets, the default. */
+        val LEAST_BUTTON = 80.dp - ROUNDING
+
+        /** The shorter side of the Select bar at the standard target size (ADR-036). */
+        val SELECT_BAR = 96.dp
     }
 }
