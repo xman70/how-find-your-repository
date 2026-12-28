@@ -68,9 +68,9 @@ import eyeaccess.feature.keyboard.R as KeyboardR
  * languages of the app, on a small phone upright and held sideways and on the whole screen, and with
  * the phone's largest type. Every layout of every label counts, also of the few words that stand in
  * the place of *Speak* when it cannot speak. Only a long suggested word may be shortened, in its
- * middle. Above the answers, the sentence that Help calls no one is whole too, and so are the title
- * and the button of the rest reminder. The words of the other screens have their own test
- * ([WholeWordsTest]).
+ * middle. Above the answers, all of the help can be read at once, and after an answer still the
+ * sentence that Help calls no one. The title and the button of the rest reminder are whole too. The
+ * words of the other screens have their own test ([WholeWordsTest]).
  */
 @RunWith(AndroidJUnit4::class)
 class LabelsTest {
@@ -146,18 +146,32 @@ class LabelsTest {
         for (language in LANGUAGES) {
             for (size in listOf(SMALL_SCREEN, null, SMALL_LANDSCAPE)) {
                 for ((fontScale, targets) in listOf(1f to TargetScale.LARGE, LARGEST_TYPE to TargetScale.LARGE, 1f to TargetScale.EXTRA_LARGE)) {
-                    show("Quick answers with $targets targets", language, size, fontScale, targets) {
+                    // Without a voice the help is longest. On the smallest phone it is then whole with *Large* targets.
+                    val speech = if (targets == TargetScale.LARGE) FixedVoices.NO_LANGUAGE else null
+                    show("Quick answers with $targets targets, speech: $speech", language, size, fontScale, targets) {
                         QuickAnswersScreen(
                             frames = remember { MutableStateFlow(null) },
                             reducedMotion = true,
-                            speech = null,
+                            speech = speech,
                             onRecalibrate = {},
                             onBack = {},
                         )
                     }
                     val answer = text(CalibrationR.string.quick_recalibrate)
                     await(hasText(answer) and hasClickAction(), "The answer \"$answer\"")
-                    checkBeginning(text(CalibrationR.string.quick_help_note))
+                    val note = text(CalibrationR.string.quick_help_note)
+                    val typed = if (language == "el") KeyboardLanguage.GREEK else KeyboardLanguage.ENGLISH
+                    val silent = speech?.let { "${wordsForSpeech(typed, it)}." }
+                    checkBeginning(listOfNotNull(note, silent, text(CalibrationR.string.quick_help_still)).joinToString(" "))
+
+                    val yes = text(CalibrationR.string.quick_yes)
+                    compose.onNode(hasText(yes) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+                    val shown = hasText(yes) and !hasClickAction()
+                    await(shown, "The chosen answer")
+                    checkBeginning(note)
+                    val helpEnd = compose.onNode(hasText(note, substring = true)).fetchSemanticsNode().boundsInRoot.bottom
+                    val answerTop = compose.onNode(shown).fetchSemanticsNode().boundsInRoot.top
+                    if (helpEnd > answerTop + 1f) problems += "The help ends at $helpEnd, below the top of the chosen answer at $answerTop ($showing)"
                 }
             }
         }

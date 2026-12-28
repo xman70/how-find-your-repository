@@ -73,7 +73,7 @@ class SpeechTest : ReleaseTest() {
         openPracticeField("practice_field_message")
         keyboard.select("keyboard_key_language_to_greek")
         keyboard.type("Ναι")
-        val noVoice = app.texts["core_ui_speech_no_voice_brief", app.texts["core_ui_speech_language_el"]]
+        val noVoice = noVoiceFor("core_ui_speech_language_el", brief = true)
         app.awaitCondition("the note that there is no Greek voice") { app.shows(noVoice) }
         Screenshots.save("en-27-no-greek-voice")
 
@@ -98,7 +98,7 @@ class SpeechTest : ReleaseTest() {
         back()
         awaitHome()
         openFromHome("home_quick_answers", "quick_title")
-        val noVoice = noVoiceFor("core_ui_speech_language_en")
+        val noVoice = noVoiceFor("core_ui_speech_language_en", brief = true)
         fun saysSo() = app.attempt { app.all(By.textContains(noVoice)).firstOrNull() } != null
         app.awaitCondition("the note that there is no English voice") { saysSo() }
         Screenshots.save("en-28-quick-answers-without-a-voice")
@@ -127,7 +127,8 @@ class SpeechTest : ReleaseTest() {
         app.awaitHeading(app.texts[heading])
     }
 
-    private fun noVoiceFor(language: String): String = app.texts["core_ui_speech_no_voice", app.texts[language]]
+    private fun noVoiceFor(language: String, brief: Boolean = false): String =
+        app.texts[if (brief) "core_ui_speech_no_voice_brief" else "core_ui_speech_no_voice", app.texts[language]]
 
     /** The [count]th text at the engine, after making sure that it is the right one and the last. */
     private fun assertSpoken(count: Int, voice: String, text: String): TestSpeechEngine.Spoken {

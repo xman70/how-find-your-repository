@@ -62,7 +62,7 @@ class BrowserTest : ReleaseTest() {
 
     /**
      * Android builds the screen anew, and the open page has to stay. On a phone held sideways its
-     * buttons stand beside it; below it, they left it a third of the height, and Area selection had
+     * buttons stand beside it. Below it, they left it two fifths of the height at most, and Area selection had
      * nothing to choose.
      */
     private fun assertThePageStaysWhenTheDeviceIsTurned(address: String) {

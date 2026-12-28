@@ -622,7 +622,7 @@ internal fun Modifier.blockTouches(): Modifier = pointerInput(Unit) {
     }
 }
 
-/** The least width that websites are commonly laid out for. */
+/** Down to this width a website should need no scrolling sideways (WCAG 2.1, success criterion 1.4.10). */
 private val PAGE_WIDTH = 320.dp
 
 /** Of the buttons beside the page. In the least width three stand in a row, as wide as the four below a page of 320 dp. */
