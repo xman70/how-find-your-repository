@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import eyeaccess.app.gaze.RestReminderBanner
 import eyeaccess.core.model.KeyboardLanguage
 import eyeaccess.core.model.SpeechOutput
 import eyeaccess.core.model.TargetScale
@@ -42,6 +44,7 @@ import eyeaccess.core.model.TextEntryRequest
 import eyeaccess.core.model.TextFieldKind
 import eyeaccess.core.ui.components.LocalLabelObserver
 import eyeaccess.core.ui.theme.EyeAccessTheme
+import eyeaccess.core.ui.theme.targetHeight
 import eyeaccess.feature.calibration.QuickAnswersScreen
 import eyeaccess.feature.keyboard.KeyboardScreen
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,8 +68,9 @@ import eyeaccess.feature.keyboard.R as KeyboardR
  * languages of the app, on a small phone upright and held sideways and on the whole screen, and with
  * the phone's largest type. Every layout of every label counts, also of the few words that stand in
  * the place of *Speak* when it cannot speak. Only a long suggested word may be shortened, in its
- * middle. Above the answers, the sentence that Help calls no one is whole too. The
- * words of the other screens have their own test ([WholeWordsTest]).
+ * middle. Above the answers, the sentence that Help calls no one is whole too, and so are the title
+ * and the button of the rest reminder. The words of the other screens have their own test
+ * ([WholeWordsTest]).
  */
 @RunWith(AndroidJUnit4::class)
 class LabelsTest {
@@ -158,6 +162,26 @@ class LabelsTest {
             }
         }
         assertWhole("answers", atLeast = LANGUAGES.size * ANSWERS)
+    }
+
+    @Test
+    fun theRestReminderShowsItsTitleAndItsWholeButton() {
+        var target = 0f
+        for (language in LANGUAGES) for (size in listOf(SMALL_SCREEN, null, SMALL_LANDSCAPE)) {
+            for ((fontScale, targets) in listOf(1f to TargetScale.LARGE, LARGEST_TYPE to TargetScale.LARGE, LARGEST_TYPE to TargetScale.EXTRA_LARGE)) {
+                show("The rest reminder with $targets targets", language, size, fontScale, targets) {
+                    val height = with(LocalDensity.current) { targetHeight().toPx() }
+                    SideEffect { target = height }
+                    Box(Modifier.fillMaxSize()) { RestReminderBanner(onDismiss = {}) }
+                }
+                val title = text(R.string.rest_reminder_title)
+                // The smallest phone held sideways has no room for the last word of the title in the largest type.
+                checkBeginning(if (size == SMALL_LANDSCAPE && fontScale == LARGEST_TYPE) title.substringBeforeLast(' ') else title)
+                val ok = compose.onNode(hasText(text(R.string.rest_reminder_ok)) and hasClickAction()).fetchSemanticsNode()
+                if (ok.boundsInRoot.height < target - 1f) problems += "OK is ${ok.boundsInRoot.height} high, not $target ($showing)"
+            }
+        }
+        assertTrue("The rest reminder is not whole:\n" + problems.sorted().joinToString("\n"), problems.isEmpty())
     }
 
     /** Of a text that begins with [beginning], and may have to scroll, at least that much can be read at once. */

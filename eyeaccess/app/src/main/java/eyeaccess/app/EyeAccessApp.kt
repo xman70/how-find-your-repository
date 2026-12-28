@@ -49,7 +49,6 @@ import eyeaccess.core.ui.components.endHalf
 import eyeaccess.core.ui.gaze.InteractionHost
 import eyeaccess.core.ui.gaze.ScanHighlight
 import eyeaccess.core.ui.theme.EyeAccessTheme
-import eyeaccess.core.ui.theme.targetHeight
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -248,14 +247,7 @@ private fun GazeRoot(
                         )
                     }
                     if (restDue && !dotsShown) {
-                        // Below the pause button, which stays reachable.
-                        RestReminderBanner(
-                            onDismiss = { restDue = false },
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .safeDrawingPadding()
-                                .padding(start = 8.dp, end = 8.dp, top = targetHeight() + 16.dp),
-                        )
+                        RestReminderBanner(onDismiss = { restDue = false })
                     }
                 },
                 overAll = {
