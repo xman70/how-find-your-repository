@@ -1,20 +1,18 @@
 package eyeaccess.core.ui.components
 
-import androidx.compose.foundation.ScrollState
-import kotlinx.coroutines.launch
-import eyeaccess.core.ui.theme.LocalReducedMotion
-import androidx.compose.ui.layout.layout
-import kotlin.math.roundToInt
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -22,28 +20,43 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eyeaccess.core.ui.R
+import eyeaccess.core.ui.theme.LocalReducedMotion
 import eyeaccess.core.ui.theme.targetHeight
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
  * Standard screen layout, kept clear of the system bars and display cutouts:
  *
- * - a fixed header with the on-screen Back target and the heading, which never scrolls out of
- *   reach (the Back target is the second back route next to the system gesture, which a gaze
- *   user cannot perform; PROJECT_PLAN.md Phase 1);
+ * - a fixed header with the on-screen Back target and the heading (the Back target is the second
+ *   back route next to the system gesture, which a gaze user cannot perform; PROJECT_PLAN.md Phase 1);
  * - the content, which scrolls;
  * - when the content is taller than the space, fixed "Scroll up" and "Scroll down" targets that
  *   move it by most of a screen, so that it can be read and reached by gaze alone.
+ *
+ * The content's room comes first. In very large type, or on a small phone, the heading scrolls with
+ * the content; without Back it stands beside the gaze pause button, in smaller type. On a phone held
+ * sideways the scroll targets stand beside the content too. Back and the scroll targets are always
+ * in view, because without a touch nothing else leads out of a screen or through it.
  */
 @Composable
 fun EyeAccessScreen(
@@ -55,65 +68,128 @@ fun EyeAccessScreen(
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
     val reducedMotion = LocalReducedMotion.current
+    val scroll: (Boolean) -> Unit = { down -> scope.launch { scrollState.page(down, reducedMotion) } }
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
-            Column(
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                if (onBack != null) {
-                    DwellButton(onClick = onBack, gazeId = "screen.back", modifier = Modifier.startHalf(), style = DwellButtonStyle.Secondary) {
-                        ButtonLabel(stringResource(R.string.core_ui_back))
+        BoxWithConstraints(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
+            val low = isLowWindow(maxWidth, maxHeight)
+            val titleStays = !low && titleLeavesRoom(title, hasBack = onBack != null, maxWidth, maxHeight)
+            Column(modifier = Modifier.fillMaxSize()) {
+                ScreenTop(title, onBack, titleStays)
+                // One place for the content in every form, so that it keeps what it remembers when the
+                // phone is turned.
+                Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .verticalScroll(scrollState)
+                            .padding(horizontal = SIDE_PADDING, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        if (!titleStays && onBack != null) ScreenTitle(title)
+                        content()
+                    }
+                    if (low && scrollState.maxValue > 0) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(BESIDE_SHARE).fillMaxHeight().padding(end = 8.dp, bottom = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            ScrollButton(down = false, scrollState, scroll, Modifier.weight(1f).fillMaxWidth(), fitted = true)
+                            ScrollButton(down = true, scrollState, scroll, Modifier.weight(1f).fillMaxWidth(), fitted = true)
+                        }
                     }
                 }
-                Text(
-                    text = title,
-                    // Without Back the heading is as high as a button, so that the content begins and
-                    // scrolls below the gaze pause button at the top right.
-                    modifier = Modifier
-                        .then(if (onBack == null) Modifier.heightIn(min = targetHeight()).wrapContentHeight() else Modifier)
-                        .semantics { heading() },
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(scrollState)
-                    .padding(horizontal = 24.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                content = content,
-            )
-            if (scrollState.maxValue > 0) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    DwellButton(
-                        onClick = { scope.launch { scrollState.page(down = false, reducedMotion) } },
-                        gazeId = "screen.scrollUp",
-                        enabled = scrollState.canScrollBackward,
-                        style = DwellButtonStyle.Secondary,
-                        modifier = Modifier.weight(1f),
+                if (!low && scrollState.maxValue > 0) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = SIDE_PADDING, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        ButtonLabel(stringResource(R.string.core_ui_scroll_up))
-                    }
-                    DwellButton(
-                        onClick = { scope.launch { scrollState.page(down = true, reducedMotion) } },
-                        gazeId = "screen.scrollDown",
-                        enabled = scrollState.canScrollForward,
-                        style = DwellButtonStyle.Secondary,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        ButtonLabel(stringResource(R.string.core_ui_scroll_down))
+                        ScrollButton(down = false, scrollState, scroll, Modifier.weight(1f))
+                        ScrollButton(down = true, scrollState, scroll, Modifier.weight(1f))
                     }
                 }
             }
         }
     }
 }
+
+/** Back, and the heading where [titleStays]. At least as high as the gaze pause button at the top right, so that nothing scrolls below it. */
+@Composable
+private fun ScreenTop(title: String, onBack: (() -> Unit)?, titleStays: Boolean) {
+    Column(
+        modifier = Modifier.padding(start = SIDE_PADDING, end = SIDE_PADDING, top = if (titleStays) 16.dp else 8.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        if (onBack != null) {
+            DwellButton(onClick = onBack, gazeId = "screen.back", modifier = Modifier.startHalf(), style = DwellButtonStyle.Secondary) {
+                ButtonLabel(stringResource(R.string.core_ui_back))
+            }
+        }
+        if (titleStays) {
+            ScreenTitle(title, if (onBack == null) Modifier.heightIn(min = targetHeight()).wrapContentHeight() else Modifier)
+        } else if (onBack == null) {
+            FittedLabel(
+                text = title,
+                maxSize = with(LocalDensity.current) { MaterialTheme.typography.headlineMedium.fontSize.toDp() },
+                modifier = Modifier.startHalf().height(targetHeight()).semantics(mergeDescendants = true) { heading() },
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+    }
+}
+
+/** In very large type a long word is wider than a small phone; it then gets smaller and stays whole. */
+@Composable
+private fun ScreenTitle(title: String, modifier: Modifier = Modifier) {
+    ButtonLabel(title, modifier.semantics { heading() }, MaterialTheme.typography.headlineMedium)
+}
+
+/** @param fitted for a button whose height does not follow its label. */
+@Composable
+private fun ScrollButton(down: Boolean, state: ScrollState, onScroll: (Boolean) -> Unit, modifier: Modifier, fitted: Boolean = false) {
+    DwellButton(
+        onClick = { onScroll(down) },
+        gazeId = if (down) "screen.scrollDown" else "screen.scrollUp",
+        enabled = if (down) state.canScrollForward else state.canScrollBackward,
+        style = DwellButtonStyle.Secondary,
+        modifier = modifier,
+    ) {
+        val label = stringResource(if (down) R.string.core_ui_scroll_down else R.string.core_ui_scroll_up)
+        if (fitted) FittedLabel(label, with(LocalDensity.current) { LocalTextStyle.current.fontSize.toDp() }) else ButtonLabel(label)
+    }
+}
+
+/**
+ * Whether the content keeps room for two buttons when the heading stays above it: less can hardly be
+ * read or used. The scroll targets count with labels of two lines, which they have in large type.
+ */
+@Composable
+private fun titleLeavesRoom(title: String, hasBack: Boolean, width: Dp, height: Dp): Boolean {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val type = MaterialTheme.typography
+    val target = targetHeight()
+    return remember(title, hasBack, width, height, measurer, density, type, target) {
+        val ofTitle = with(density) {
+            val lines = Constraints(maxWidth = (width - SIDE_PADDING * 2).roundToPx().coerceAtLeast(0))
+            measurer.measure(title, type.headlineMedium, constraints = lines).size.height.toDp()
+        }
+        val top = if (hasBack) target + 16.dp + ofTitle else maxOf(target, ofTitle)
+        val scrollButtons = maxOf(target, type.labelLarge.lineHeightIn(density) * 2 + 24.dp)
+        height - (24.dp + top) - (scrollButtons + 16.dp) >= target * 2 + 32.dp
+    }
+}
+
+/**
+ * Whether a window is so low that the controls belong beside the content, as on nearly every phone
+ * held sideways. Android calls a height of less than 480 dp "compact".
+ */
+fun isLowWindow(width: Dp, height: Dp): Boolean = height < 480.dp && width > height
+
+private val SIDE_PADDING = 24.dp
+
+/** The share of the width for the scroll targets beside the content. */
+private const val BESIDE_SHARE = 0.3f
 
 /**
  * At most the left half of the width: for the control at the top left of a screen, which is Back or
@@ -172,11 +248,7 @@ fun NoticeCard(
                 modifier = if (scroll == null) Modifier else Modifier.weight(1f, fill = false).verticalScroll(scroll),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(
-                    text = title,
-                    modifier = Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleMedium,
-                )
+                ButtonLabel(title, Modifier.semantics { heading() }, MaterialTheme.typography.titleMedium)
                 Text(text = body, style = MaterialTheme.typography.bodyLarge)
             }
             actions()

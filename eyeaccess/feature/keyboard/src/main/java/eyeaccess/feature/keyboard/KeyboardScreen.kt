@@ -58,6 +58,7 @@ import eyeaccess.core.model.TextFieldKind
 import eyeaccess.core.ui.components.ButtonLabel
 import eyeaccess.core.ui.components.DwellButton
 import eyeaccess.core.ui.components.DwellButtonStyle
+import eyeaccess.core.ui.components.isLowWindow
 import eyeaccess.core.ui.components.lineHeightIn
 import eyeaccess.core.ui.components.oneLineButtonHeight
 import eyeaccess.core.ui.components.startHalf
@@ -246,7 +247,7 @@ internal fun KeyboardPanel(
         }
         BoxWithConstraints(modifier = Modifier.fillMaxSize().then(inside)) {
             val question = openQuestion(state.snapshot)
-            if (maxHeight < LOW_WINDOW && maxWidth > maxHeight) {
+            if (isLowWindow(maxWidth, maxHeight)) {
                 val share = if (question == null) (sideShare * density.fontScale).coerceIn(sideShare, MAX_SIDE_SHARE) else MAX_SIDE_SHARE
                 val plan = rememberTextPlan(header, question, (maxWidth - COLUMN_GAP) * share, maxHeight, pitchAbove = null)
                 Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
@@ -434,9 +435,6 @@ const val MINIMUM_PITCH_CM: Double = 1.2
 private const val NOMINAL_DPI_PER_DENSITY = 160.0
 
 private val GAP = 8.dp
-
-/** A window lower than this is "compact" in Android's terms, as on nearly every phone held sideways. */
-private val LOW_WINDOW = 480.dp
 
 /** Between the texts and what stands beside them. */
 private val COLUMN_GAP = 12.dp
