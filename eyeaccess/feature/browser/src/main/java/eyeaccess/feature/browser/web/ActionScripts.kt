@@ -67,9 +67,9 @@ internal object ActionScripts {
 
     /**
      * Works a checkbox or round button that the website hides, by a click on its label
-     * (DECISIONS.md ADR-029). A tap would be less certain here: Chromium gives a tap to a link or
-     * a control up to 16 density-independent pixels away, and a label often holds a link. The
-     * label is first brought into view. Returns `true` when it was in reach and clicked.
+     * (DECISIONS.md ADR-029). A tap would be less certain here: Chromium looks for a link or a
+     * control in an area of 20 to 32 density-independent pixels around it, and a label often holds
+     * a link. The label is first brought into view. Returns `true` when it was in reach and clicked.
      */
     fun clickLabel(key: String, token: String): String =
         "(function () { 'use strict';" + find(key, token, "false") +
