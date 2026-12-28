@@ -806,6 +806,8 @@ W3C (n.d.a) *WCAG 2.1 Understanding Orientation* (source file of W3C's explanati
 
 W3C (n.d.b) *C40: Creating a two-color focus indicator to ensure sufficient contrast with all components* (source file of the technique). Available at: https://raw.githubusercontent.com/w3c/wcag/main/techniques/css/C40.html (Accessed: 24 December 2026). *(Added in Phase 8.)*
 
+W3C (n.d.c) *WCAG 2.1 Understanding Reflow* (source file of W3C's explanation of success criterion 1.4.10). Available at: https://raw.githubusercontent.com/w3c/wcag/main/understanding/21/reflow.html (Accessed: 28 December 2026). *(Added in Phase 8.)*
+
 Ward, D.J. and MacKay, D.J.C. (2002) 'Fast hands-free writing by gaze direction', *Nature*, 418, p. 838. doi: 10.1038/418838a.
 
 Wobbrock, J.O. and Myers, B.A. (2006) 'Analyzing the input stream for character-level errors in unconstrained text entry evaluations', *ACM Transactions on Computer-Human Interaction*. doi: 10.1145/1188816.1188819. *(Added in Phase 4.)*
