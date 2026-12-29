@@ -1,5 +1,5 @@
 {
-  "comment": "Third-party software and data in EyeAccess. The Notices screen shows this file, and scripts/third_party_notices.py compares it with what the release build contains (TEST_PLAN TP-REL-04). Only the script reads 'modules' (Maven group:artifact patterns), 'pomNames', 'pomExceptions', 'reason' and 'archiveTexts'. File names are paths in the app's assets.",
+  "comment": "Third-party software and data in LookPilot. The Notices screen shows this file, and scripts/third_party_notices.py compares it with what the release build contains (TEST_PLAN TP-REL-04). Only the script reads 'modules' (Maven group:artifact patterns), 'pomNames', 'pomExceptions', 'reason' and 'archiveTexts'. File names are paths in the app's assets.",
   "licences": [
     {
       "id": "apache-2.0",
@@ -149,7 +149,7 @@
       "licences": ["mit-checker-framework"],
       "modules": ["org.checkerframework:*"],
       "pomExceptions": {
-        "org.checkerframework:checker-compat-qual": "Its POM offers a choice: GPL 2 with the classpath exception, or the MIT License. EyeAccess uses it under the MIT License."
+        "org.checkerframework:checker-compat-qual": "Its POM offers a choice: GPL 2 with the classpath exception, or the MIT License. LookPilot uses it under the MIT License."
       }
     },
     {

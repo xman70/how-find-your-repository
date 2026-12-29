@@ -1,9 +1,9 @@
-# EyeAccess: Study protocol for intended users (Gate G6)
+# LookPilot: Study protocol for intended users (Gate G6)
 
 | Item | Entry |
 |---|---|
 | **Full title** | Usability, workload and safety of a camera-based eye-gaze, head-control and scanning interface on Android phones for adults with severe motor impairments: a descriptive mixed-methods study |
-| **Short title** | EyeAccess intended-user study |
+| **Short title** | LookPilot intended-user study |
 | **Protocol version** | Draft 0.4, 24 December 2026. Draft 0.1 (18 December 2026) was changed for the selection test and key sizes with head control (§1 item 8, §9.3, §9.4, §18); draft 0.2 (20 December 2026) and draft 0.3 (22 December 2026) for the build to study (§1 item 8). |
 | **Status** | **Draft for ethics review. Not submitted and not approved. No participant has been recruited and no data exists.** Nothing in this document reports a result. |
 | **App version studied** | 0.8.2-phase8 (commit `25b8fec` or later), or a later version fixed before the first session (§1, item 8). The version is recorded at every session and never changed during a participant's sessions. |
@@ -16,18 +16,18 @@
 
 **Related documents:** [Test plan](../TEST_PLAN.md) §8.2 sets the requirements this protocol meets · [Project plan](../PROJECT_PLAN.md) §4, Gate G6 · [Pilot protocol](PILOT_PROTOCOL.md), whose procedures this protocol adapts · [Device tests](DEVICE_TESTS.md), which run on the study phones first · [Decisions](../DECISIONS.md) ADR-007, ADR-015 and ADR-036 to ADR-042.
 
-> EyeAccess has **not** been tested with the people it is meant for. This protocol describes how such a test would be done. It does not show that the app is safe or suitable for anyone, and the app must not be described as ready for people with disabilities until a study like this one has been done and reported.
+> LookPilot has **not** been tested with the people it is meant for. This protocol describes how such a test would be done. It does not show that the app is safe or suitable for anyone, and the app must not be described as ready for people with disabilities until a study like this one has been done and reported.
 
 ---
 
 ## 1. Preconditions: nothing starts until all of these are met
 
 1. **Ethics approval** of this protocol and of every participant document: information sheets, consent forms, questionnaires and the interview guide, in each language used (owner decision D5).
-2. **Clinical partners** named, trained in EyeAccess (§8.4) and available for every session (D5).
+2. **Clinical partners** named, trained in LookPilot (§8.4) and available for every session (D5).
 3. **Regulatory status confirmed in writing** by a regulatory adviser, for each country where sessions take place. The adviser states whether the study is a clinical investigation of a medical device under Regulation (EU) 2017/745 (the MDR) or national law, and which authorisations it then needs. This moves the regulatory part of owner decision D7 forward from Phase 8 to before the study. The reasons:
    - Whether software is a medical device depends on the intended purpose the manufacturer states (Keutzer and Simonsson, 2020; Desteghe et al., 2026).
    - National authorities interpret the MDR differently for the same study: six of 14 countries placed one multinational trial outside the MDR, and the others applied different MDR routes to it (Desteghe et al., 2026).
-   - EyeAccess's documents say that it is not a medical device and make no medical claims (feasibility report §5.4). That is the project's position, not a regulatory determination.
+   - LookPilot's documents say that it is not a medical device and make no medical claims (feasibility report §5.4). That is the project's position, not a regulatory determination.
    - The text of the Regulation was not consulted for this draft, because its official site could not be reached from the build environment. The adviser checks this section against it.
 4. **Data protection** confirmed by the sponsor's data protection officer (§13.5).
 5. **Insurance or indemnity** for the sponsor and the investigators, as the sponsor requires.
@@ -47,7 +47,7 @@
 - In a telephone survey of 30 people with advanced ALS, the median daily use was 300 minutes. Seven of them (23.3%) used their device little, mainly because of eye-gaze tiredness and oculomotor dysfunction (Spataro et al., 2014).
 - In users with motor impairments who spelled through a browser-based interface over four sessions, an eye tracker gave a higher information transfer rate and a higher System Usability Scale (SUS) score than a P300 brain-computer interface, with lower workload (Pasqualotto et al., 2015).
 
-**The gap.** Those devices use infrared illumination and dedicated hardware. EyeAccess uses only an Android phone's front camera, which is far less accurate (feasibility report §2). It therefore also offers head control, camera-based scanning with one switch, and an experimental pursuit panel (ADR-036, ADR-037 and ADR-040). The Phase 3 to 5 pilots use adults without motor impairments, and results from such participants do not show that a gaze interface suits people with severe motor impairments (Istance, Vickers and Hyrskykari, 2012). Only a study with intended users can show whether, and for whom, EyeAccess works.
+**The gap.** Those devices use infrared illumination and dedicated hardware. LookPilot uses only an Android phone's front camera, which is far less accurate (feasibility report §2). It therefore also offers head control, camera-based scanning with one switch, and an experimental pursuit panel (ADR-036, ADR-037 and ADR-040). The Phase 3 to 5 pilots use adults without motor impairments, and results from such participants do not show that a gaze interface suits people with severe motor impairments (Istance, Vickers and Hyrskykari, 2012). Only a study with intended users can show whether, and for whom, LookPilot works.
 
 **Fatigue.** Eye-gaze tiredness limits the use of dedicated devices (Spataro et al., 2014), and digital eye strain may affect 50% or more of computer users (Sheppard and Wolffsohn, 2018). Sessions are therefore short, broken up and monitored (§11).
 
@@ -59,16 +59,16 @@
 
 ## 3. Aims, research questions and Gate G6
 
-**Aim.** To describe whether, how well and at what cost in effort adults with severe motor impairments can use EyeAccess to select controls, type short phrases and do basic web tasks, with which control method and settings, and what stops them.
+**Aim.** To describe whether, how well and at what cost in effort adults with severe motor impairments can use LookPilot to select controls, type short phrases and do basic web tasks, with which control method and settings, and what stops them.
 
 | No. | Research question | Main measures (§10) |
 |---|---|---|
 | RQ1 | Which control methods can each participant use to complete the core tasks (§9.7)? | Core-task completion, time, hints |
 | RQ2 | How accurate is gaze pointing for each participant in their usual position, and does it change during a session? | Calibration report; accuracy checks at the start and end of sessions |
 | RQ3 | What typing speed and error rate do participants reach, with which method? | Typing-test results (TP-UX-02, adapted) |
-| RQ4 | How usable, demanding and tiring do participants find EyeAccess? | SUS; Raw TLX (optional); tiredness and eye-discomfort ratings |
+| RQ4 | How usable, demanding and tiring do participants find LookPilot? | SUS; Raw TLX (optional); tiredness and eye-discomfort ratings |
 | RQ5 | What barriers and safety problems arise? | Observations; stop reasons; incidents |
-| RQ6 | What would EyeAccess need before it could be used in daily life? | Interview themes |
+| RQ6 | What would LookPilot need before it could be used in daily life? | Interview themes |
 
 **Gate G6** (project plan §4) needs: the study completed under ethics approval; SUS reported, with a design target of 70 or more; no safety incident (as defined in §12.4); and participants who do not reach G3-level gaze accuracy completing the core tasks through scanning or head control. The study is descriptive: it reports each participant's results and does not test hypotheses. G6 is assessed from those results (§14.4).
 
@@ -103,7 +103,7 @@
 
 ### 5.3 Exclusion criteria
 
-1. Photosensitive epilepsy reported by the participant or their clinician. EyeAccess shows no flashing content, but sessions involve sustained looking at a screen; the same rule applies in the pilots.
+1. Photosensitive epilepsy reported by the participant or their clinician. LookPilot shows no flashing content, but sessions involve sustained looking at a screen; the same rule applies in the pilots.
 2. An eye condition for which the participant's clinician advises against sustained screen use.
 3. Acute illness or medical instability, as judged by the clinical team. The person may join later.
 4. A set-up in which the phone cannot be mounted safely (§8.2).
@@ -134,12 +134,12 @@
 
 - An **information sheet** in plain language, in English or Greek, with the key points of Appendix D. It is available in large print, in an easy-read version with pictures, and as a file that can be read on the participant's own device or AAC system.
 - The format for each person is chosen with the speech and language therapist, who asks the participant which format they prefer (Jayes and Palmer, 2014).
-- A short **demonstration** of EyeAccess by the investigator, on the study phone, so that the participant sees what the sessions involve.
+- A short **demonstration** of LookPilot by the investigator, on the study phone, so that the participant sees what the sessions involve.
 
 ### 7.2 The consent conversation
 
 1. **Present:** the investigator; the speech and language therapist or another clinical partner who knows the participant's communication method; and, if the participant wishes, a **helper** of their choice (a family member, a carer or a friend). The helper supports communication; the decision is the participant's (Stein and Brady Wagner, 2006).
-2. **Communication:** the participant's own method throughout: speech, AAC, an alphabet board, partner-assisted scanning, or yes and no signals. **EyeAccess is never used for the consent conversation**, because it is the thing being studied.
+2. **Communication:** the participant's own method throughout: speech, AAC, an alphabet board, partner-assisted scanning, or yes and no signals. **LookPilot is never used for the consent conversation**, because it is the thing being studied.
 3. **Pace:** the conversation may be split across visits. Each key point is presented in turn, and the participant may ask questions.
 4. **Checking understanding:** the investigator asks short questions about the key points (Appendix C), for example "Can you stop whenever you want?" and "Does the app record pictures of your face?". Misunderstandings are explained again. If understanding cannot be shown, the person is not enrolled and is thanked.
 5. **Decision:** the participant states their decision by their own method. A decision not to take part is accepted without further persuasion.
@@ -154,8 +154,8 @@
 ### 7.4 Ongoing consent and the stop signal
 
 - **Ongoing consent:** at the start of every session, the investigator asks whether the participant still wants to take part, and watches during the session for signs that they do not, such as turning away, closing the eyes for long periods or signs of distress (Cameron and Murphy, 2007). Any sign of dissent pauses the session, and the investigator asks.
-- **Stop signal:** before the first task of the first session, the participant, the clinical partner and the investigator agree a stop signal that **does not depend on EyeAccess**: a word, a sound, a symbol on the participant's own AAC, a gesture, or the participant's established "no" signal. It is tested before any task. For a participant whose only reliable signal is with the eyes (including blinks), that signal is used for the stop signal, and the investigator or clinical partner watches the participant's face throughout. This signal belongs to the participant's own communication; it is not a selection method of EyeAccess, where blinking is never the default (ADR-007).
-- The participant's **own communication aid stays within reach or sight, switched on and usable, throughout every session**. EyeAccess is never the only channel of communication.
+- **Stop signal:** before the first task of the first session, the participant, the clinical partner and the investigator agree a stop signal that **does not depend on LookPilot**: a word, a sound, a symbol on the participant's own AAC, a gesture, or the participant's established "no" signal. It is tested before any task. For a participant whose only reliable signal is with the eyes (including blinks), that signal is used for the stop signal, and the investigator or clinical partner watches the participant's face throughout. This signal belongs to the participant's own communication; it is not a selection method of LookPilot, where blinking is never the default (ADR-007).
+- The participant's **own communication aid stays within reach or sight, switched on and usable, throughout every session**. LookPilot is never the only channel of communication.
 
 ### 7.5 Withdrawal
 
@@ -169,18 +169,18 @@
 
 ### 8.1 Study phones and app
 
-- Phones from the device matrix in the test plan (§9), each passing the device tests listed in §1. The make, model, Android version and EyeAccess version are recorded at each session.
-- EyeAccess is installed **only on the study phones**. Nothing is installed on, or changed in, the participant's own devices.
+- Phones from the device matrix in the test plan (§9), each passing the device tests listed in §1. The make, model, Android version and LookPilot version are recorded at each session.
+- LookPilot is installed **only on the study phones**. Nothing is installed on, or changed in, the participant's own devices.
 - Each participant uses one study phone for all their sessions where possible. Before a phone is given to a new participant, the investigator selects *Settings*, *Delete all data* and confirms. At the end of each participant's last session, the same is done.
 - The app is used in the participant's language: chosen in the app's *Language* setting on Android 13 and later, or in the phone's settings on Android 9 to 12 (ADR-042).
-- EyeAccess cannot unlock a phone. It keeps the screen on while it follows the participant's eyes or head, but a member of the team must be present to unlock the phone if someone presses its power button or if eye control is turned off.
+- LookPilot cannot unlock a phone. It keeps the screen on while it follows the participant's eyes or head, but a member of the team must be present to unlock the phone if someone presses its power button or if eye control is turned off.
 
 ### 8.2 Mounting and position
 
 - The occupational therapist chooses and positions the mount (for example, a clamp arm on a wheelchair, bed or table), so that the phone is 30 to 40 cm from the participant's eyes, facing them, in portrait, with screen rotation locked.
 - The mount must not be able to fall on the participant, press on them or block their view of their own communication aid. The occupational therapist checks it before each task.
 - Ordinary indoor light, with no bright window behind the participant.
-- *Camera setup* in EyeAccess is used to check the position before calibrating or setting up head control.
+- *Camera setup* in LookPilot is used to check the position before calibrating or setting up head control.
 
 ### 8.3 Switches
 
@@ -206,7 +206,7 @@ Before the first session, each investigator and clinical partner:
 
 ### 9.1 Overview
 
-| Visit | Content | Active use of EyeAccess |
+| Visit | Content | Active use of LookPilot |
 |---|---|---|
 | Visit 0: screening and consent | Eligibility; information; consent (§7); agreeing the stop signal; demonstration | None by the participant |
 | Session 1: set-up and selection | Positioning; trying the control methods the clinical partner suggests; calibration or head-control set-up; selection test or core tasks CT1 and CT2 | At most 30 minutes |
@@ -216,7 +216,7 @@ Before the first session, each investigator and clinical partner:
 
 - **Session length:** at most 60 minutes including set-up and breaks, and **at most 30 minutes of active use**, unless the clinical partner sets a shorter limit before the session. The participant may always stop earlier. These limits are proposals for the committee and the clinical partners; the limits used are recorded.
 - **Breaks:** at least every 10 minutes of active use, and whenever the participant asks (§11).
-- **Touch by the team:** the investigator touches the phone only to start a test, to recover from a state the participant cannot leave, or when the participant asks. Every touch is recorded. All EyeAccess controls also work by touch, so the team can always recover.
+- **Touch by the team:** the investigator touches the phone only to start a test, to recover from a state the participant cannot leave, or when the participant asks. Every touch is recorded. All LookPilot controls also work by touch, so the team can always recover.
 - **Ratings at every session:** tiredness and eye discomfort (§10.1) at the start, at every break and at the end.
 - **Accuracy checks:** with eye gaze, *Check eye-control accuracy* at the start and the end of each session after Session 1 (TP-ACC-05, adapted).
 
@@ -226,7 +226,7 @@ Before the first session, each investigator and clinical partner:
 2. Information and the consent conversation (§7). If the participant agrees, consent is recorded (§7.3).
 3. The stop signal is agreed and tested (§7.4).
 4. The investigator records, with the participant's agreement: age band (18–39, 40–59, 60–79, 80 or over); diagnosis group; usual access method and communication aid; glasses or lenses (yes or no); language. Nothing else about the participant is recorded.
-5. Demonstration of EyeAccess by the investigator.
+5. Demonstration of LookPilot by the investigator.
 
 ### 9.3 Session 1: set-up and selection
 
@@ -234,7 +234,7 @@ Before the first session, each investigator and clinical partner:
 2. Positioning (§8.2) and *Camera setup*.
 3. **Eye gaze**, if the participant has voluntary eye movements: *Calibrate eye control*; save; transcribe the calibration report (median error in cm and degrees, RMS precision, data loss, recommended target size). If the report says that the pointer hardly follows the eyes (ADR-053), that is a result about the app, not about the participant, and is recorded; the participant decides whether to calibrate once more, to go on to step 5 or 6, or to stop. Otherwise the *Selection test (pilot)*: the 3 × 6 grid, then the 2 × 4 grid, 30 prompted targets each, as in the pilot protocol §3 step 4, without the reading passage. A grid is skipped if the participant or the clinical partner asks.
 4. **G3-level accuracy** is noted for each participant who used eye gaze: met if they reach at least 90% correct selections on the 3 × 6 grid, a median error of 1.5 cm or less and an RMS precision of 0.5 cm or less (project plan §4, G3).
-5. **Head control**, if the clinical partner suggests it, or if eye gaze did not reach G3-level accuracy and the participant wishes to try it: *Settings*, *Control methods*, *Set up head control*; read the screen's explanation that head control follows the head, not the eyes; *Set the centre*; choose the head turn (10 to 30 degrees) with the occupational therapist. EyeAccess then asks *Keep head control?* and returns to eye gaze if nobody answers (ADR-037); the investigator explains this beforehand. Then the *Selection test (pilot)* with head control: the 3 × 6 grid, then the 2 × 4 grid, as in step 3. The grid sized from a calibration is not offered with head control, because its size comes from eye-gaze accuracy. These results describe head control; G3-level accuracy (step 4) is noted for eye gaze only.
+5. **Head control**, if the clinical partner suggests it, or if eye gaze did not reach G3-level accuracy and the participant wishes to try it: *Settings*, *Control methods*, *Set up head control*; read the screen's explanation that head control follows the head, not the eyes; *Set the centre*; choose the head turn (10 to 30 degrees) with the occupational therapist. LookPilot then asks *Keep head control?* and returns to eye gaze if nobody answers (ADR-037); the investigator explains this beforehand. Then the *Selection test (pilot)* with head control: the 3 × 6 grid, then the 2 × 4 grid, as in step 3. The grid sized from a calibration is not offered with head control, because its size comes from eye-gaze accuracy. These results describe head control; G3-level accuracy (step 4) is noted for eye gaze only.
 6. **Scanning**, if the clinical partner suggests it, or if neither eye gaze nor head control was usable for direct selection: *Control methods*, *Scanning*; choose the select input (§8.3) and the scanning step time with the clinical partner, starting at the default of 1.5 seconds and making it longer if the participant needs more time to react (ADR-036). If the facial gesture switch is used, set it up on its screen and check, with *Try it*, that the gesture is detected when made and not otherwise.
 7. **Core tasks CT1 and CT2** (§9.7) with each method that the participant can use, in the order tried.
 8. Debrief: comfort, tiredness and anything confusing, by the participant's own method.
@@ -242,7 +242,7 @@ Before the first session, each investigator and clinical partner:
 ### 9.4 Session 2: typing
 
 1. Ongoing consent; ratings; positioning; with eye gaze, a new calibration (posture differs between days) or *Check eye-control accuracy*, as the participant prefers; with head control, *Set the centre again*.
-2. **Introduction** on *Try the keyboard*, as in the pilot protocol §6.3, step 3. The participant may type a few words of their own choice, which are not recorded and which EyeAccess does not keep.
+2. **Introduction** on *Try the keyboard*, as in the pilot protocol §6.3, step 3. The participant may type a few words of their own choice, which are not recorded and which LookPilot does not keep.
 3. **Core task CT3:** *Typing test (pilot)*, the participant's language, *Practice: 5 phrases*. Read out the screen's instruction. Transcribe the results screen (per phrase: words per minute, selections per character, error rate, corrections) before leaving it; take no photographs.
 4. **Optional:** one block of 10 phrases, if the participant wishes and the clinical partner agrees, with a break before it.
 5. Record the method and settings used, and the note the typing test showed about key size:
@@ -303,11 +303,11 @@ The clinical partner may set longer limits for a participant before the session;
 
 The tiredness and eye-discomfort ratings are simple numeric ratings used for monitoring (§11) and description. They are not validated instruments, and they are reported as such.
 
-EyeAccess **stores none of these numbers and exports nothing** (ADR-015). The investigator transcribes them from the screen before leaving it.
+LookPilot **stores none of these numbers and exports nothing** (ADR-015). The investigator transcribes them from the screen before leaving it.
 
 ### 10.2 Questionnaires
 
-- **System Usability Scale (SUS)** (Brooke, 1996), for EyeAccess as the participant used it, with the method they used most. Ten items, each rated from 1 (strongly disagree) to 5 (strongly agree), scored 0 to 100. The Greek version is that of Katsanos, Tselios and Xenos (2012). Bangor, Kortum and Miller (2009) give adjective ratings for interpreting scores; with few participants and an adapted administration, they are used only as context.
+- **System Usability Scale (SUS)** (Brooke, 1996), for LookPilot as the participant used it, with the method they used most. Ten items, each rated from 1 (strongly disagree) to 5 (strongly agree), scored 0 to 100. The Greek version is that of Katsanos, Tselios and Xenos (2012). Bangor, Kortum and Miller (2009) give adjective ratings for interpreting scores; with few participants and an adapted administration, they are used only as context.
 - **Raw NASA-TLX (optional):** the six workload ratings without the pairwise comparisons of the subscales (Hart, 2006), for the typing task. It is used only if the clinical partner and the participant judge that the ratings are not too demanding.
 - **Administration through AAC:**
   - The investigator reads each item aloud and shows it in large print, with the response options on a card.
@@ -318,7 +318,7 @@ EyeAccess **stores none of these numbers and exports nothing** (ADR-015). The in
 
 ### 10.3 Interview
 
-- **Topics:** what worked and what did not; which method the participant preferred and why; tiredness and comfort; set-up and positioning; whether and how they would use EyeAccess in daily life, and what it would need; anything else they want to say.
+- **Topics:** what worked and what did not; which method the participant preferred and why; tiredness and comfort; set-up and positioning; whether and how they would use LookPilot in daily life, and what it would need; anything else they want to say.
 - **Adaptations** (Wilson and Turner, 2024):
   - The participant answers by their own method, with time to compose answers.
   - The interview may be split across sittings, or answered in writing in the participant's own time and passed to the investigator through the clinical partner.
@@ -335,7 +335,7 @@ The clinical partner and the participant agree:
 
 - the maximum active time per session (§9.1), and shorter limits if needed;
 - the signs of tiredness or distress that this participant shows, and how the participant will signal them;
-- whether the EyeAccess rest reminder is turned on (*Control methods*, *Rest reminders*). It is the participant's choice and is off by default (ADR-039); the study's breaks do not depend on it.
+- whether the LookPilot rest reminder is turned on (*Control methods*, *Rest reminders*). It is the participant's choice and is off by default (ADR-039); the study's breaks do not depend on it.
 
 In 30 young adults reading on a tablet, 20-second breaks every 5, 10 or 20 minutes did not reduce symptoms compared with no break (Johnson and Rosenfield, 2022). The breaks of §9.1 therefore serve monitoring and the participant's comfort, not prevention; the 10-minute rule is a minimum, not a target.
 
@@ -367,7 +367,7 @@ After a stop, the clinical partner checks the participant. The investigator reco
 | Tiredness and eye strain | Short sessions; breaks; ratings; stop rules (§11) |
 | Neck strain with head control | Head turn chosen with the occupational therapist; small ranges allowed; breaks |
 | Frustration or distress when a method fails | Clear explanation that the app, not the participant, is being tested; the participant chooses what to try; stop rules |
-| Communication breakdown | Own communication aid kept available (§7.4); stop signal independent of EyeAccess |
+| Communication breakdown | Own communication aid kept available (§7.4); stop signal independent of LookPilot |
 | Equipment falling or pressing | Mount chosen and checked by the occupational therapist (§8.2) |
 | Unintended selections | Dwell is the default, not blinking (ADR-007); pause is always available; the browser opens only https pages and never another app (ADR-030) |
 | Mistaking Quick answers' Help for a call for help | Explained before use; Help calls no one (§9.5) |
@@ -377,9 +377,9 @@ After a stop, the clinical partner checks the participant. The investigator reco
 
 These working definitions are proposals. If the study is a clinical investigation under the MDR or national law (§1, item 3), the definitions and reporting rules that apply there replace them.
 
-- **Adverse event:** any unfavourable medical occurrence in a participant during a session or within 24 hours after it, whether or not related to EyeAccess or the study.
+- **Adverse event:** any unfavourable medical occurrence in a participant during a session or within 24 hours after it, whether or not related to LookPilot or the study.
 - **Serious adverse event:** an adverse event that leads to death, is life-threatening, leads to hospital admission or a longer stay, or causes lasting disability; or any other event that the ethics committee defines as serious.
-- **Device deficiency:** a failure of EyeAccess or the study equipment, for example a selection the participant did not intend that had an effect that mattered to them, the app not responding, the camera failing during a task, or a mount slipping.
+- **Device deficiency:** a failure of LookPilot or the study equipment, for example a selection the participant did not intend that had an effect that mattered to them, the app not responding, the camera failing during a task, or a mount slipping.
 - **Communication incident:** the participant could not communicate something important during a session, including a stop signal that was missed or not understood.
 - **Privacy incident:** any recording, storage or disclosure of information beyond what §13 allows, such as a photograph of the screen or of the participant.
 
@@ -388,12 +388,12 @@ These working definitions are proposals. If the study is a clinical investigatio
 1. The investigator records every adverse event, device deficiency, communication incident and privacy incident on the form in Appendix B on the day it happens, including expected ones such as tiredness.
 2. Serious adverse events, communication incidents and privacy incidents are reported to the chief investigator within 24 hours. The chief investigator reports serious adverse events to the ethics committee within the time the committee sets, and privacy incidents to the data protection officer at once.
 3. The clinical partner manages the participant's care; the study never delays it.
-4. **Pause rule:** after any serious adverse event that is possibly related to EyeAccess or the study, or any communication incident, all sessions stop until the chief investigator, the clinical partners and, if it requires, the ethics committee have reviewed it.
+4. **Pause rule:** after any serious adverse event that is possibly related to LookPilot or the study, or any communication incident, all sessions stop until the chief investigator, the clinical partners and, if it requires, the ethics committee have reviewed it.
 5. Device deficiencies are also recorded as issues for the development team, without any participant details.
 
 ### 12.4 Safety incidents for Gate G6
 
-For Gate G6, a **safety incident** is any serious adverse event, any adverse event judged at least possibly related to EyeAccess or to the study's procedures, any communication incident or any privacy incident. Expected, mild effects listed in §12.1 that resolve with rest within the session (such as tiredness or eye discomfort) are recorded and reported as adverse events, but they count as safety incidents only if they end a participant's involvement (§11.3) or last more than 24 hours. This reading of the gate's "no safety incident" is a proposal for the owner and the committee to confirm before the study.
+For Gate G6, a **safety incident** is any serious adverse event, any adverse event judged at least possibly related to LookPilot or to the study's procedures, any communication incident or any privacy incident. Expected, mild effects listed in §12.1 that resolve with rest within the session (such as tiredness or eye discomfort) are recorded and reported as adverse events, but they count as safety incidents only if they end a participant's involvement (§11.3) or last more than 24 hours. This reading of the gate's "no safety incident" is a proposal for the owner and the committee to confirm before the study.
 
 ---
 
@@ -411,8 +411,8 @@ For Gate G6, a **safety incident** is any serious adverse event, any adverse eve
 
 - **No camera images, video or audio** of participants. No photographs of the screen.
 - **No landmark traces** from participants. Traces for the replay tests come only from consenting team members (test plan §8.1).
-- **Nothing the participant types or visits in EyeAccess.** The typing test's phrases are set by the study; the results screen shows only rates. Words typed in practice or free use, pages visited and bookmarks are not written down, and browsing data is cleared after each session.
-- EyeAccess itself stores no camera image, typed text or browsing activity, logs none and sends none anywhere (ADR-015). It keeps only its settings and calibration on the study phone, and these are deleted at the end of each participant's sessions (§8.1).
+- **Nothing the participant types or visits in LookPilot.** The typing test's phrases are set by the study; the results screen shows only rates. Words typed in practice or free use, pages visited and bookmarks are not written down, and browsing data is cleared after each session.
+- LookPilot itself stores no camera image, typed text or browsing activity, logs none and sends none anywhere (ADR-015). It keeps only its settings and calibration on the study phone, and these are deleted at the end of each participant's sessions (§8.1).
 
 ### 13.3 Storage and access
 
@@ -476,15 +476,15 @@ The analysis is locked when all participants have finished. After that, the key 
 - Results are reported in aggregate and as pseudonymous cases, without names, places, dates of sessions or combinations of details (such as a rare diagnosis with an age band) that could identify someone.
 - Quotations are used only with the participant's permission, given at consent, and without identifying details.
 - Every participant is reported, including those who stopped early, with the reasons.
-- Results that show EyeAccess failing are reported as fully as those that show it working.
+- Results that show LookPilot failing are reported as fully as those that show it working.
 - Participants receive a plain-language summary of the results in their chosen format.
-- No report may describe EyeAccess as ready for people with disabilities on the basis of this study alone; the report states the study's size and limits.
+- No report may describe LookPilot as ready for people with disabilities on the basis of this study alone; the report states the study's size and limits.
 
 ---
 
 ## 16. Risks, burdens and benefits
 
-- **Benefits:** no direct benefit is expected. Participants may learn about access methods, and their experience will shape whether and how EyeAccess develops.
+- **Benefits:** no direct benefit is expected. Participants may learn about access methods, and their experience will shape whether and how LookPilot develops.
 - **Burdens:** up to five visits of up to an hour each, with breaks; the effort of using an unfamiliar method; questionnaires and an interview.
 - **Risks:** as in §12.1, mitigated as described there.
 - **Balance:** the risks are those of short, supervised use of a phone screen, with the participant's own communication aid always available and the right to stop at any time. The committee judges the balance.
@@ -508,7 +508,7 @@ The analysis is locked when all participants have finished. After that, the key 
 5. The reading of "no safety incident" for Gate G6 (§12.4).
 6. The data protection points of §13.5 and the retention periods of §13.4.
 7. Whether the study is registered in a public registry.
-8. Which build of EyeAccess the study uses (§1, item 8), and whether head-control accuracy should be measured, for example with the selection test, before typing (ADR-037: key sizes do not yet follow head-control accuracy).
+8. Which build of LookPilot the study uses (§1, item 8), and whether head-control accuracy should be measured, for example with the selection test, before typing (ADR-037: key sizes do not yet follow head-control accuracy).
 
 ---
 
@@ -521,7 +521,7 @@ One sheet per session, pseudonymous ID only.
 | Participant ID / session number / date | |
 | Investigator / clinical partner present | |
 | Ongoing consent confirmed (yes / no) | |
-| Phone, Android version, EyeAccess version | |
+| Phone, Android version, LookPilot version | |
 | Setting (home, care setting, clinic) | |
 | Session limits used (total and active minutes) | |
 | Pointer method; selection method; select input | |
@@ -546,7 +546,7 @@ One sheet per session, pseudonymous ID only.
 | What happened, in order, without identifying details | |
 | What was done, and by whom | |
 | Outcome (resolved during the session, resolved later, continuing) | |
-| Relation to EyeAccess or the study (not related, unlikely, possibly, probably, certainly), judged by the clinical partner | |
+| Relation to LookPilot or the study (not related, unlikely, possibly, probably, certainly), judged by the clinical partner | |
 | Expected (listed in §12.1)? | |
 | Reported to (chief investigator, committee, data protection officer), when | |
 | Safety incident for Gate G6 (§12.4)? | |
@@ -556,7 +556,7 @@ One sheet per session, pseudonymous ID only.
 | Step | Done |
 |---|---|
 | Information given at least 48 hours before, in the format chosen with the speech and language therapist | |
-| Participant's own communication method used; EyeAccess not used | |
+| Participant's own communication method used; LookPilot not used | |
 | Helper present if the participant wished, and their role explained | |
 | Capacity for this decision assessed by the clinical team | |
 | Understanding checked: voluntary; may stop at any time by the stop signal; no effect on care; what the sessions involve; no pictures, recordings or typed text kept; what is written down; risks (tiredness, eye strain); Quick answers' Help calls no one; what happens to data on withdrawal | |
@@ -570,7 +570,7 @@ One sheet per session, pseudonymous ID only.
 
 The final wording is written with the speech and language therapist and approved by the committee. It covers:
 
-1. What EyeAccess is: an app being developed that lets a phone be used with the eyes, the head or a switch. It is experimental and has not been tested with people like the reader before.
+1. What LookPilot is: an app being developed that lets a phone be used with the eyes, the head or a switch. It is experimental and has not been tested with people like the reader before.
 2. Why the person is invited, and that they do not have to take part.
 3. What taking part involves: the number, length and place of sessions; breaks; questionnaires; an interview.
 4. That their own communication aid stays with them, and that they can stop at any time with a signal they choose.

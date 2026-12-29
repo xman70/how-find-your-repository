@@ -1,4 +1,4 @@
-# EyeAccess: Pilot Protocol (Decision D4): Phase 3 gaze pilot, Phase 4 typing pilot and Phase 5 browsing pilot
+# LookPilot: Pilot Protocol (Decision D4): Phase 3 gaze pilot, Phase 4 typing pilot and Phase 5 browsing pilot
 
 **Status:** ready to run; **not yet run**. No participant data exists. §1 to §5 describe the Phase 3 gaze pilot; §6, added in Phase 4 (10 December 2026), describes the typing pilot; §7, added in Phase 5 (11 December 2026), describes the browsing pilot.
 **Purpose:** collect the evidence for Gate G3 (PROJECT_PLAN §4): TP-ACC-01 to TP-ACC-05 and TP-UX-01 (TEST_PLAN §4.2 and §5); for Gate G4: TP-UX-02 (§6); and for Gate G5: TP-UX-03 (§7).
@@ -150,7 +150,7 @@ One row per phrase, and one per block; pseudonymous ID only.
 3. **G4 passes in a language** if at least 70 % of that language's participants (at least 5) reach a Block 3 mean of **at least 3 words per minute** and a Block 3 mean error rate of **at most 5 %**. **G4 passes** if it passes in English and in Greek. Gate G4's other conditions are checked in CI (the `GreekRules` tests) and in DECISIONS.md (the licence review).
 4. This rule was proposed by the developer. The study lead may change it before the first session and records the rule used in DECISIONS.md.
 5. Report, per language and block, the medians and interquartile ranges of words per minute, selections per character, error rate and corrections, which show learning across blocks; and the medians and ranges of the NASA-TLX and SUS scores. NASA-TLX is reported as the Raw TLX, the mean of the six ratings: Hart (2006) describes this variant as dropping the weighting process, the ratings being "simply averaged or added", and it spares participants the 15 pairwise comparisons of the six subscales. Score SUS as its source describes (Brooke, 1996); its scoring rule could not be read here (feasibility report, Appendix A), so the study lead takes it from the source.
-6. Compare with published results only loosely. The phrases are EyeAccess's own, written in the form of the set published by MacKenzie and Soukoreff (2003): lower case, no punctuation, and pilot participants are not the intended users.
+6. Compare with published results only loosely. The phrases are LookPilot's own, written in the form of the set published by MacKenzie and Soukoreff (2003): lower case, no punctuation, and pilot participants are not the intended users.
 7. **If G4 fails:** apply PROJECT_PLAN §4: larger groups, stronger prediction or Dasher-style entry, evaluated in Phase 6. Record the decision, the data summary and this protocol's version in DECISIONS.md.
 
 ## 7. Phase 5: browsing pilot (TP-UX-03, Gate G5)
@@ -161,7 +161,7 @@ The gaze pilot's labelling applies here too: the results are **non-representativ
 
 - §1 applies: ethics review where required, the exclusions and the consent points 1 to 5. The consent also says that:
   6. the participant browses only the pages of the task sheet, signs in nowhere and types nothing personal;
-  7. the websites visited receive the requests as from any browser: the phone's internet address and the pages asked for. EyeAccess itself sends nothing anywhere (ADR-015) and saves no list of the pages visited (each tab remembers its pages in memory until it closes); the experimenter clears the browsing data and removes the bookmark after the session.
+  7. the websites visited receive the requests as from any browser: the phone's internet address and the pages asked for. LookPilot itself sends nothing anywhere (ADR-015) and saves no list of the pages visited (each tab remembers its pages in memory until it closes); the experimenter clears the browsing data and removes the bookmark after the session.
 - Each participant browses in a language they read and write fluently: English (`en.wikipedia.org`) or Greek (`el.wikipedia.org`). The phone's language, and so the app's, is set to the same language.
 - **At least 5 participants.** People from the earlier pilots may take part; record whether they did.
 
@@ -174,7 +174,7 @@ Wikipedia's articles change, so the study lead fixes the details before the firs
 - **Link L1** in article A, in its first screen and visible without scrolling, to another article (task 4);
 - **Link L2** in article A, to a third article (task 10).
 
-The study lead then does a **dry run** on the study phone, by gaze. A task that fails in it is a finding about EyeAccess and is recorded. Only when the cause is the site (an article or link that no longer exists, a page that differs on the phone) may the study lead change that detail; record the change. If Wikipedia changes a detail between sessions, the experimenter records the change and uses the nearest equivalent.
+The study lead then does a **dry run** on the study phone, by gaze. A task that fails in it is a finding about LookPilot and is recorded. Only when the cause is the site (an article or link that no longer exists, a page that differs on the phone) may the study lead change that detail; record the change. If Wikipedia changes a detail between sessions, the experimenter records the change and uses the nearest equivalent.
 
 ### 7.3 Set-up
 
@@ -194,7 +194,7 @@ About 45 minutes: briefing and consent (5 min); positioning and calibration (5 m
 | Order | TP-UX-03 task | What the experimenter reads (in the participant's language) | Expected steps | End state |
 |---|---|---|---|---|
 | 1 | (1) open a site by typing its address | "Open Wikipedia by typing its address." | Address; type `en.wikipedia.org` or `el.wikipedia.org`; Done | Wikipedia's main page is shown |
-| 2 | (9) type into a site's search field | "Search Wikipedia for article A, and open it." | Links (or Area); *Text field*: Wikipedia's search; type the title; Done; then Links again and the article among the suggestions, or the search button and then the article. EyeAccess has no Enter key for pages, so a page's own button sends a search | Article A is shown |
+| 2 | (9) type into a site's search field | "Search Wikipedia for article A, and open it." | Links (or Area); *Text field*: Wikipedia's search; type the title; Done; then Links again and the article among the suggestions, or the search button and then the article. LookPilot has no Enter key for pages, so a page's own button sends a search | Article A is shown |
 | 3 | (3) scroll to find a fact | The sheet's question about fact F. | Down, until the fact shows | The participant says fact F correctly |
 | 4 | (2) follow a named link | "Follow the link L1, using Area." | Up to the top if needed; Area; the part of the page with L1; *Link*: L1 | The article of L1 is shown |
 | 5 | (4) go back | "Go back to article A." | Back | Article A is shown |

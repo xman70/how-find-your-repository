@@ -89,13 +89,13 @@ def page(language, publisher):
         "<head>",
         '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
-        f"<title>{title} – EyeAccess</title>",
+        f"<title>{title} – LookPilot</title>",
         f"<style>{STYLE}</style>",
         "</head>",
         "<body>",
         f'<p><a href="{other}.html" lang="{other}" hreflang="{other}">{LANGUAGES[other]}</a></p>',
         "<main>",
-        f"<h1>EyeAccess: {title}</h1>",
+        f"<h1>LookPilot: {title}</h1>",
     ]
     if draft:
         lines.append(f'<p class="draft">{html.escape(DRAFT[language])}</p>')

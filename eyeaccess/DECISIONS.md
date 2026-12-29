@@ -519,7 +519,7 @@ The privacy screen has become the complete privacy policy (ADR-051).
 - **Decision (proposed).**
   - Code licence (still open): **Apache-2.0** is proposed. This is compatible with MediaPipe, and the NOTICE obligations are clear.
   - Application ID: `io.github.xman70.browser`, **decided by the owner on 29 December 2026**; before that, the placeholder `com.example.eyeaccess`. The owner has no domain name and chose the GitHub account's name, knowing that every website opened in the app can see it, for every user (ADR-051). It can still change until the first upload, and never after it.
-  - The app name "EyeAccess" needs a trademark and store-name check before release.
+  - App name: **LookPilot**, chosen by the owner on 29 December 2026; the working name was "EyeAccess". A web search found no app with this exact name, which is not a trademark check: that check, on Google Play and in a trademark register, is still needed before release. Users, testers and Google Play see the new name. The project, its folders, its Kotlin packages and the records of Phases 0 to 8 keep the working name, because no user sees them.
 - **New facts from Phase 8 (23 December 2026).**
   - The application ID is permanent from the first upload, internal test included: "Package names for app files are unique and permanent, so name them carefully. Package names can't be deleted or re-used." (Google Play Console Help, n.d.o).
   - **Every website that the user opens can read it** (ADR-051). An ID with "eye", "access" or a health word tells each website that its visitor probably has a disability. **Advice: choose a neutral ID**, from a domain name that the owner controls. The name shown on Google Play and on the phone can still say what the app does.

@@ -6,17 +6,17 @@
     <string name="camera_setup_preview_description">Live picture from the front camera, shown like a mirror</string>
 
     <!-- Camera permission -->
-    <string name="permission_title">EyeAccess needs the camera</string>
-    <string name="permission_why">To follow your eyes or your head, EyeAccess looks at your face through the front camera. It does this on this device only, and only while EyeAccess is on screen: on the screens that use the camera and, once you have calibrated eye control or set up head control, on every screen of the app.</string>
+    <string name="permission_title">LookPilot needs the camera</string>
+    <string name="permission_why">To follow your eyes or your head, LookPilot looks at your face through the front camera. It does this on this device only, and only while LookPilot is on screen: on the screens that use the camera and, once you have calibrated eye control or set up head control, on every screen of the app.</string>
     <string name="permission_allow">Allow camera access</string>
     <string name="permission_ask_again">Ask again</string>
     <string name="permission_denied_title">Camera access was not allowed</string>
-    <string name="permission_denied_body">Without the camera, EyeAccess cannot see your face. You can ask again at any time.</string>
+    <string name="permission_denied_body">Without the camera, LookPilot cannot see your face. You can ask again at any time.</string>
     <string name="permission_blocked_title">Camera access is still off</string>
     <string name="permission_blocked_body">Android did not allow the camera. If its permission window does not appear when you ask again, turn camera access on in the app\'s settings: open App settings, then Permissions, then Camera, and choose Allow only while using the app. On older Android versions, switch Camera on.</string>
     <string name="permission_open_settings">Open app settings</string>
     <string name="permission_caregiver_title">For helpers</string>
-    <string name="permission_caregiver_body">The Android permission window cannot be used with the eyes. If the person using EyeAccess cannot touch the screen, please tap the option that allows the camera, such as While using the app. Nothing else needs to change.</string>
+    <string name="permission_caregiver_body">The Android permission window cannot be used with the eyes. If the person using LookPilot cannot touch the screen, please tap the option that allows the camera, such as While using the app. Nothing else needs to change.</string>
 
     <!-- Tracking status -->
     <string name="status_stopped">Camera off</string>
@@ -51,15 +51,15 @@
     <string name="problem_permission_title">The camera permission is off</string>
     <string name="problem_permission_body">Go back and open Camera setup again to allow camera access.</string>
     <string name="problem_no_front_camera_title">No front camera</string>
-    <string name="problem_no_front_camera_body">This device has no front camera, so EyeAccess cannot follow your eyes on it. You can keep using touch, TalkBack, Switch Access or Voice Access.</string>
+    <string name="problem_no_front_camera_body">This device has no front camera, so LookPilot cannot follow your eyes on it. You can keep using touch, TalkBack, Switch Access or Voice Access.</string>
     <string name="problem_camera_in_use_title">The camera is in use</string>
-    <string name="problem_camera_in_use_body">Another app is using the camera. Close that app or end its call. EyeAccess tries again by itself.</string>
+    <string name="problem_camera_in_use_body">Another app is using the camera. Close that app or end its call. LookPilot tries again by itself.</string>
     <string name="problem_camera_disabled_title">The camera is blocked</string>
     <string name="problem_camera_disabled_body">A device setting or policy is blocking the camera, for example a work policy or, on some phones, Do Not Disturb. Ask the person who manages this device.</string>
     <string name="problem_camera_failed_title">The camera stopped working</string>
     <string name="problem_camera_failed_body">Go back and open Camera setup again. If this keeps happening, restart the device.</string>
     <string name="problem_landmarker_failed_title">Face detection could not start</string>
-    <string name="problem_landmarker_failed_body">EyeAccess could not run its face model on this device. Go back and try again. A tester can switch between the graphics processor and the main processor under Tester measurements.</string>
+    <string name="problem_landmarker_failed_body">LookPilot could not run its face model on this device. Go back and try again. A tester can switch between the graphics processor and the main processor under Tester measurements.</string>
 
     <!-- Tester measurements (developer diagnostics) -->
     <string name="tester_toggle">Tester measurements</string>
@@ -140,11 +140,11 @@
     <string name="head_title">Head control</string>
     <string name="head_not_eye_tracking_title">Head control is not eye tracking</string>
     <string name="head_not_eye_tracking_body">With head control, the pointer follows the turns of your head, not your eyes. It is experimental and has not yet been tested with the people it is meant for.</string>
-    <string name="head_instructions">Sit as you will sit while using EyeAccess. Face the middle of the screen with your head in a comfortable position, then select Set the centre and keep still for 2 seconds. When the centre is set, head control is turned on.</string>
+    <string name="head_instructions">Sit as you will sit while using LookPilot. Face the middle of the screen with your head in a comfortable position, then select Set the centre and keep still for 2 seconds. When the centre is set, head control is turned on.</string>
     <string name="head_keep_title">Keep head control?</string>
     <plurals name="head_keep_body">
-        <item quantity="one">Head control is on. Move the pointer with your head and select Keep head control within %1$d second. Otherwise, or if you leave this screen, EyeAccess goes back to eye gaze.</item>
-        <item quantity="other">Head control is on. Move the pointer with your head and select Keep head control within %1$d seconds. Otherwise, or if you leave this screen, EyeAccess goes back to eye gaze.</item>
+        <item quantity="one">Head control is on. Move the pointer with your head and select Keep head control within %1$d second. Otherwise, or if you leave this screen, LookPilot goes back to eye gaze.</item>
+        <item quantity="other">Head control is on. Move the pointer with your head and select Keep head control within %1$d seconds. Otherwise, or if you leave this screen, LookPilot goes back to eye gaze.</item>
     </plurals>
     <string name="head_keep">Keep head control</string>
     <string name="head_status_none">The centre has not been set.</string>
@@ -152,7 +152,7 @@
     <string name="head_status_capturing">Keep still… %1$d%%</string>
     <string name="head_status_moved">Your head moved too much. Keep still and try again.</string>
     <string name="head_status_done">The centre is set and head control is on.</string>
-    <string name="head_status_reverted">Head control was not kept. EyeAccess is back to eye gaze.</string>
+    <string name="head_status_reverted">Head control was not kept. LookPilot is back to eye gaze.</string>
     <string name="head_face_not_found">Your face is not in view of the camera.</string>
     <string name="head_capture">Set the centre</string>
     <string name="head_capture_again">Set the centre again</string>

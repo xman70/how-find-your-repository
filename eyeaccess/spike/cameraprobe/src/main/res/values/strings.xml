@@ -4,9 +4,9 @@
   few strings are in English only.
 -->
 <resources>
-    <string name="probe_app_name">EyeAccess camera probe (test only)</string>
-    <string name="probe_service_label">EyeAccess camera probe service (test only)</string>
-    <string name="probe_service_description">A test fixture for EyeAccess development. It checks whether the camera can be opened while its app has no screen. It reads nothing on the screen and keeps nothing.</string>
-    <string name="probe_ime_label">EyeAccess camera probe keyboard (test only)</string>
+    <string name="probe_app_name">LookPilot camera probe (test only)</string>
+    <string name="probe_service_label">LookPilot camera probe service (test only)</string>
+    <string name="probe_service_description">A test fixture for LookPilot development. It checks whether the camera can be opened while its app has no screen. It reads nothing on the screen and keeps nothing.</string>
+    <string name="probe_ime_label">LookPilot camera probe keyboard (test only)</string>
     <string name="probe_ime_text">Camera probe keyboard (test only). It has no keys.</string>
 </resources>

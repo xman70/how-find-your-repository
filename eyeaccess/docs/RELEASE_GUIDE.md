@@ -1,11 +1,11 @@
-# EyeAccess: Release guide for the owner
+# LookPilot: Release guide for the owner
 
 **Status:** written in Phase 8 (23 December 2026) for version `0.8.2-phase8`. **Nothing has been signed with a release key, sent to Google Play or published there.** This guide lists what only you, the app's owner, can do.
 **Related:** [Test plan](../TEST_PLAN.md) §10 (the checklist of Gate G8) · [Draft declarations](PLAY_DECLARATIONS.md) · [Store listing](store-listing/README.md) · [Device procedures](DEVICE_TESTS.md) · [Decisions](../DECISIONS.md) ADR-018, ADR-044, ADR-049 and ADR-051
 
 > **Keep your signing key and its passwords to yourself.** Never put them in this repository, in a chat, in an e-mail or in a screenshot. Nobody who helps with the code needs them.
 >
-> **A closed test is not a release for people with disabilities.** Gates G2 to G6 have not been assessed: no accuracy, typing or browsing result exists with real users. Until they are, EyeAccess stays on Google Play's testing tracks only (TP-REL-09).
+> **A closed test is not a release for people with disabilities.** Gates G2 to G6 have not been assessed: no accuracy, typing or browsing result exists with real users. Until they are, LookPilot stays on Google Play's testing tracks only (TP-REL-09).
 
 ---
 
@@ -29,11 +29,11 @@
 | Decision | What to decide | Notes |
 |---|---|---|
 | **D2: application ID** | **Decided on 29 December 2026:** `io.github.xman70.browser`. It can still change until the first upload | **It can never be changed or used again.** "Package names for app files are unique and permanent, so name them carefully" (Google Play Console Help, n.d.o). It is fixed by the first upload, even to the internal test. **Every website you visit with the browser can see it**, because Android's browser component sends it with each request (ADR-051). Choose one that says nothing about eyes, disability or health. Use a domain name that you own, written backwards. |
-| **D2: name** | The name on Google Play and on the phone | `EyeAccess` is a working name. Check that nobody else uses it for an app or as a trademark; that check has not been done. |
-| **D2: licence** | Which licence your own code gets | The repository is public but has no licence for EyeAccess. Add a `LICENSE` file in `eyeaccess/`. |
+| **D2: name** | The name on Google Play and on the phone | **Chosen on 29 December 2026:** `LookPilot` (before that, the working name was EyeAccess). Before the first upload, check on Google Play and in a trademark register that nobody else uses it. A web search found no app with this exact name; that is not a trademark check. Unlike the ID, the name can be changed later. |
+| **D2: licence** | Which licence your own code gets | The repository is public but has no licence for LookPilot. Add a `LICENSE` file in `eyeaccess/`. |
 | **D3: word lists** | Confirm that the word lists' licence (CC BY-SA 4.0) suits you | [LEXICON_LICENCES.md](LEXICON_LICENCES.md) |
 | **D5: ethics** | Ethics approval and clinical partners | Needed before anyone with a disability takes part in a **study**. See §11 for what a closed test may and may not be. |
-| **D7: regulation and law** | Ask an adviser: Is EyeAccess a medical device where you want to offer it? Is the privacy policy enough under the law that applies to you, such as the GDPR? | If it is a medical device, stop: the disclaimer in the listing would be wrong, and Google asks for registration data (declarations, §4). |
+| **D7: regulation and law** | Ask an adviser: Is LookPilot a medical device where you want to offer it? Is the privacy policy enough under the law that applies to you, such as the GDPR? | If it is a medical device, stop: the disclaimer in the listing would be wrong, and Google asks for registration data (declarations, §4). |
 | **D8: publisher** | The developer name; a contact address; who keeps the signing key; the policy's web address; the testers | The name and address are shown publicly. Consider an address made for this purpose. |
 
 ## 3. Checks on phones before the closed test
@@ -174,7 +174,7 @@ Send this text with the link, after replacing the words in square brackets.
 
 **English**
 
-> You are invited to test EyeAccess, an experimental Android app: a web browser and a keyboard that can be controlled with the eyes, the head, scanning or touch.
+> You are invited to test LookPilot, an experimental Android app: a web browser and a keyboard that can be controlled with the eyes, the head, scanning or touch.
 >
 > Please know before you start:
 > - It is a test version. Eye control may not work well, or not at all, on your phone.
@@ -191,7 +191,7 @@ Send this text with the link, after replacing the words in square brackets.
 
 **Ελληνικά**
 
-> Σας προσκαλούμε να δοκιμάσετε το EyeAccess, μια πειραματική εφαρμογή Android: έναν περιηγητή ιστού και ένα πληκτρολόγιο με χειρισμό με τα μάτια, το κεφάλι, σάρωση ή αφή.
+> Σας προσκαλούμε να δοκιμάσετε το LookPilot, μια πειραματική εφαρμογή Android: έναν περιηγητή ιστού και ένα πληκτρολόγιο με χειρισμό με τα μάτια, το κεφάλι, σάρωση ή αφή.
 >
 > Πριν ξεκινήσετε, να γνωρίζετε ότι:
 > - Είναι δοκιμαστική έκδοση. Ο έλεγχος με τα μάτια μπορεί να μη λειτουργεί καλά ή και καθόλου στο τηλέφωνό σας.

@@ -1,4 +1,4 @@
-EyeAccess is an experimental web browser and keyboard that you control with your eyes or your head, through the front camera of your phone. It is made for people who find a touch screen hard or impossible to use. This is a test version: how well it works has not been measured with the people it is made for.
+LookPilot is an experimental web browser and keyboard that you control with your eyes or your head, through the front camera of your phone. It is made for people who find a touch screen hard or impossible to use. This is a test version: how well it works has not been measured with the people it is made for.
 
 What you can do
 • Browse the web: open pages and links, scroll, use tabs and save bookmarks.
@@ -17,13 +17,13 @@ What you need
 • Someone who can help with the first set-up, and unlock the phone if it locks.
 
 What it does not do
-EyeAccess controls only its own browser and keyboard. It cannot operate other apps, phone calls or the phone's own screens, such as the lock screen.
+LookPilot controls only its own browser and keyboard. It cannot operate other apps, phone calls or the phone's own screens, such as the lock screen.
 
 Not for emergencies
-Do not rely on EyeAccess in an emergency or as your only way to communicate. Always keep another way to call for help.
+Do not rely on LookPilot in an emergency or as your only way to communicate. Always keep another way to call for help.
 
 Not a medical device
-EyeAccess is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. For medical advice, diagnosis or treatment, ask a healthcare professional.
+LookPilot is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. For medical advice, diagnosis or treatment, ask a healthcare professional.
 
 Your privacy
-EyeAccess uses the camera to find your face and eyes. The pictures are examined on your phone and are never saved or sent. There are no user accounts, no advertising and no analytics. The websites you open receive what any browser sends, and they can tell that you use this app. The privacy policy, in the app and on the web, describes all of this.
+LookPilot uses the camera to find your face and eyes. The pictures are examined on your phone and are never saved or sent. There are no user accounts, no advertising and no analytics. The websites you open receive what any browser sends, and they can tell that you use this app. The privacy policy, in the app and on the web, describes all of this.

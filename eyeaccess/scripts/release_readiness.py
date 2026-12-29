@@ -33,14 +33,14 @@ REQUIRED = {
     "en-GB": (
         "not a medical device and does not diagnose, treat, cure, or prevent any medical condition.",
         "For medical advice, diagnosis or treatment, ask a healthcare professional.",
-        "Do not rely on EyeAccess in an emergency or as your only way to communicate.",
+        "Do not rely on LookPilot in an emergency or as your only way to communicate.",
         "This is a test version",
         "are experimental.",
     ),
     "el-GR": (
         "δεν είναι ιατροτεχνολογικό προϊόν (ιατρική συσκευή) και δεν διαγιγνώσκει, δεν αντιμετωπίζει, δεν θεραπεύει και δεν προλαμβάνει καμία ιατρική πάθηση.",
         "Για ιατρικές συμβουλές, διάγνωση ή θεραπεία, απευθυνθείτε σε επαγγελματία υγείας.",
-        "Μη βασίζεστε στο EyeAccess σε έκτακτη ανάγκη ή ως τον μοναδικό τρόπο επικοινωνίας σας.",
+        "Μη βασίζεστε στο LookPilot σε έκτακτη ανάγκη ή ως τον μοναδικό τρόπο επικοινωνίας σας.",
         "Αυτή είναι μια δοκιμαστική έκδοση",
         "είναι πειραματικά.",
     ),
@@ -157,7 +157,7 @@ def main():
 
     undecided, problems = check_publisher(json.loads((PROJECT / "config/publisher.json").read_text(encoding="utf-8")))
     if not any((folder / name).is_file() for folder in (PROJECT, PROJECT.parent) for name in ("LICENSE", "LICENSE.md", "LICENSE.txt")):
-        undecided.append("D2: the licence of EyeAccess's own code (there is no LICENSE file)")
+        undecided.append("D2: the licence of LookPilot's own code (there is no LICENSE file)")
     for language in REQUIRED:
         for name in LIMITS:
             path = LISTING / language / f"{name}.txt"

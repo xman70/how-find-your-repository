@@ -1,4 +1,4 @@
-Word lists used for word suggestions in EyeAccess
+Word lists used for word suggestions in LookPilot
 
 Files: en_50k.txt (English) and el_50k.txt (Greek)
 
@@ -12,7 +12,7 @@ Source:  the 2018 lists were made from subtitles of OpenSubtitles.org
 Licence: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
          https://creativecommons.org/licenses/by-sa/4.0/
 
-The two files are included unmodified. EyeAccess filters them on the device, in memory,
+The two files are included unmodified. LookPilot filters them on the device, in memory,
 before use (for example, it leaves out word fragments, words with letters of another
 alphabet and a short list of offensive words). The filtered lists are not stored or shared.
 

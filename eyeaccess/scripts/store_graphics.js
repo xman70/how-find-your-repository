@@ -16,7 +16,7 @@ const eye = (size) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" h
 
 const pages = {
   'icon.png': [512, 512, eye(512)],
-  'feature-graphic.png': [1024, 500, `${eye(360)}<span>EyeAccess</span>`],
+  'feature-graphic.png': [1024, 500, `${eye(360)}<span>LookPilot</span>`],
 };
 
 // Google Play wants the icon with an alpha channel and the feature graphic without one. Chromium's

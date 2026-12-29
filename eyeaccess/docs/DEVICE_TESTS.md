@@ -1,9 +1,9 @@
-# EyeAccess: Device test procedures
+# LookPilot: Device test procedures
 
 **Status:** D-1 to D-7 written in Phase 2 (9 December 2026); D-8 to D-10 added in Phase 5 (11 December 2026); D-11 to D-13 added in Phase 6 (18 December 2026; D-13 step 2.6 added on 20 December); D-14 added in Phase 7 (21 December 2026); D-15 added in Phase 8 (23 December 2026; the screen check in step 3 on 24 December, step 9 on 25 December), when D-11 and D-12 also gained the new screens. On 25 December D-5 was turned round, because the app now starts on the CPU. On 27 December step 3 of D-15 gained the pause and the browser, and all procedures were set to version 0.8.2. **None has been run yet**, so no device results exist.
 **Related:** [Test plan](../TEST_PLAN.md) §3.2, §4.3 and §7 · [Project plan](../PROJECT_PLAN.md) Gates G2 and G5 · [Architecture](../ARCHITECTURE.md) §3.4, §11, §13.2 and §18 · [Decisions](../DECISIONS.md) ADR-032, ADR-033, ADR-036 to ADR-042 and ADR-045 to ADR-047 · [Study protocol](STUDY_PROTOCOL.md), which needs D-1 to D-3, D-11 to D-13 and step 3 of D-15 first
 
-> These procedures are for the development team's own checks of the camera pipeline on real devices. They are not a study with participants. EyeAccess has **not** been tested with people with disabilities and must not be described as ready for them.
+> These procedures are for the development team's own checks of the camera pipeline on real devices. They are not a study with participants. LookPilot has **not** been tested with people with disabilities and must not be described as ready for them.
 
 ---
 
@@ -17,7 +17,7 @@
 
 ## 2. Privacy rules for testers
 
-- EyeAccess saves no pictures. **Do not take screenshots or screen recordings of the Camera setup screen**: they would capture the camera picture. Copy the numbers by hand into the template (§6).
+- LookPilot saves no pictures. **Do not take screenshots or screen recordings of the Camera setup screen**: they would capture the camera picture. Copy the numbers by hand into the template (§6).
 - Record numbers and short notes only. Use a tester code, not a name.
 - Run the procedures on yourself, or on a colleague who has agreed to take part.
 
@@ -38,7 +38,7 @@ Or copy the file to the device and open it there; Android asks you to allow inst
 3. Open the downloaded zip file in the phone's file manager, extract `eyeaccess-release-test.apk` and open it. Allow installs from that source when Android asks, and turn that permission off again afterwards.
 4. Google Play Protect may warn that it does not know the app, and "may ask you to send unknown apps to Google" (Google Play Help, n.d.). The tests do not need that; you can say no.
 
-Every CI run signs with a new key, so remove an older EyeAccess before you install another one. That deletes its data.
+Every CI run signs with a new key, so remove an older LookPilot before you install another one. That deletes its data.
 
 **Or build it yourself** (JDK 17 and the Android SDK; the build downloads the face model and checks its SHA-256):
 
@@ -50,9 +50,9 @@ cd eyeaccess
 ./gradlew :app:installDebug
 ```
 
-The application ID is `io.github.xman70.browser` (decision D2). Builds made before 30 December 2026 have the ID `com.example.eyeaccess`. Android treats them as another app and installs both side by side, so remove the old one first. Open EyeAccess, finish onboarding and choose **Camera setup** on the home screen.
+The application ID is `io.github.xman70.browser` (decision D2). Older builds are called EyeAccess on the phone and have the ID `com.example.eyeaccess`. Android treats them as another app and installs both side by side, so remove the old one first. Open LookPilot, finish onboarding and choose **Camera setup** on the home screen.
 
-**In these procedures, *Home* is the screen with the title *EyeAccess*.** It opens after the welcome screen's *Continue*, and later whenever the app starts.
+**In these procedures, *Home* is the screen with the title *LookPilot*.** It opens after the welcome screen's *Continue*, and later whenever the app starts.
 
 ## 4. Before each measurement session
 
@@ -70,30 +70,30 @@ The Camera setup screen keeps the display on while it is open.
 
 ### D-1 Camera permission (TP-INST-04, manual cases)
 
-Start from a fresh installation: uninstall EyeAccess and install it again.
+Start from a fresh installation: uninstall LookPilot and install it again.
 
 | Step | Do this | Expected |
 |---|---|---|
-| 1 | Home, then **Camera setup** | "EyeAccess needs the camera", an **Allow camera access** button and a "For helpers" card. The camera is off: on Android 12 and later, no camera indicator appears in the status bar. |
+| 1 | Home, then **Camera setup** | "LookPilot needs the camera", an **Allow camera access** button and a "For helpers" card. The camera is off: on Android 12 and later, no camera indicator appears in the status bar. |
 | 2 | **Allow camera access**; in Android's window choose **Don't allow** | "Camera access was not allowed", with **Ask again** |
 | 3 | **Ask again**; choose **Don't allow** again | On Android 11 and later, Android stops showing its window after a second refusal. "Camera access is still off", with **Open app settings** and **Ask again** |
 | 4 | **Ask again** | Usually no window appears, because Android remembers the refusal. The screen stays as in step 3. |
-| 5 | **Open app settings**, then Permissions, Camera, **Allow only while using the app**; return to EyeAccess | The picture appears. The status changes from "Starting the camera and the face model…" to "Face found" or "Face not found". |
-| 6 | While the camera runs, open Android Settings, then Apps, EyeAccess, Permissions, Camera, **Don't allow**; return to EyeAccess | Android normally ends an app's process when one of its permissions is revoked. No crash message. Camera setup asks for the camera again. |
+| 5 | **Open app settings**, then Permissions, Camera, **Allow only while using the app**; return to LookPilot | The picture appears. The status changes from "Starting the camera and the face model…" to "Face found" or "Face not found". |
+| 6 | While the camera runs, open Android Settings, then Apps, LookPilot, Permissions, Camera, **Don't allow**; return to LookPilot | Android normally ends an app's process when one of its permissions is revoked. No crash message. Camera setup asks for the camera again. |
 | 7 | Allow the camera again. On Android 12 or later, turn off **Camera access** in Quick Settings while Camera setup is open | The picture goes blank. The advice says "It is too dark" and adds "If the picture stays black, check that camera access is on in Quick Settings". Android may also show its own window offering to unblock the camera. When camera access is back on, the picture returns. |
-| 8 | Start another app that uses the camera, such as a video call, then open Camera setup (or use split screen) | Either EyeAccess gets the camera, or it shows "The camera is in use". When the other app releases the camera, EyeAccess should start again without help. Record which happened. |
+| 8 | Start another app that uses the camera, such as a video call, then open Camera setup (or use split screen) | Either LookPilot gets the camera, or it shows "The camera is in use". When the other app releases the camera, LookPilot should start again without help. Record which happened. |
 
 **Pass:** each step as expected, and no crash in any step.
 
 ### D-2 Camera only while the screen is visible (TP-INST-05, manual)
 
-Android 12 and later shows an indicator in the status bar while any app uses the camera. Do this before the first calibration, or with *Use eye control* off in EyeAccess's settings: with a calibration the camera also runs on every other screen of EyeAccess (ADR-022).
+Android 12 and later shows an indicator in the status bar while any app uses the camera. Do this before the first calibration, or with *Use eye control* off in LookPilot's settings: with a calibration the camera also runs on every other screen of LookPilot (ADR-022).
 
 1. Open Camera setup. The camera indicator appears.
 2. Press Home. The indicator disappears shortly afterwards.
-3. Return to EyeAccess. The camera starts again.
-4. Go back to the EyeAccess home screen. The indicator disappears.
-5. Optional: Android Settings, then Security and privacy (or Privacy), **Privacy dashboard**, Camera. EyeAccess's camera use should match the times Camera setup was open.
+3. Return to LookPilot. The camera starts again.
+4. Go back to the LookPilot home screen. The indicator disappears.
+5. Optional: Android Settings, then Security and privacy (or Privacy), **Privacy dashboard**, Camera. LookPilot's camera use should match the times Camera setup was open.
 
 **Pass:** the camera is never in use while Camera setup is not on screen.
 
@@ -166,13 +166,13 @@ cd eyeaccess
 ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=eyeaccess.app.CameraSetupTest -Pandroid.testInstrumentationRunnerArguments.eyeaccessSessionSeconds=600
 ```
 
-Sit in front of the device while it runs (about 11 minutes). The test deletes EyeAccess's settings before it starts. Gradle installs the app and its tests for the run.
+Sit in front of the device while it runs (about 11 minutes). The test deletes LookPilot's settings before it starts. Gradle installs the app and its tests for the run.
 
 **Pass:** `BUILD SUCCESSFUL`, with no failed test. The first test (`step1…`) is skipped when the camera permission was already granted at installation; that is expected.
 
 ### D-8 Network audit (TP-PRIV-04; needs a computer with the emulator and `tshark`)
 
-**What it shows.** That EyeAccess makes no network connection while its browser is not used, and that while browsing it connects only to the sites opened, the hosts their pages load and services of WebView itself. The emulator's `-tcpdump` option "captures network packets and stores them in a file", every packet of the virtual device, for Wireshark to read (Android emulator command-line guide). Other apps' traffic is in the file too, so a baseline recording without EyeAccess is made first, and each recording starts from a wiped device so that the three begin alike.
+**What it shows.** That LookPilot makes no network connection while its browser is not used, and that while browsing it connects only to the sites opened, the hosts their pages load and services of WebView itself. The emulator's `-tcpdump` option "captures network packets and stores them in a file", every packet of the virtual device, for Wireshark to read (Android emulator command-line guide). Other apps' traffic is in the file too, so a baseline recording without LookPilot is made first, and each recording starts from a wiped device so that the three begin alike.
 
 **Set-up.** An emulator (AVD) made from the API 36 Google APIs x86_64 image, as in CI, for example named `EyeAccess_API36`, and the debug build `app-debug.apk`.
 
@@ -182,15 +182,15 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
    emulator @EyeAccess_API36 -wipe-data -no-snapshot -tcpdump baseline.cap
    ```
 
-   When the home screen shows, install EyeAccess but do not open it:
+   When the home screen shows, install LookPilot but do not open it:
 
    ```bash
    adb install -r app-debug.apk
    ```
 
    Wait 10 minutes, then close the emulator.
-2. **(a) EyeAccess without the browser, 10 minutes.** Start the emulator again with `-tcpdump no-browsing.cap` and the same other options, and install the app. Open EyeAccess, finish onboarding, open Settings, Privacy and About, Camera setup (the emulator's camera) and *Try the keyboard*, and type a few words. Keep using these screens for 10 minutes, then close the emulator.
-3. **(b) Browsing.** Start the emulator with `-tcpdump browsing.cap` and install the app. Open EyeAccess, finish onboarding and open the browser. Type these addresses one after the other, and on each page choose *Links* once and wait one minute: `en.wikipedia.org`, `www.gov.uk`. Then choose *Menu*, *Clear browsing data*, *Clear*, which closes every tab; **note the time**; go to Home and wait 5 minutes. Close the emulator.
+2. **(a) LookPilot without the browser, 10 minutes.** Start the emulator again with `-tcpdump no-browsing.cap` and the same other options, and install the app. Open LookPilot, finish onboarding, open Settings, Privacy and About, Camera setup (the emulator's camera) and *Try the keyboard*, and type a few words. Keep using these screens for 10 minutes, then close the emulator.
+3. **(b) Browsing.** Start the emulator with `-tcpdump browsing.cap` and install the app. Open LookPilot, finish onboarding and open the browser. Type these addresses one after the other, and on each page choose *Links* once and wait one minute: `en.wikipedia.org`, `www.gov.uk`. Then choose *Menu*, *Clear browsing data*, *Clear*, which closes every tab; **note the time**; go to Home and wait 5 minutes. Close the emulator.
 4. **List the host names** that each recording asked the DNS server for, and the server names of its TLS connections:
 
    ```bash
@@ -218,20 +218,20 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
    adb shell dumpsys netstats detail > netstats.txt
    ```
 
-   The entries marked `uid=` with that number give EyeAccess's received and sent bytes. The guide's sample output includes "Pending bytes", so the most recent traffic may not be counted yet; the recordings are the main evidence.
+   The entries marked `uid=` with that number give LookPilot's received and sent bytes. The guide's sample output includes "Pending bytes", so the most recent traffic may not be counted yet; the recordings are the main evidence.
 
 **Pass:**
 
-- **(a)** No name beyond the baseline. If one appears, repeat (a) once; a name that appears again is investigated, and the per-app statistics show whether EyeAccess made the connection. EyeAccess has no network code outside the browser (the source audit, TP-PRIV-05, checks).
+- **(a)** No name beyond the baseline. If one appears, repeat (a) once; a name that appears again is investigated, and the per-app statistics show whether LookPilot made the connection. LookPilot has no network code outside the browser (the source audit, TP-PRIV-05, checks).
 - **(b)** Every name beyond the baseline is one of the three sites, a host that their pages load (compare with the same pages in a desktop browser's developer tools, *Network* tab), or a WebView or system service, named in the results with what it does. Safe Browsing is off by default (ADR-032): no name containing `safebrowsing` beyond the baseline. After the noted time, with every tab closed, no new connection to the three sites or the hosts their pages load (Wireshark, packets after that time).
 
 ### D-9 Transfer check (TP-PRIV-07; needs a computer)
 
-**What it shows.** That EyeAccess's data, including its bookmarks and WebView's cookies and site storage, is not copied to a new device. EyeAccess excludes every domain from device-to-device transfer (ARCHITECTURE §13.2). The Android guide *Test cloud backup and device-to-device transfer* simulates a transfer on one device with a script, `test_d2d.sh`: it backs the app up with the transfer service of Google Play services, uninstalls the app, then installs it again, which restores the transferred data.
+**What it shows.** That LookPilot's data, including its bookmarks and WebView's cookies and site storage, is not copied to a new device. LookPilot excludes every domain from device-to-device transfer (ARCHITECTURE §13.2). The Android guide *Test cloud backup and device-to-device transfer* simulates a transfer on one device with a script, `test_d2d.sh`: it backs the app up with the transfer service of Google Play services, uninstalls the app, then installs it again, which restores the transferred data.
 
 **Set-up.** A device with Android 12 or later and Google Play services, with the debug build installed by `adb install` (§3). Copy the script from the guide, unchanged, into a file `test_d2d.sh` and make it executable.
 
-1. Open EyeAccess, finish onboarding and change two settings: note them. In the browser, open `www.gov.uk`, then *Menu*, *Bookmark this page*. If the device has a front camera, calibrate eye control too.
+1. Open LookPilot, finish onboarding and change two settings: note them. In the browser, open `www.gov.uk`, then *Menu*, *Bookmark this page*. If the device has a front camera, calibrate eye control too.
 2. Run the script:
 
    ```bash
@@ -244,20 +244,20 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
    adb logcat -d | grep -F "doesn't have any backup data"
    ```
 
-4. If the script ends with `Done`, open EyeAccess.
-5. **Transfer to an iPhone (Android 16 QPR2 and later), where the device offers it.** EyeAccess declares no counterpart iOS app, and the guide does not say what then happens to its data (ARCHITECTURE §13.2). Start the transfer on a test device, check whether EyeAccess is listed among the apps whose data would be moved, and record what the screens say. Do not continue with your own data.
+4. If the script ends with `Done`, open LookPilot.
+5. **Transfer to an iPhone (Android 16 QPR2 and later), where the device offers it.** LookPilot declares no counterpart iOS app, and the guide does not say what then happens to its data (ARCHITECTURE §13.2). Start the transfer on a test device, check whether LookPilot is listed among the apps whose data would be moved, and record what the screens say. Do not continue with your own data.
 
-**Pass:** either step 3 finds the message for `io.github.xman70.browser`, or in step 4 EyeAccess starts with onboarding, the default settings, no bookmarks and no calibration. In step 5, EyeAccess is not listed. If any EyeAccess data arrives, record it: a rule or a `BackupAgent` that refuses the transfer is then added, and the check repeated.
+**Pass:** either step 3 finds the message for `io.github.xman70.browser`, or in step 4 LookPilot starts with onboarding, the default settings, no bookmarks and no calibration. In step 5, LookPilot is not listed. If any LookPilot data arrives, record it: a rule or a `BackupAgent` that refuses the transfer is then added, and the check repeated.
 
 ### D-10 Recents screenshot (ADR-033)
 
-**What it shows.** From Android 13 (API 33), EyeAccess asks the system not to keep a screenshot of its screen for the recents screen (`Activity.setRecentsScreenshotEnabled(false)`); the reference says the system may show the theme's window background instead. It does not stop screenshots that the user takes, and Android 9 to 12 are not covered.
+**What it shows.** From Android 13 (API 33), LookPilot asks the system not to keep a screenshot of its screen for the recents screen (`Activity.setRecentsScreenshotEnabled(false)`); the reference says the system may show the theme's window background instead. It does not stop screenshots that the user takes, and Android 9 to 12 are not covered.
 
-1. On Android 13 or later: open a web page in the EyeAccess browser, then open the recents screen (the system's overview of open apps).
+1. On Android 13 or later: open a web page in the LookPilot browser, then open the recents screen (the system's overview of open apps).
 2. Repeat on Android 9 to 12 if a device is available.
 3. On any version: open *Try the keyboard*, choose the password field, and open the recents screen while the password keyboard is shown.
 
-**Pass:** on Android 13 or later, the EyeAccess entry does not show the page (step 1). Step 2 is recorded, not judged: there the entry is expected to show the last screen. In step 3 the entry shows no keys or text on every version (`FLAG_SECURE`, ADR-027). Do not photograph the screen; describe what it shows.
+**Pass:** on Android 13 or later, the LookPilot entry does not show the page (step 1). Step 2 is recorded, not judged: there the entry is expected to show the last screen. In step 3 the entry shows no keys or text on every version (`FLAG_SECURE`, ADR-027). Do not photograph the screen; describe what it shows.
 
 ### D-11 Accessibility Scanner, TalkBack and large text (TP-A11Y-01, manual part)
 
@@ -285,11 +285,11 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 3. **Largest text.** On Android 14 or later: *Settings*, *Accessibility*, *Display size and text*, *Font size*, to the largest. Open every screen of steps 1 and 2. Text is not cut off or overlapped, every control can still be reached (by scrolling if needed), and the keyboard's keys still show their letters.
 4. **Contrast in use.** With eye control on, look at the gaze pointer, the dwell progress ring and the scanning highlight on light and dark parts of the screens, and on a web page with a white ground and one with photographs. Do it once in the phone's light mode and once in its dark mode, each with *High contrast* on and off. Note any place where they are hard to see.
 
-**Pass:** no Scanner finding of type content label, touch target or contrast on an EyeAccess control remains without either a fix or a recorded reason; every TalkBack workflow is completed and every control is reached and named; no text is cut off at the largest font size. Record every finding even when it passes.
+**Pass:** no Scanner finding of type content label, touch target or contrast on an LookPilot control remains without either a fix or a recorded reason; every TalkBack workflow is completed and every control is reached and named; no text is cut off at the largest font size. Record every finding even when it passes.
 
 ### D-12 Switch Access and Voice Access (TP-A11Y-02)
 
-**What it shows.** Every EyeAccess control is a standard control, so Android's own switch and voice tools should be able to use the whole app, including the first-run route, without EyeAccess's gaze control. The Android guide describes testing with Switch Access using two switches: the volume-down key as *Next* and the volume-up key as *Select*, with auto-scan and TalkBack off, and asks whether only actionable items are highlighted, whether each is highlighted once, whether every touch gesture is available as a selectable control, whether text can be entered, and, with group selection, whether the groups are sensible (Android Developers, 2026r). Voice Access is available from Android 5.0; its set-up is in Google's help.
+**What it shows.** Every LookPilot control is a standard control, so Android's own switch and voice tools should be able to use the whole app, including the first-run route, without LookPilot's gaze control. The Android guide describes testing with Switch Access using two switches: the volume-down key as *Next* and the volume-up key as *Select*, with auto-scan and TalkBack off, and asks whether only actionable items are highlighted, whether each is highlighted once, whether every touch gesture is available as a selectable control, whether text can be entered, and, with group selection, whether the groups are sensible (Android Developers, 2026r). Voice Access is available from Android 5.0; its set-up is in Google's help.
 
 **Set-up.** Turn eye control off (*Settings*, *Use eye control*). Turn on Switch Access (*Settings*, *Accessibility*, *Switch Access*), assign volume down to *Next* and volume up to *Select*, and turn auto-scan off. Keep TalkBack off.
 
@@ -297,7 +297,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 
 | Flow | Steps | End |
 |---|---|---|
-| F1 First run | *Delete all data* (by touch), restart EyeAccess, go through onboarding | *Home* |
+| F1 First run | *Delete all data* (by touch), restart LookPilot, go through onboarding | *Home* |
 | F2 Settings | Open *Settings*; change the dwell time; turn on *Reduced motion*; back | *Home* |
 | F3 Camera permission | Open *Camera setup*; allow the camera in Android's dialog; back | *Home* |
 | F4 Calibration route | Open *Calibrate eye control*; start; leave with *Back* | *Home* |
@@ -310,7 +310,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 1. **Switch Access, item by item.** Run F1 to F9. At each screen, count the highlights: only actionable items, each once. Note any action that needs a touch gesture not offered as a control.
 2. **Switch Access, group selection** (if the device offers it in Switch Access's settings): repeat F2 and F5. Note whether the groups are sensible, and whether the keyboard's keys can be reached in a reasonable number of steps.
 3. **Coexistence.** Turn eye control on (with a calibration or head control) and repeat F2 with Switch Access. Both work, and one selection never selects twice.
-4. **Voice Access.** Turn on Voice Access as Google's help describes. Run F1, F2, F5 and F6 by voice, using the names or numbers that Voice Access shows. Repeat F2 with EyeAccess in Greek; record whether Voice Access understood the Greek labels, and which language Voice Access was set to.
+4. **Voice Access.** Turn on Voice Access as Google's help describes. Run F1, F2, F5 and F6 by voice, using the names or numbers that Voice Access shows. Repeat F2 with LookPilot in Greek; record whether Voice Access understood the Greek labels, and which language Voice Access was set to.
 
 **Pass:** F1 to F9 are completed with Switch Access with no touch; only actionable items are highlighted, each once; every control can be selected by voice by its name or number in English. The Greek results of step 4 are recorded, not judged: Voice Access's support for Greek was not confirmed when this procedure was written.
 
@@ -330,7 +330,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
    1. The screen says head control is not eye tracking. *Set the centre*; move your head during the capture once: it asks you to keep still.
    2. With a 15-degree range, reach each corner of the screen and select a control there by dwell.
    3. Change the range to 10 and 30 degrees; note how the pointer feels.
-   4. After the centre is set, head control is on and *Keep head control?* asks you to select *Keep head control* within 20 seconds (in scanning mode, within 12 scanning steps if that is longer). Do nothing: EyeAccess goes back to eye gaze. Set the centre again and select *Keep head control*.
+   4. After the centre is set, head control is on and *Keep head control?* asks you to select *Keep head control* within 20 seconds (in scanning mode, within 12 scanning steps if that is longer). Do nothing: LookPilot goes back to eye gaze. Set the centre again and select *Keep head control*.
    5. *Home* shows *Head control is on*. The button at the top right reads *Pause*, and a screen reader reads it as *Pause head control*.
    6. With head control on and the calibration of the set-up still saved: the *Selection test (pilot)* offers the 3 × 6 and 2 × 4 grids but not the grid sized from a calibration, and the *Typing test (pilot)* and *Try the keyboard* say that their keys use the smallest size, 1.2 cm, because the eye-gaze calibration does not apply to head control.
    7. Choose *Eye gaze* again and turn *Use eye control* off in *Settings*: the question before it says that head control and scanning stop too, and *Control methods* then says that eye control is off. Set the centre again: the pointer and the pause button appear. Do not keep head control: after 20 seconds eye control is off again (ADR-022).
@@ -348,9 +348,9 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
    2. Put the phone in airplane mode and repeat: speech still works.
    3. Remove or disable the offline voice of one language: on the keyboard, *No voice for* and the language stand in the place of *Speak* when you type in that language; *Settings* says below the speech switch what can be done; nothing is spoken in that language.
    4. The password field shows no *Speak* button.
-   5. Leave EyeAccess without closing it, install that voice again, and come back: *Speak* works at once.
-   6. Leave EyeAccess again. In the phone's settings, under *Apps*, force the speech engine to stop (often *Speech Services by Google*). Come back: *Speak* still works.
-7. **Language** (ADR-042). On Android 13 or later: *Settings*, *Language*, *Ελληνικά*: EyeAccess shows itself again in Greek; the phone's *App languages* page for EyeAccess shows Greek. Then *Delete all data*: EyeAccess returns to the phone's language. On Android 9 to 12: the *Language* section says that EyeAccess follows the phone's language.
+   5. Leave LookPilot without closing it, install that voice again, and come back: *Speak* works at once.
+   6. Leave LookPilot again. In the phone's settings, under *Apps*, force the speech engine to stop (often *Speech Services by Google*). Come back: *Speak* still works.
+7. **Language** (ADR-042). On Android 13 or later: *Settings*, *Language*, *Ελληνικά*: LookPilot shows itself again in Greek; the phone's *App languages* page for LookPilot shows Greek. Then *Delete all data*: LookPilot returns to the phone's language. On Android 9 to 12: the *Language* section says that LookPilot follows the phone's language.
 8. **Drift correction** (ADR-038). Turn on *Correct drift from my selections*. Use eye gaze for 5 minutes: selection still works. Switch to head control: the setting has no effect (it is for eye gaze only).
 9. **Storage after Phase 6.** Run D-7 again with these settings on: no new file holds camera images, typed text or browsing activity.
 
@@ -371,20 +371,20 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
    `python3 -I scripts/camera_probe.py --sdk "$ANDROID_HOME" --label "<model>, Android <version>" --serial <serial> --probe-apk spike/cameraprobe/build/outputs/apk/debug --keyboard-apk spike/keyboard/build/outputs/apk/debug`.
    Keep the screen on and unlocked for the 2 minutes or so that it runs, and do not touch the phone. Record the table it prints. Afterwards check that *Settings*, *Accessibility* lists the probe's service as off and that the keyboard is the one used before (the script puts both back). Then uninstall the probe: `adb uninstall com.example.eyeaccess.spike.cameraprobe`.
 2. **Spike A, the system pointer** (ADR-046).
-   1. Install the spike build (`adb install app/build/outputs/apk/spike/app-spike.apk`). Open EyeAccess, allow the camera and calibrate.
-   2. In Android's *Settings*, *Accessibility*, open *EyeAccess system pointer (experimental)* and turn it on without having agreed: the explanation screen opens and the service turns itself off.
+   1. Install the spike build (`adb install app/build/outputs/apk/spike/app-spike.apk`). Open LookPilot, allow the camera and calibrate.
+   2. In Android's *Settings*, *Accessibility*, open *LookPilot system pointer (experimental)* and turn it on without having agreed: the explanation screen opens and the service turns itself off.
    3. Read every section of the explanation screen. Choose *I agree*, then *Open accessibility settings*, and turn the pointer on.
    4. Open another app, for example the phone's Calculator: the pointer ring and the bar appear. Record whether **Android's camera indicator** shows in the status bar.
    5. Look at a large control in the other app for the dwell time: it is tapped once. Keep looking at it: it is not tapped again until you look away and back. Use each bar target: Back, Home, Recent apps, Notifications, Scroll up and Scroll down.
    6. Look at *Pause*: nothing is tapped while it is paused. The camera indicator stays on, as the explanation screen says, because *Resume* is selected by looking at it. *Resume* needs 1.5 times the dwell time. The bar's buttons do not move when the message below them appears and disappears.
-   7. Open EyeAccess: the pointer hides and the app's own gaze control works; leave EyeAccess: the pointer returns. Turn eye control off in EyeAccess's settings: the camera indicator goes off and the bar says that eye control is off.
+   7. Open LookPilot: the pointer hides and the app's own gaze control works; leave LookPilot: the pointer returns. Turn eye control off in LookPilot's settings: the camera indicator goes off and the bar says that eye control is off.
    8. Lock the phone and turn the screen on without unlocking it. Record whether the pointer shows and whether it can tap on the lock screen (the spike does not check for the lock screen; ADR-046).
    9. Turn the screen off: the camera indicator goes off. Turn the screen on and unlock the phone.
    10. Look at *Turn off* (1.5 times the dwell time): the service turns itself off and the camera indicator goes off.
    11. Turn the pointer on again in Android's settings, open its explanation screen and choose *Withdraw consent*: the service turns off.
 3. **Spike B, the keyboard spike** (ADR-047).
-   1. Install `spike/keyboard/build/outputs/apk/debug/keyboard-debug.apk` and open *EyeAccess keyboard test*. Check *Settings*, *Apps*, *EyeAccess keyboard test*, *Permissions*: none.
-   2. *Open keyboard settings*, turn on *EyeAccess gaze keyboard (experimental)* and read Android's warning; then *Choose keyboard* and choose it.
+   1. Install `spike/keyboard/build/outputs/apk/debug/keyboard-debug.apk` and open *LookPilot keyboard test*. Check *Settings*, *Apps*, *LookPilot keyboard test*, *Permissions*: none.
+   2. *Open keyboard settings*, turn on *LookPilot gaze keyboard (experimental)* and read Android's warning; then *Choose keyboard* and choose it.
    3. Tap *Practice text*: the keyboard opens empty, with all its keys on one page (no *More* key) and part of the app above it. Record how much of the screen it takes. Turn the phone on its side: record how many keys are on the first page. Type a word by touch and choose *Done*: the word appears in the field. Open the keyboard on the same field again: it starts empty and does not show the word.
    4. Type something and go back, once with Android's Back gesture from the screen's edge and once with the navigation bar's button, if the phone has one: the keyboard asks each time before dropping the text. Do the same with *Hide keyboard* and, if the bar has it, *Next keyboard*. Then try *Enter in field*, *Delete in field* and, if the bar has it, *Choose keyboard*. The keys do not move while the text grows.
    5. Tap *Practice password*: the typed text is masked and no word suggestions appear. Take a screenshot while the keyboard is shown: the keyboard is missing or black in it, or Android refuses the screenshot.
@@ -399,7 +399,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 
 **What it shows.** CI tests the release build itself on emulators (ADR-049): every screen, typing, the browser, the camera path with a synthetic picture, storage, logs and network. It cannot show the app on a real phone, with a real face, with TalkBack or Switch Access in a person's hands, or as Google Play delivers it. **This is the last check before testers get the app.** Run it once on a phone of each class you have, and again on the version installed from the internal test.
 
-**Set-up.** Use one of these builds. Remove a debug build of EyeAccess first: it has the same application ID but another signature, so Android refuses to replace it. Removing it deletes its data.
+**Set-up.** Use one of these builds. Remove a debug build of LookPilot first: it has the same application ID but another signature, so Android refuses to replace it. Removing it deletes its data.
 
 - **Best:** the version from Google Play's internal test ([RELEASE_GUIDE.md](RELEASE_GUIDE.md) §10).
 - **Before you have a developer account or a key:** the release build that CI signs for tests (§3, "The release build"). It needs no computer. It is the same code as the release, but it is signed with a key that CI makes and throws away, so step 7 cannot be done with it.
@@ -411,10 +411,10 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
    1. **Calibrate:** nine targets, then twelve. **Nobody has done this with their eyes before.** After the last target the report must come within a few seconds; if the screen stays on *Working…*, write that down and stop here. If the report begins with *The pointer hardly follows your eyes*, copy its numbers, check the light and your position, and calibrate again. Save the calibration.
    2. **Select.** Look at five buttons on *Home* one after another and write down how many were selected as you meant. This is a check that it works, not a measurement (that is TP-ACC-01).
    3. **Pause and go on** (ADR-023). Look at *Pause* until it reads *Resume*, and keep looking at it for five more seconds: it must not change back. Look somewhere else, then at *Resume* again: after one and a half times the dwell time it reads *Pause*, and the buttons answer again. **If it does not, write that down and give this version to nobody who cannot touch the phone.**
-   4. **Browse** (ADR-054). Open `www.gov.uk` and choose a button from *Links*, for example the page's own menu. Then choose a text field from *Links*, for example the site's search, type a word and choose *Done*. The phone's own keyboard must not appear at any time. Then touch a text field with a finger: EyeAccess's keyboard opens, and not the phone's.
-   5. **The screen stays on** (TP-INST-14). In the phone's own display settings, set the screen timeout to its shortest value. With EyeAccess open and the calibration saved, touch nothing for two minutes: the screen stays on. Select *Pause* and wait two minutes again: it stays on. Turn *Use eye control* off in EyeAccess's settings and wait: the screen goes dark after the time you set. Afterwards turn eye control on again and put the phone's timeout back.
+   4. **Browse** (ADR-054). Open `www.gov.uk` and choose a button from *Links*, for example the page's own menu. Then choose a text field from *Links*, for example the site's search, type a word and choose *Done*. The phone's own keyboard must not appear at any time. Then touch a text field with a finger: LookPilot's keyboard opens, and not the phone's.
+   5. **The screen stays on** (TP-INST-14). In the phone's own display settings, set the screen timeout to its shortest value. With LookPilot open and the calibration saved, touch nothing for two minutes: the screen stays on. Select *Pause* and wait two minutes again: it stays on. Turn *Use eye control* off in LookPilot's settings and wait: the screen goes dark after the time you set. Afterwards turn eye control on again and put the phone's timeout back.
 4. **Accessibility.** Run D-11 (Accessibility Scanner, TalkBack, largest text) and D-12 (Switch Access, Voice Access) on this build.
-5. **Network.** Run D-8 (a) if you can. Without a computer: *Settings*, *Apps*, *EyeAccess*, *Mobile data & Wi-Fi* (the name differs between phones) shows how much data the app used. Use everything except the browser for 10 minutes. The figure stays at 0 B.
+5. **Network.** Run D-8 (a) if you can. Without a computer: *Settings*, *Apps*, *LookPilot*, *Mobile data & Wi-Fi* (the name differs between phones) shows how much data the app used. Use everything except the browser for 10 minutes. The figure stays at 0 B.
 6. **16 KB pages (TP-REL-02).** On a phone with the developer option *Boot with 16KB page size* (Pixel 8, 8 Pro, 8a, 9, 9 Pro, 9 Pro XL and 9a, with the updates named in Android's page-size guide): turn it on, let the phone restart, and check that `adb shell getconf PAGE_SIZE` prints `16384`. Then run steps 1 and 3 and open a page in the browser. Turn the option off again afterwards. The guide does not say whether the option erases the phone, so **read what the phone says before you agree, and use a phone without personal data.**
 7. **Update.** Install a newer version over this one, as Google Play would. Settings, bookmarks and the calibration are still there.
 8. **Removal.** Remove the app and install it again. It starts with the welcome screen and has no settings, bookmarks or calibration.
@@ -482,12 +482,12 @@ D-8 NETWORK AUDIT  (emulator image and WebView version from About)
   Names in (b) beyond the baseline (each: visited site / loaded by a site / WebView or system service, what it does):
   Any name containing "safebrowsing" beyond the baseline (yes / no):
   New connections to the sites after all tabs were closed (yes / no):
-  EyeAccess UID; bytes in (a) and (b), if recorded:
+  LookPilot UID; bytes in (a) and (b), if recorded:
 
 D-9 TRANSFER CHECK  (Android version; Google Play services version)
   Script result (Backup failed + "no data" message / Done):
   After Done: onboarding shown / settings / bookmarks / calibration restored (each yes / no):
-  Transfer to iPhone offered (yes / no); EyeAccess listed (yes / no); what the screens said:
+  Transfer to iPhone offered (yes / no); LookPilot listed (yes / no); what the screens said:
 
 D-10 RECENTS SCREENSHOT
   Android 13+: page shown in the recents entry (yes / no); what it showed instead:
@@ -529,7 +529,7 @@ D-15 RELEASE BUILD ON A PHONE  (from Google Play / own signed APK; version code)
     Calibration: report came (yes / no):  "hardly follows" (yes / no):  distance (cm):  steadiness (cm):
     Buttons selected as meant (of 5):
     Paused with the eyes (yes / no); did not change back by itself (yes / no); resumed with the eyes (yes / no):
-    Browser with the eyes: phone's own keyboard appeared (yes / no):  touched field opened EyeAccess's keyboard (yes / no):
+    Browser with the eyes: phone's own keyboard appeared (yes / no):  touched field opened LookPilot's keyboard (yes / no):
     Screen stayed on for 2 minutes: following (yes / no), paused (yes / no); went dark with eye control off (yes / no):
   4 D-11 and D-12: see above
   5 Data used in 10 minutes without the browser:

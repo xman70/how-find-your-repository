@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">EyeAccess</string>
+    <string name="app_name" translatable="false">LookPilot</string>
     <string name="app_loading">Loading…</string>
 
-    <string name="onboarding_title">Welcome to EyeAccess</string>
-    <string name="onboarding_intro">EyeAccess is being built so that people can use a phone or tablet with their eyes: move a pointer, type and browse the web without touching the screen.</string>
+    <string name="onboarding_title">Welcome to LookPilot</string>
+    <string name="onboarding_intro">LookPilot is being built so that people can use a phone or tablet with their eyes: move a pointer, type and browse the web without touching the screen.</string>
     <string name="onboarding_status_title">What works in this version</string>
     <string name="onboarding_status_body">This is an early development version. Eye control is experimental: after Camera setup and calibration, a gaze cursor follows your eyes and you can select buttons by looking at them, but its accuracy has not yet been measured with real users. Head control, scanning and the other methods in Settings, under Control methods, are experimental too. Every screen can also be used by touch, and is built to work with TalkBack, Switch Access and Voice Access, although testing with them is still to come.</string>
     <string name="onboarding_caregiver_title">For caregivers and helpers</string>
-    <string name="onboarding_caregiver_body">You can set up EyeAccess for someone else by touch. In Settings you can choose the dwell time, target size, contrast, motion, speech and the control methods, such as head control or scanning. EyeAccess keeps the screen on while it follows the eyes or the head, but it cannot unlock the phone: if the phone locks, someone has to unlock it by hand. Turn off the phone\'s auto-rotate too, because a calibration works only in the screen orientation it was made in.</string>
+    <string name="onboarding_caregiver_body">You can set up LookPilot for someone else by touch. In Settings you can choose the dwell time, target size, contrast, motion, speech and the control methods, such as head control or scanning. LookPilot keeps the screen on while it follows the eyes or the head, but it cannot unlock the phone: if the phone locks, someone has to unlock it by hand. Turn off the phone\'s auto-rotate too, because a calibration works only in the screen orientation it was made in.</string>
     <string name="onboarding_safety_title">Not a medical or emergency device</string>
-    <string name="onboarding_safety_body">EyeAccess is not a medical device and does not diagnose, treat, cure or prevent any medical condition. For medical advice, diagnosis or treatment, ask a healthcare professional. Do not rely on EyeAccess in an emergency or as the only way to communicate. Always keep another way to call for help.</string>
+    <string name="onboarding_safety_body">LookPilot is not a medical device and does not diagnose, treat, cure or prevent any medical condition. For medical advice, diagnosis or treatment, ask a healthcare professional. Do not rely on LookPilot in an emergency or as the only way to communicate. Always keep another way to call for help.</string>
     <string name="onboarding_continue">Continue</string>
 
     <string name="home_settings">Settings</string>
@@ -21,14 +21,14 @@
     <string name="home_settings_reset_body">Your saved settings could not be read, so the default settings were restored.</string>
     <string name="home_settings_reset_ok">OK</string>
 
-    <string name="about_title">About EyeAccess</string>
+    <string name="about_title">About LookPilot</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_web_engine">Web pages are shown by Android System WebView: %1$s</string>
     <string name="about_web_engine_missing">Android System WebView is not available on this device, so the browser cannot show web pages.</string>
     <string name="about_status_title">Test version</string>
-    <string name="about_status_body">EyeAccess is still being developed and tested. It has camera setup, calibration, an experimental gaze cursor, a gaze keyboard for English and Greek, an experimental gaze web browser and, as experimental control methods, head control, scanning, a facial gesture switch, drift correction, rest reminders, Quick answers and optional speech. Its eye-tracking accuracy, typing speed, browsing and control methods have not been measured with participants, it has not been tested with people who have motor disabilities, and it is not ready for everyday use.</string>
+    <string name="about_status_body">LookPilot is still being developed and tested. It has camera setup, calibration, an experimental gaze cursor, a gaze keyboard for English and Greek, an experimental gaze web browser and, as experimental control methods, head control, scanning, a facial gesture switch, drift correction, rest reminders, Quick answers and optional speech. Its eye-tracking accuracy, typing speed, browsing and control methods have not been measured with participants, it has not been tested with people who have motor disabilities, and it is not ready for everyday use.</string>
     <string name="about_licences_title">Software and data from others</string>
-    <string name="about_licences_body">EyeAccess is built with open-source software, face models and word lists that others made. The next screen names each part, its authors, its licence and its terms. Web pages are shown by Android System WebView, which is part of your device, not of EyeAccess.</string>
+    <string name="about_licences_body">LookPilot is built with open-source software, face models and word lists that others made. The next screen names each part, its authors, its licence and its terms. Web pages are shown by Android System WebView, which is part of your device, not of LookPilot.</string>
     <string name="gaze_pause">Pause</string>
     <string name="gaze_resume">Resume</string>
     <string name="gaze_pause_description">Pause eye control</string>
@@ -43,11 +43,11 @@
 
     <!-- Licences and notices of third-party software and data (ADR-050). -->
     <string name="notices_title">Licences and notices</string>
-    <string name="notices_intro">These are the parts of EyeAccess that others made. Each part keeps its own licence. Names, licences and notices are shown as their authors wrote them, in English.</string>
+    <string name="notices_intro">These are the parts of LookPilot that others made. Each part keeps its own licence. Names, licences and notices are shown as their authors wrote them, in English.</string>
     <string name="notices_copyright">Copyright: %1$s</string>
     <string name="notices_licence">Licence: %1$s</string>
-    <string name="notices_mediapipe_note">MediaPipe finds the face and the eyes in the camera image, on this phone. Its notice says that MediaPipe sends data about its performance and use to Google. In EyeAccess this is switched off: when the app is built, EyeAccess changes one MediaPipe class so that this data is never collected, and leaves out the library that would send it.</string>
-    <string name="notices_models_note">Google\'s model cards set these terms: the models are not intended for human life-critical decisions. They do not identify people, and surveillance and identity recognition are outside their purpose. EyeAccess uses them only to find the face, the eyes and facial movements, on this phone.</string>
+    <string name="notices_mediapipe_note">MediaPipe finds the face and the eyes in the camera image, on this phone. Its notice says that MediaPipe sends data about its performance and use to Google. In LookPilot this is switched off: when the app is built, LookPilot changes one MediaPipe class so that this data is never collected, and leaves out the library that would send it.</string>
+    <string name="notices_models_note">Google\'s model cards set these terms: the models are not intended for human life-critical decisions. They do not identify people, and surveillance and identity recognition are outside their purpose. LookPilot uses them only to find the face, the eyes and facial movements, on this phone.</string>
     <string name="notices_open_notice">Read the notice: %1$s</string>
     <string name="notices_texts_title">Licence texts</string>
     <string name="notices_page">Page %1$d of %2$d</string>

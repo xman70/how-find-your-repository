@@ -4,7 +4,7 @@ The texts and pictures for the Google Play listing, in English (`en-GB`) and Gre
 
 | File | Use | Google Play's limit |
 |---|---|---|
-| `title.txt` | App name (decision D2: the name is still open) | 30 characters |
+| `title.txt` | App name (decision D2: `LookPilot`; the words after the colon say what it is) | 30 characters |
 | `short-description.txt` | Short description | 80 characters |
 | `full-description.txt` | Full description | 4,000 characters |
 | `release-notes.txt` | "What's new" of the first closed test | 500 characters |
