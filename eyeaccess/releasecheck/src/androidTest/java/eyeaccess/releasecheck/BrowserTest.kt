@@ -111,7 +111,7 @@ class BrowserTest : ReleaseTest() {
         val refused = app.texts["browser_certificate_title"]
         val failed = app.texts["browser_load_failed_title"]
         fun awaitAnswer() = app.awaitCondition("an answer from the website", PAGE_TIMEOUT_MILLIS) {
-            app.shows(refused) || app.shows(failed) || showsPage("expired")
+            app.shows(refused) || app.shows(failed) || showsWebsite("expired")
         }
         awaitAnswer()
         repeat(RELOADS) {
@@ -122,7 +122,7 @@ class BrowserTest : ReleaseTest() {
             awaitAnswer()
         }
         assumeTrue("The test website could not be reached:\n${app.screen()}", !app.shows(failed))
-        assertFalse("A page with an expired certificate was opened", showsPage("expired"))
+        assertFalse("A page with an expired certificate was opened", showsWebsite("expired"))
         app.find("the explanation that there is no way to continue") {
             // It is the second paragraph of the message.
             app.all(By.textContains(app.texts["browser_certificate_no_way_on"])).firstOrNull()
@@ -191,6 +191,9 @@ class BrowserTest : ReleaseTest() {
     private fun showsPage(content: String): Boolean =
         app.attempt { app.all(By.clazz("android.webkit.WebView")).firstOrNull { it.hasObject(By.textContains(content)) || content in it.text.orEmpty() } } != null
 
+    /** A page of the website itself. WebView's own page about a failed attempt names the address too, and stays while it is tried again. */
+    private fun showsWebsite(content: String): Boolean = showsPage(content) && !showsPage(WEBVIEW_ERROR)
+
     /** The page's address, as the toolbar tells it to accessibility services. */
     private fun shownAddress(): String {
         val (before, after) = app.texts["browser_address_description"].split("%1\$s")
@@ -239,6 +242,9 @@ class BrowserTest : ReleaseTest() {
 
         /** How often a website that does not answer is asked again. */
         const val RELOADS = 4
+
+        /** The beginning of the reason on WebView's own error page, such as net::ERR_CONNECTION_RESET. */
+        const val WEBVIEW_ERROR = "net::ERR_"
 
         /** How long to look for a notice that goes away; also the pause between two attempts. */
         const val RELOAD_MILLIS = 5_000L
