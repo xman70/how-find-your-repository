@@ -1,9 +1,7 @@
 # EyeAccess: Test Plan
 
-> **Results pending, 24 December 2026.** Phase 8's last CI run is still running. A name in double braces stands for a value that it will give; until then, no sentence with such a name says that the run has passed.
-
-**Status:** Phase 1 to Phase 8 tests implemented and run in CI. Every automated test passes on the API 28 and API 36 emulators (Phase 1: run 48230691601; Phase 2: run 48288739609; Phase 3: run 48404084466; Phase 4: run 48539056532; Phase 5: run 49802061438; Phase 6: run 50596638915; Phase 7: run 51128375353; Phase 8: run {{RUN}}). From Phase 8 the release build itself is tested too, on six emulators (§3.8). On the 16 KB page-size emulator they pass too since Phase 8 gave it 4 GB of memory. With 2 GB, Android's low-memory killer had often ended the test process there (§3.5). The manual checks, the device procedures, the pilots and the study with intended users have not been run. Results are in §3.1 to §3.8, one section per phase; the release checklist is in §10. Each phase adds its tests and reports the real results.
-**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026; Phase 5 update 16 December 2026; Phase 6 update 20 December 2026; Phase 7 update 22 December 2026; Phase 8 update 24 December 2026
+**Status:** Phase 1 to Phase 8 tests implemented and run in CI. Every automated test passes on the API 28 and API 36 emulators (Phase 1: run 48230691601; Phase 2: run 48288739609; Phase 3: run 48404084466; Phase 4: run 48539056532; Phase 5: run 49802061438; Phase 6: run 50596638915; Phase 7: run 51128375353; Phase 8: run 52566583198). From Phase 8 the release build itself is tested too, on six emulators (§3.8). On the 16 KB page-size emulator they pass too since Phase 8 gave it 4 GB of memory. With 2 GB, Android's low-memory killer had often ended the test process there (§3.5). The manual checks, the device procedures, the pilots and the study with intended users have not been run. Results are in §3.1 to §3.8, one section per phase; the release checklist is in §10. Each phase adds its tests and reports the real results.
+**Date:** 8 December 2026; Phase 1, 2 and 3 updates 9 December 2026; Phase 4 update 10 December 2026; Phase 5 update 16 December 2026; Phase 6 update 20 December 2026; Phase 7 update 22 December 2026; Phase 8 update 29 December 2026
 **Related:** [Project plan](PROJECT_PLAN.md) (gates in §4) · [Architecture](ARCHITECTURE.md) · [Decisions](DECISIONS.md) · [Feasibility report](docs/FEASIBILITY_REPORT.md)
 
 ---
@@ -322,7 +320,7 @@ What the probe does not show: what a phone maker's Android does, whether Android
 
 **Gates before Phase 8.** The instruction for Phase 8 starts with the owner's device, pilot and study results and with their open decisions. The reply was "Continue", without any of these, so each of its fields was read as "none yet" or "not decided" (PROJECT_PLAN §8.9). No result in §3.1 to §3.7 changed, and Gates G2 to G6 stay not assessed.
 
-**Where the results come from.** CI run {{RUN}} on commit `{{COMMIT}}`, {{DATE}}. JVM: {{JVM}}. Emulators, debug build: API 28 and API 36, {{INST}}; 16 KB emulator, {{KB16}}. Lint: {{LINT}}. The audits TP-PRIV-01, -02 (libraries and native code) and -05 ({{SOURCES}} production Kotlin files), the App Bundle check, the notices check and the checks of the policy pages and store texts passed. Release build: the table below.
+**Where the results come from.** CI run 52566583198 on commit `25b8fec`, 29 December 2026. JVM: 486 tests, 0 failures, 1 skipped (`ReplayTest.replaysRecordedTraces`, which needs recorded traces). Emulators, debug build: API 28 and API 36, 147 and 172 tests, 0 failures, 3 and 1 skipped; 16 KB emulator, 130 tests, 0 failures, 1 skipped. Lint: 24 warnings, no errors. The audits TP-PRIV-01, -02 (libraries and native code) and -05 (163 production Kotlin files), the App Bundle check, the notices check and the checks of the policy pages and store texts passed. Release build: the table below.
 
 **No phone, and no living face.** The release build has run only on emulators. The face that two of them see is a still portrait. It shows that the way from the camera to the face model works in the release build; it says nothing about eye control.
 
@@ -353,7 +351,7 @@ What the probe does not show: what a phone maker's Android does, whether Android
 | `EyeCalibrationTest` (`:app`), `ValidationMetricsTest` | 6, 1 new | API 28, API 36, 16 KB; JVM | **TP-INST-15, TP-UNIT-11:** whole calibrations with a synthetic eye, and the rule of ADR-053 |
 | `PointerAloneTest` (`:app`) | 11 | API 28, API 36, 16 KB | **TP-INST-16:** the app with the pointer alone |
 | `ScreenRotationTest` (`:app`) | 1 | API 28, API 36, 16 KB | **TP-INST-17:** a phone flipped straight from one landscape side to the other |
-| `AccessibilityChecksTest` (`:app`) | {{ATF_SCREENS}} | API 36, 16 KB | **TP-A11Y-01**, from Phase 8 also on the notices, the keyboard, and the typing test with its question and its results, and in all four colour schemes; too little contrast now fails the test (ADR-043) |
+| `AccessibilityChecksTest` (`:app`) | 4 (3 new), each on 25 screens (14 in Phase 7) | API 36, 16 KB | **TP-A11Y-01**, from Phase 8 also on the notices, the keyboard, and the typing test with its question and its results, and in all four colour schemes; too little contrast now fails the test (ADR-043) |
 | `OverPagesTest` (`:core:ui`) | 1 | API 28, API 36 | **TP-A11Y-03:** what lies over a web page can be seen on a white, a black and a grey one, in all four colour schemes (ADR-052) |
 | `ScreenChangeOnDeviceTest` (`:core:ui`), `GazeTargetRegistryTest` | 3, 1 new | API 28, API 36; JVM | *Back* still answers to the pointer after one screen has made way for another in an animation, when for a moment both have a *Back*. No fault had been seen; the register of targets no longer depends on the order in which Compose lays the two out |
 | `BrowserScreenTest`, `SiteLabelTest` (`:feature:browser`) | 9 new, 2 | API 28, API 36, 16 KB | **TP-INST-09:** page names after Back, Forward and Reload; notices, questions and a new tab's page read with Up and Down, and questions answered; a page whose process ended; browsing with the pointer alone; no window of the phone after a tap by the app, and the gaze keyboard for a touched field (ADR-054); the buttons beside the page in a low window (ADR-008); the website's name on the address button |
@@ -378,13 +376,46 @@ Meanwhile the script counts the app's packets, and afterwards it searches the ap
 
 **Results of the release build on the emulators:**
 
-{{RELEASE_TABLE}}
+| | API 28 | API 30 | API 33 | API 36 | API 36 with 16 KB pages | API 37 |
+|---|---|---|---|---|---|---|
+| Android, WebView | 9, 69 | 11, 83 | 13, 109 | 16, 133 | 16, 133 | 17, 149 |
+| Tests | 13 passed, 1 not measured | 15 passed | 16 passed | 19 passed | 16 passed | 17 passed |
+| First cold start | 1,464 ms | 943 ms | 1,483 ms | 1,335 ms | 1,140 ms | 1,459 ms |
+| Camera session | not measured | 20 s, 261 frames | 20 s, 355 frames | 600 s, 10,104 frames | 20 s, 565 frames | 20 s, 331 frames |
+| Face in the picture | not measured | not found | not found | found | not found | found |
+| Opened by the head pointer, without a touch | – | – | – | "Try the keyboard" | – | "Try the keyboard" |
+| Left untouched under Android's own rule (TP-INST-14) | – | – | – | dark within 13 s without a pointer; still lit after 45 s with a paused one | – | dark within 13 s without a pointer; still lit after 45 s with a paused one |
+| Frames per second, camera / processed | not measured | 12 / 11 | 17 / 16 | 26 / 17 | 28 / 28 | 24 / 14 |
+| Frames received / processed / dropped | not measured | 474 / 464 / 8 | 680 / 638 / 41 | 15,957 / 10,400 / 5,553 | 1,086 / 1,077 / 8 | 1,043 / 628 / 410 |
+| Delay: median / 95th percentile / highest | not measured | 113 / 226 / 564 ms | 82 / 202 / 510 ms | 118 / 189 / 412 ms | 17 / 59 / 145 ms | 138 / 252 / 583 ms |
+| Packets while the browser was closed | 0 in 13 min | 0 in 25 min | 0 in 37 min | 0 in 49 min | 0 in 38 min | 0 in 39 min |
+| Packets once it was used (control) | 184 | 130 | 166 | 149 | 133 | 100 |
+| A whole calibration (TP-INST-15) | – | no result: "Too few dots could be measured" | no result: "Too few dots could be measured" | called "The pointer hardly follows your eyes": 4.1 cm (8.9°) from the targets, 12 of 12 measured; saved, and found again after a restart | no result: "Too few dots could be measured" | called "The pointer hardly follows your eyes": 4.1 cm (9.0°) from the targets, 12 of 12 measured; saved, and found again after a restart |
+| What it left in storage | – | no calibration is stored | no calibration is stored | calibration.json has 1,688 bytes: 63 numbers and these names: 0.8.2-phase8, LINEAR, LINEAR_HEAD, RING_MEAN, ROTATION_0 | no calibration is stored | calibration.json has 1,683 bytes: 63 numbers and these names: 0.8.2-phase8, CENTRE, LINEAR, LINEAR_HEAD, ROTATION_0 |
+| Typed text in files or log | none in 3 files, 2,691,730 bytes of log and all of `/data` | none in 2 files, 1,788,180 bytes of log and all of `/data` | none in 3 files, 8,933,524 bytes of log and all of `/data` | none in 4 files, 22,298,222 bytes of log and all of `/data` | none in 4 files, 20,642,868 bytes of log and all of `/data` | none in 4 files, 40,755,993 bytes of log and all of `/data` |
+| Camera image in storage | not measured | none; 3 files, the largest 502 bytes | none; 4 files, the largest 502 bytes | none; 5 files, the largest 435,792 bytes | none; 5 files, the largest 452,592 bytes | none; 5 files, the largest 368,336 bytes |
+| After an update | the app starts at Home | the app starts at Home | the app starts at Home | the app starts at Home | the app starts at Home | the app starts at Home |
+| Expired certificate | expired.badssl.com was refused | expired.badssl.com was refused | expired.badssl.com was refused | expired.badssl.com was refused | expired.badssl.com was refused | expired.badssl.com was refused |
+| Followed link | Link: View cookies, from https://www.gov.uk/help to https://www.gov.uk/help/cookies | Link: View cookies, from https://www.gov.uk/help to https://www.gov.uk/help/cookies | Link: View cookies, from https://www.gov.uk/help to https://www.gov.uk/help/cookies | Link: View cookies, from https://www.gov.uk/help to https://www.gov.uk/help/cookies | Link: View cookies, from https://www.gov.uk/help to https://www.gov.uk/help/cookies | Link: View cookies, from https://www.gov.uk/help to https://www.gov.uk/help/cookies |
+| Page still open on the turned device, and its height | yes, 1017 of 1080 px | yes, 1017 of 1080 px | yes, 957 of 1080 px | yes, 957 of 1080 px | yes, 957 of 1080 px | yes, 955 of 1080 px |
+| Screens checked, English / Greek (pages) | 20 / 0 (108) | 21 / 0 (111) | 21 / 16 (224) | 21 / 16 (226) | 21 / 16 (224) | 21 / 16 (226) |
 
-{{RELEASE_NOTES}}
+- **The camera on older versions.** On API 28 the emulator itself fails when an app starts the camera ("FATAL | Unknown format: 0x18" in its own log), so the camera test and the storage and crash checks after it could not be measured there. Every other test and check passed. On API 30, API 33 and the 16 KB emulator the camera works, but it shows the emulator's own pattern instead of a face, and the app rightly finds none.
+- **Eye tracking on real hardware is not shown.** The face is a still portrait. The face model runs on the main processor; asked for the graphics processor, every emulator falls back to it (the app's own panel says: "The GPU failed (MediaPipeException), so the CPU took over."). The speeds are those of a virtual machine.
+- **From the camera to a selection without a touch (TP-INST-11).** On API 36 and API 37 eye control was turned off and head control set up with the portrait, by touch. That gave a pointer, and after the last touch the pointer opened "Try the keyboard" by itself. The portrait holds still, so this shows that the chain works from the camera to a selection; it says nothing about how well a person can aim. **The screen (TP-INST-14):** with Android's screen timeout at 15 seconds and nobody touching the phone, the screen went dark within 13 seconds without a pointer, and was still lit after 45 seconds with a paused one.
+- **Whole calibrations (TP-INST-15).** In the app, with a synthetic eye that looks at each target, a calibration ran to its end on all three emulators and was saved: all 12 check targets measured, the pointer 0.04 cm from them, the calculation done in 50 to 91 ms. A quick recalibration brought a pointer that was 1.31 cm off to 0.00 cm. In the release build, with the emulator's camera, on API 30, API 33 and API 36 with 16 KB pages, without a face, the app ended with "Too few dots could be measured"; on API 36 and API 37, with the still portrait, it had a result and said itself that the pointer hardly follows the eyes. **None of this says how well a living eye can be followed.**
+- **With the pointer alone (TP-INST-16, TP-INST-09).** In the eleven tests of `PointerAloneTest` the pointer selected 113 to 116 controls on each emulator, and 18 in `browsingNeedsNoTouch`; nothing was touched after the start. **Flipped over (TP-INST-17):** Android kept the screen on API 28, API 36 and the 16 KB emulator. The calibration was used on its own side only.
+- **Network, TP-PRIV-04 (a):** the packets are counted for the app's own user ID while its screens, keyboard, camera and face model are in use and the browser is not. The control count shows that the counter works: it rose as soon as a page was opened.
+- **Network, TP-PRIV-04 (b)**, API 36 only: after visits to en.wikipedia.org and www.gov.uk, *Clear browsing data* and Home, the app opened no new connection in 313 s. 85 packets were recorded during the session, to 2 names. This is one session on one emulator; D-8 repeats it on a phone.
+- **Storage, TP-PRIV-03:** after the camera session (10 minutes on API 36, 20 seconds elsewhere) no file of the app was a picture or a video, and none was as large as a small camera frame, apart from two that do not come from the camera: the face model that ships with the app, and the start-up file that Android itself writes for an app (`.art`, the largest file in the table).
+- **Accessibility, TP-A11Y-01:** no error in either language. On API 30 and API 33 the tool warns about the contrast of *Back*: it estimates 3.41:1 to 3.54:1. The release check measures the same words in the picture and finds at least 21:1. The estimate takes the grey edge of thin letters for their colour. All other warnings are about the contrast of controls while they are inactive, for which WCAG 2.1 sets no minimum.
+- **Followed link:** on every emulator the browser listed the links of https://www.gov.uk/help, followed *View cookies* to https://www.gov.uk/help/cookies, and later opened a page again from its bookmark.
+- **Permissions of the installed app:** CAMERA, INTERNET and the app's own signature permission. On API 37 Android adds `ACCESS_LOCAL_NETWORK` by itself to apps that have INTERNET and target an earlier version (ADR-004).
+- **Size on the device:** base (7,085,317 bytes), x86 (23,847,405 bytes) on API 28; base (9,997,573 bytes), x86_64 (20,689,404 bytes) on API 30, API 33, API 36, API 36 with 16 KB pages, API 37.
 
-**The App Bundle** (build job): {{BUNDLE}}.
+**The App Bundle** (build job): 42,654,191 bytes, `PAGE_ALIGNMENT_16K`, English and Greek in every download (547 texts in both languages), and 18 of 18 screen classes keep their name. bundletool estimates downloads of 14.1 MB for arm64-v8a, 13.0 MB for armeabi-v7a, 15.2 MB for x86_64 and 15.9 to 16.0 MB for x86.
 
-**The labels (TP-INST-13).** {{LABELS}}
+**The labels (TP-INST-13).** On all three emulators no word is broken and no label is cut: `WholeWordsTest` read the layout of 464 to 468 English and 465 to 469 Greek texts, and of 269 to 272 Greek texts at Android's largest type size, and the pause button covered no other control on any of 28 screens. `LabelsTest` drew every key and quick answer on small phones: 8 answers, the smallest type 10.1 dp for "Νέα βαθμονόμηση"; 232 keys, the smallest type 10.0 dp for "αντιμετωπίσουμε"; none was shortened. On a phone held sideways the keyboard shows 15 keys at a time on 592 × 336 dp and 8 on 520 × 296 dp (TP-INST-12).
 
 **Which ways through the app the tests go to the end.** The calibration's fault (PROJECT_PLAN §8.9, item 24) had stood behind the screen's first page since Phase 3, and no test had gone further. So every way through the app was listed, and those that no test followed to the end got a test:
 
@@ -582,7 +613,7 @@ These turn the privacy constraints of the brief into tests. A failure blocks the
 
 ## 10. Release checklist (Phase 8, Gate G8)
 
-**Gate G8 is not passed.** It needs every item below met and the owner's sign-off. Status on 24 December 2026, from CI run {{RUN}} (§3.8). "Met on emulators" means that a phone still has to confirm it.
+**Gate G8 is not passed.** It needs every item below met and the owner's sign-off. Status on 29 December 2026, from CI run 52566583198 (§3.8). "Met on emulators" means that a phone still has to confirm it.
 
 | ID | Item | Status | Evidence | Still missing |
 |---|---|---|---|---|

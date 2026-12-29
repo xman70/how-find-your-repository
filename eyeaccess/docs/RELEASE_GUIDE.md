@@ -136,7 +136,7 @@ jarsigner -verify app/build/outputs/bundle/release/app-release.aab
 ## 9. Create the app in Play Console
 
 1. **Create app:** the name, the package name (your application ID), the default language, *App*, free or paid, a contact e-mail address; accept the declarations and the Play App Signing terms (n.d.o).
-2. **Store listing** (*Grow users* → *Store presence* → *Store listings*): copy the texts from `docs/store-listing/en-GB` and `el-GR`, and upload the icon, the feature graphic and at least two phone screenshots with their descriptions. **Take the screenshots from the release build, without your face in them.**
+2. **Store listing** (*Grow users* → *Store presence* → *Store listings*): copy the texts from `docs/store-listing/en-GB` and `el-GR`, and upload the icon, the feature graphic and the phone screenshots with their descriptions (`screenshots/alt-text.json`). The four screenshots in each language come from an emulator. **If you replace them with your own, take them from the release build, without your face in them.**
 3. **Store settings:** the category *Communications* and the tag *Motor assistance* are suggested (declarations, §6).
 4. **App content** (*Monitor and improve* → *Policy and programs* → *App content*): answer every form with [PLAY_DECLARATIONS.md](PLAY_DECLARATIONS.md) beside you.
 5. **Leave *Automatic protection* off.** It "can add a Google Play installer check to your app's code" (n.d.ab), and CI has tested the app without it.
