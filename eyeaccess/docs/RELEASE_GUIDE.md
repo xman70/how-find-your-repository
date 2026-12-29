@@ -28,7 +28,7 @@
 
 | Decision | What to decide | Notes |
 |---|---|---|
-| **D2: application ID** | The permanent identifier, such as `org.yourname.appname` | **It can never be changed or used again.** "Package names for app files are unique and permanent, so name them carefully" (Google Play Console Help, n.d.o). It is fixed by the first upload, even to the internal test. **Every website you visit with the browser can see it**, because Android's browser component sends it with each request (ADR-051). Choose one that says nothing about eyes, disability or health. Use a domain name that you own, written backwards. |
+| **D2: application ID** | **Decided on 29 December 2026:** `io.github.xman70.browser`. It can still change until the first upload | **It can never be changed or used again.** "Package names for app files are unique and permanent, so name them carefully" (Google Play Console Help, n.d.o). It is fixed by the first upload, even to the internal test. **Every website you visit with the browser can see it**, because Android's browser component sends it with each request (ADR-051). Choose one that says nothing about eyes, disability or health. Use a domain name that you own, written backwards. |
 | **D2: name** | The name on Google Play and on the phone | `EyeAccess` is a working name. Check that nobody else uses it for an app or as a trademark; that check has not been done. |
 | **D2: licence** | Which licence your own code gets | The repository is public but has no licence for EyeAccess. Add a `LICENSE` file in `eyeaccess/`. |
 | **D3: word lists** | Confirm that the word lists' licence (CC BY-SA 4.0) suits you | [LEXICON_LICENCES.md](LEXICON_LICENCES.md) |

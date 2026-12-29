@@ -991,7 +991,7 @@ With `--serial` the script is meant to work on a connected phone too, where the 
 **Code identity:**
 
 - Kotlin packages use the root `eyeaccess.*`, for example `eyeaccess.core.engine.interaction`.
-- The application ID is an **owner decision** (ADR-018). Until it is made, the placeholder `com.example.eyeaccess` is used. It is not meant for publication.
+- The application ID is `io.github.xman70.browser`, the owner's decision (ADR-018). It differs from the Kotlin packages on purpose, and it is set in `config/publisher.json`. The spikes that are apps of their own (`:spike:keyboard`, `:spike:cameraprobe`) keep `com.example.eyeaccess.spike.*`, because they are never published.
 
 ---
 

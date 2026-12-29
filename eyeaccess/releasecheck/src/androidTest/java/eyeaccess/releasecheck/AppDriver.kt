@@ -16,7 +16,7 @@ import java.util.concurrent.TimeoutException
 
 /** The application ID of the app under test; scripts/release_check.py reads it from the App Bundle. */
 internal val APP_ID: String by lazy {
-    InstrumentationRegistry.getArguments().getString("appId") ?: "com.example.eyeaccess"
+    InstrumentationRegistry.getArguments().getString("appId") ?: "io.github.xman70.browser"
 }
 
 /** Runs a command as `adb shell` would and returns its output. */

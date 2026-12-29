@@ -517,8 +517,8 @@ The privacy screen has become the complete privacy policy (ADR-051).
 
 - **Context.** The repository's licensing and the app's store identity are the owner's decisions.
 - **Decision (proposed).**
-  - Code licence: **Apache-2.0**. This is compatible with MediaPipe, and the NOTICE obligations are clear.
-  - Application ID: placeholder `com.example.eyeaccess`, not for publication, until the owner chooses one.
+  - Code licence (still open): **Apache-2.0** is proposed. This is compatible with MediaPipe, and the NOTICE obligations are clear.
+  - Application ID: `io.github.xman70.browser`, **decided by the owner on 29 December 2026**; before that, the placeholder `com.example.eyeaccess`. The owner has no domain name and chose the GitHub account's name, knowing that every website opened in the app can see it, for every user (ADR-051). It can still change until the first upload, and never after it.
   - The app name "EyeAccess" needs a trademark and store-name check before release.
 - **New facts from Phase 8 (23 December 2026).**
   - The application ID is permanent from the first upload, internal test included: "Package names for app files are unique and permanent, so name them carefully. Package names can't be deleted or re-used." (Google Play Console Help, n.d.o).

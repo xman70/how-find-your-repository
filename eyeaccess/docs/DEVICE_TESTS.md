@@ -50,7 +50,7 @@ cd eyeaccess
 ./gradlew :app:installDebug
 ```
 
-The application ID is `com.example.eyeaccess`, a placeholder until you choose the permanent one (decision D2). Open EyeAccess, finish onboarding and choose **Camera setup** on the home screen.
+The application ID is `io.github.xman70.browser` (decision D2). Builds made before 30 December 2026 have the ID `com.example.eyeaccess`. Android treats them as another app and installs both side by side, so remove the old one first. Open EyeAccess, finish onboarding and choose **Camera setup** on the home screen.
 
 **In these procedures, *Home* is the screen with the title *EyeAccess*.** It opens after the welcome screen's *Continue*, and later whenever the app starts.
 
@@ -146,7 +146,7 @@ Turn on **Tester measurements**. The landmarks are drawn on the picture.
 5. At 0, 5, 10, 15, 20, 25 and 30 minutes, record: processed frames per second, latency 95th percentile, the temperature status (now and highest), the frame-rate limit and the battery level. With `adb`, also record memory: run
 
    ```bash
-   adb shell dumpsys meminfo com.example.eyeaccess
+   adb shell dumpsys meminfo io.github.xman70.browser
    ```
 
    and copy the number that follows the first `TOTAL` in the output (the total PSS, in kB).
@@ -211,7 +211,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 5. **Optional, per app.** Before closing the emulator in (a) and (b), save the network statistics. The Android dumpsys guide shows per-UID statistics with `adb shell dumpsys netstats detail`, and finding the app's UID with `adb shell dumpsys package <package> | grep userId`:
 
    ```bash
-   adb shell dumpsys package com.example.eyeaccess | grep userId
+   adb shell dumpsys package io.github.xman70.browser | grep userId
    ```
 
    ```bash
@@ -235,7 +235,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 2. Run the script:
 
    ```bash
-   ./test_d2d.sh com.example.eyeaccess
+   ./test_d2d.sh io.github.xman70.browser
    ```
 
 3. If the script stops with `Backup failed`, look for the guide's "no data" message:
@@ -247,7 +247,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
 4. If the script ends with `Done`, open EyeAccess.
 5. **Transfer to an iPhone (Android 16 QPR2 and later), where the device offers it.** EyeAccess declares no counterpart iOS app, and the guide does not say what then happens to its data (ARCHITECTURE §13.2). Start the transfer on a test device, check whether EyeAccess is listed among the apps whose data would be moved, and record what the screens say. Do not continue with your own data.
 
-**Pass:** either step 3 finds the message for `com.example.eyeaccess`, or in step 4 EyeAccess starts with onboarding, the default settings, no bookmarks and no calibration. In step 5, EyeAccess is not listed. If any EyeAccess data arrives, record it: a rule or a `BackupAgent` that refuses the transfer is then added, and the check repeated.
+**Pass:** either step 3 finds the message for `io.github.xman70.browser`, or in step 4 EyeAccess starts with onboarding, the default settings, no bookmarks and no calibration. In step 5, EyeAccess is not listed. If any EyeAccess data arrives, record it: a rule or a `BackupAgent` that refuses the transfer is then added, and the check repeated.
 
 ### D-10 Recents screenshot (ADR-033)
 
@@ -391,7 +391,7 @@ Sit in front of the device while it runs (about 11 minutes). The test deletes Ey
    6. In another app's text field, type a word with the keyboard and choose *Done*: the word appears there.
    7. With Spike A on (step 2.3), type a short word into another app's field by gaze alone. Record the time taken and the number of taps in the wrong place.
    8. Choose the phone's usual keyboard again and turn the spike keyboard off.
-4. **Afterwards.** Uninstall both spikes (`adb uninstall com.example.eyeaccess.spike` and `adb uninstall com.example.eyeaccess.spike.keyboard`).
+4. **Afterwards.** Uninstall both spikes (`adb uninstall io.github.xman70.browser.spike` and `adb uninstall com.example.eyeaccess.spike.keyboard`).
 
 **Pass:** every step behaves as written. Record the probe's table (step 1), whether the camera indicator showed (2.4), what the pointer did on the lock screen (2.8) and the times and wrong taps of step 3.7, with every step that did not behave as written. Passing D-14 is one of the conditions Gate G7 sets for developing the system pointer further (PROJECT_PLAN §8.8).
 
